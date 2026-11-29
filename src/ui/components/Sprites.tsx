@@ -8,7 +8,7 @@ import { PixelArtView } from './PixelArtView';
 import { useSpritePack } from '../spritePack';
 import { OFFICIAL_SPRITE } from '../art/official';
 import { spriteHeightFrac } from '../art/spriteScale';
-import { FIELD_DOT, type FieldDotSheet } from '../art/fieldDot';
+import { FIELD_DOT, fieldDotHeightFrac, type FieldDotSheet } from '../art/fieldDot';
 import { FieldDotSprite } from './FieldDotSprite';
 
 /** 그림 파일 도트 (도트 팩·원작 도트): 칸에 맞추되 비율 유지, 바닥에 붙임, 도트가 흐려지지 않게.
@@ -51,11 +51,13 @@ type SpriteSource =
 function useSpriteSource(id: string, scaled: boolean): SpriteSource | null {
   const packUrl = useSpritePack((s) => s.urls[id]);
   if (packUrl) return { kind: 'image', url: packUrl, heightFrac: 1 };
-  const heightFrac = scaled ? spriteHeightFrac(id) : 1;
+  // 필드 도트는 모두 같은 도트 크기 (DS 도트의 원래 키가 크기 차이), 렌더 도트는 spriteScale
   const dot = FIELD_DOT[id];
-  if (dot) return { kind: 'dot', sheet: dot, heightFrac };
+  if (dot) return { kind: 'dot', sheet: dot, heightFrac: scaled ? fieldDotHeightFrac(dot) : 1 };
   const official = OFFICIAL_SPRITE[id];
-  return official ? { kind: 'image', url: official, heightFrac } : null;
+  return official
+    ? { kind: 'image', url: official, heightFrac: scaled ? spriteHeightFrac(id) : 1 }
+    : null;
 }
 
 /** 그림 파일 또는 필드 도트. 필드 도트는 전투 칸(scaled)에서만 움직임 */

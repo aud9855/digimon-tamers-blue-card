@@ -1,7 +1,14 @@
 // 필드 도트 (서바이버 방식, src/ui/art/fieldDot.ts): 시트 형식·출처, 칸 고르기, 공격·피격 신호, 배율
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cueFor, dotScale, FIELD_DOT, frameAt } from '../../src/ui/art/fieldDot';
+import {
+  cueFor,
+  dotScale,
+  FIELD_DOT,
+  FIELD_DOT_FULL_HEIGHT,
+  fieldDotHeightFrac,
+  frameAt,
+} from '../../src/ui/art/fieldDot';
 import { packableIds } from '../../src/ui/spritePack';
 
 /** PNG 머리에서 가로·세로 */
@@ -105,5 +112,18 @@ describe('dotScale', () => {
   it('너비가 넘치면 너비에 맞추고, 최소 1기기 픽셀', () => {
     expect(dotScale(body, 40, 100, 1, 1)).toBe(2);
     expect(dotScale(body, 1, 1, 1, 1)).toBe(1);
+  });
+});
+
+describe('fieldDotHeightFrac', () => {
+  it('모든 필드 도트를 같은 도트 크기로: 몸 키 / 기준 키, 최대 1', () => {
+    expect(fieldDotHeightFrac({ body: { cx: 0, feet: 0, width: 1, height: 20 } })).toBe(
+      20 / FIELD_DOT_FULL_HEIGHT,
+    );
+    expect(fieldDotHeightFrac({ body: { cx: 0, feet: 0, width: 1, height: 80 } })).toBe(1);
+    // 성장기(테리어몬)가 성숙기(가고몬)보다 작게
+    expect(fieldDotHeightFrac(FIELD_DOT.terriermon!)).toBeLessThan(
+      fieldDotHeightFrac(FIELD_DOT.gargomon!),
+    );
   });
 });
