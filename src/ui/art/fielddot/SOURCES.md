@@ -7,6 +7,7 @@
 
 형식: `<id>.png`(칸이 가로로 붙은 띠, 오른쪽 보기, 투명 배경) + `<id>.json`
 (`w`·`h` 칸 크기, `frames[].ms` 칸 시간, `tags` 동작별 `[첫 칸, 끝 칸]`, `body` idle 몸 범위 `cx`·`feet`·`width`·`height`).
+떨어진 조각 고침(2026-11-29, 사용자가 시안에서 고름): 고부리몬·고릴라몬·하피몬·피코데블몬·스트라이크드라몬·빌레몬은 움직일 때 발끝·날개 끝·귀가 몸에서 1~2칸 떨어져 떠 있던 칸을 DigimonDot `tools/fix_frags.py`로 붙였습니다(그 칸 말고는 같음, JSON 그대로).
 그리기는 `../fieldDot.ts`, `../../components/FieldDotSprite.tsx`. 시트가 있는 디지몬은 `../official/`의 렌더 도트보다 먼저 씁니다. 적은 뒤집어 왼쪽을 보게 그립니다.
 크기: 전투 칸에서는 모든 필드 도트를 같은 도트 크기로 그립니다(키 40칸 = 칸 높이, `FIELD_DOT_FULL_HEIGHT`). DS 도트가 원래 크기 비율대로 그려져 있어서 `../spriteScale.ts`(렌더 그림용)를 쓰지 않습니다.
 
