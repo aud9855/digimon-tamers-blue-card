@@ -1,5 +1,5 @@
 // 도트 그림을 이름으로 꺼내 그리는 부품 (04 7절). 그림이 없으면 자리표시(속성 색 상자)로.
-import type { NodeType, TamerId } from '../../core/index';
+import type { NodeType, TamerId, Who } from '../../core/index';
 import { getChip, getEnemy, getFormById, getTamer } from '../../data/index';
 import { CHIP_ART, ENEMY_ART, FORM_ART, NODE_ART, TAMER_ART } from '../art/index';
 import { ATTRIBUTE_BG } from './labels';
@@ -8,6 +8,8 @@ import { PixelArtView } from './PixelArtView';
 import { useSpritePack } from '../spritePack';
 import { OFFICIAL_SPRITE } from '../art/official';
 import { spriteHeightFrac } from '../art/spriteScale';
+import { FIELD_DOT, type FieldDotSheet } from '../art/fieldDot';
+import { FieldDotSprite } from './FieldDotSprite';
 
 /** 그림 파일 도트 (도트 팩·원작 도트): 칸에 맞추되 비율 유지, 바닥에 붙임, 도트가 흐려지지 않게.
  *  heightFrac < 1 이면 칸 높이의 그만큼만 쓰고 바닥 가운데에 세움 (디지몬별 크기) */
@@ -35,12 +37,58 @@ function SpriteImage({
   return <div className={`flex items-end justify-center ${className}`}>{img}</div>;
 }
 
-/** 내 기기 도트 팩이 있으면 그것(칸을 채움), 없으면 원작 도트. scaled면 디지몬별 크기(전투·진화 화면) */
-function useSpriteSource(id: string, scaled: boolean): { url: string; heightFrac: number } | null {
+/** 필드 도트 시트 (도트 팩이 그 디지몬을 바꿨으면 null). 전투 칸의 CSS 숨쉬기를 끌지 정할 때도 씀 */
+export function useFieldDot(id: string): FieldDotSheet | null {
   const packUrl = useSpritePack((s) => s.urls[id]);
-  if (packUrl) return { url: packUrl, heightFrac: 1 };
+  return packUrl ? null : (FIELD_DOT[id] ?? null);
+}
+
+type SpriteSource =
+  | { kind: 'image'; url: string; heightFrac: number }
+  | { kind: 'dot'; sheet: FieldDotSheet; heightFrac: number };
+
+/** 내 기기 도트 팩 → 필드 도트(서바이버 방식) → 원작 렌더 도트. scaled면 디지몬별 크기(전투·진화 화면) */
+function useSpriteSource(id: string, scaled: boolean): SpriteSource | null {
+  const packUrl = useSpritePack((s) => s.urls[id]);
+  if (packUrl) return { kind: 'image', url: packUrl, heightFrac: 1 };
+  const heightFrac = scaled ? spriteHeightFrac(id) : 1;
+  const dot = FIELD_DOT[id];
+  if (dot) return { kind: 'dot', sheet: dot, heightFrac };
   const official = OFFICIAL_SPRITE[id];
-  return official ? { url: official, heightFrac: scaled ? spriteHeightFrac(id) : 1 } : null;
+  return official ? { kind: 'image', url: official, heightFrac } : null;
+}
+
+/** 그림 파일 또는 필드 도트. 필드 도트는 전투 칸(scaled)에서만 움직임 */
+function SourceView({
+  src,
+  className,
+  label,
+  scaled,
+  who,
+  face,
+}: {
+  src: SpriteSource;
+  className: string;
+  label: string;
+  scaled: boolean;
+  who?: Who;
+  face: 1 | -1;
+}) {
+  if (src.kind === 'image')
+    return (
+      <SpriteImage url={src.url} heightFrac={src.heightFrac} className={className} label={label} />
+    );
+  return (
+    <FieldDotSprite
+      sheet={src.sheet}
+      heightFrac={src.heightFrac}
+      className={className}
+      label={label}
+      animate={scaled}
+      who={who}
+      face={face}
+    />
+  );
 }
 
 function Placeholder({
@@ -66,6 +114,7 @@ export function FormSprite({
   className = 'h-16 w-16',
   scaled = false,
   decorative = false,
+  who,
 }: {
   formId: string;
   className?: string;
@@ -73,12 +122,24 @@ export function FormSprite({
   decorative?: boolean;
   /** 디지몬별 크기로 그림 (전투·진화 화면). 도감·아이콘은 칸을 채움 */
   scaled?: boolean;
+  /** 전투에서 공격·피격 동작 신호를 받을 쪽 (필드 도트만) */
+  who?: Who;
 }) {
   const art = FORM_ART[formId];
   const form = getFormById(formId);
   const src = useSpriteSource(formId, scaled);
   const label = decorative ? '' : form.name;
-  if (src) return <SpriteImage {...src} className={className} label={label} />;
+  if (src)
+    return (
+      <SourceView
+        src={src}
+        className={className}
+        label={label}
+        scaled={scaled}
+        who={who}
+        face={1}
+      />
+    );
   if (!art)
     return (
       <Placeholder
@@ -94,16 +155,30 @@ export function EnemySprite({
   enemyId,
   className = 'h-16 w-16',
   scaled = false,
+  who,
 }: {
   enemyId: string;
   className?: string;
   /** 디지몬별 크기로 그림 (전투 화면). 도감은 칸을 채움 */
   scaled?: boolean;
+  /** 전투에서 공격·피격 동작 신호를 받을 쪽 (적 위치 번호, 필드 도트만) */
+  who?: Who;
 }) {
   const art = ENEMY_ART[enemyId];
   const enemy = getEnemy(enemyId);
   const src = useSpriteSource(enemyId, scaled);
-  if (src) return <SpriteImage {...src} className={className} label={enemy.name} />;
+  // 필드 도트 시트는 오른쪽을 보므로 적은 뒤집어 파트너 쪽(왼쪽)을 보게
+  if (src)
+    return (
+      <SourceView
+        src={src}
+        className={className}
+        label={enemy.name}
+        scaled={scaled}
+        who={who}
+        face={-1}
+      />
+    );
   if (!art)
     return (
       <Placeholder
@@ -168,16 +243,19 @@ export function BattleSprite({
   children,
   className,
   phase = 0,
+  bob = true,
 }: {
   children: React.ReactNode;
   className: string;
   phase?: number;
+  /** false면 CSS 숨쉬기를 끔 (필드 도트는 시트에 숨쉬기 칸이 있음). 피격 번쩍임이 찾는 spr-idle 층은 그대로 */
+  bob?: boolean;
 }) {
   return (
     <span className={`relative block ${className}`}>
       <PixelArtView art={GROUND_SHADOW} className="absolute inset-x-0 bottom-0 w-full" />
       <span
-        className="spr-idle absolute inset-0 block"
+        className={`spr-idle absolute inset-0 block ${bob ? '' : 'spr-still'}`}
         style={{ animationDelay: `${-phase * 0.37}s` }}
       >
         {children}
