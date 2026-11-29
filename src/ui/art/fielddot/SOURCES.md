@@ -7,7 +7,7 @@
 
 형식: `<id>.png`(칸이 가로로 붙은 띠, 오른쪽 보기, 투명 배경) + `<id>.json`
 (`w`·`h` 칸 크기, `frames[].ms` 칸 시간, `tags` 동작별 `[첫 칸, 끝 칸]`, `body` idle 몸 범위 `cx`·`feet`·`width`·`height`).
-그리기는 `../fieldDot.ts`, `../../components/FieldDotSprite.tsx`. 시트가 있는 디지몬은 `../official/`의 렌더 도트보다 먼저 씁니다. 적은 뒤집어 왼쪽을 보게 그립니다(D-리퍼 계열은 공식 도트가 없어 렌더 도트 그대로).
+그리기는 `../fieldDot.ts`, `../../components/FieldDotSprite.tsx`. 시트가 있는 디지몬은 `../official/`의 렌더 도트보다 먼저 씁니다. 적은 뒤집어 왼쪽을 보게 그립니다.
 크기: 전투 칸에서는 모든 필드 도트를 같은 도트 크기로 그립니다(키 40칸 = 칸 높이, `FIELD_DOT_FULL_HEIGHT`). DS 도트가 원래 크기 비율대로 그려져 있어서 `../spriteScale.ts`(렌더 그림용)를 쓰지 않습니다.
 
 | 게임 id | 원본 파일 (Wikimon) | 움직임 |
@@ -54,3 +54,14 @@ DS 필드 도트가 없는 아래 6종은 공식 **바이탈 브레이슬릿(VB)
 | `mihiramon` | [Mihiramon_vpet_vb.png](https://wikimon.net/File:Mihiramon_vpet_vb.png) | 네발(뒷발·앞발 번갈아), 날개 통째로 휨(뿌리 1칸·끝 2칸)·꼬리 흔들기, 공격은 할퀴기 |
 | `piddomon` | [Pidmon_vpet_vb.png](https://wikimon.net/File:Pidmon_vpet_vb.png) | 날개 통째로 휨(뿌리 1칸·끝 2칸), 두 발 걷기, 공격은 홀리 스트라이크(노랑·흰 빛) |
 | `sandiramon` | [Sandiramon_vpet_vb.png](https://wikimon.net/File:Sandiramon_vpet_vb.png) | 뱀(꼬리 끝·똬리 끝만 1칸씩), 공격은 독니 |
+
+D-리퍼 계열 6종은 디지몬이 아니라 공식 작은 도트가 없어, 이 게임의 지금 그림(`../official/<id>.png`: 셋은 Wikimon 디지몬 마스터즈 3D 모델을 줄인 것, 서처·크리퍼·파라노이아는 직접 칠한 그림을 줄인 것 — `../official/SOURCES.md`)을 필드 도트 크기로 다시 줄여 몸으로 썼습니다. 줄이면서 사라진 부위(서처 홍채, 파라노이아 해골 눈구멍, 혼 스트라이커 붉은 채찍 꼬리, 옵티마이저 갈색 줄기·흰 발톱)는 원본을 보고 다시 그렸고, 움직임은 부위의 성격대로 붙였습니다(사용자 요청). 크리퍼는 목을 줄이고 눈을 키웠습니다(사용자 요청).
+
+| 게임 id | 원본 | 움직임 |
+| :--- | :--- | :--- |
+| `reaper_searcher` | `../official/reaper_searcher.png` (직접 칠한 그림) | 촉수 세 묶음 번갈아, 뿔 들썩임, 공격은 눈에서 빔 |
+| `reaper_creeper` | `../official/reaper_creeper.png` (직접 칠한 그림) | 다리 여덟을 거미처럼 두 무리로 번갈아, 눈 두리번, 공격은 눈 빔 |
+| `reaper_paranoia` | `../official/reaper_paranoia.png` (직접 칠한 그림) | 두 팔 반대로 흔들기, 두 발 걷기, 공격은 주먹 빛 |
+| `reaper_horn_striker` | `../official/reaper_horn_striker.png` (D-Reaper_ADR-06_Model_DM) | 붉은 채찍 꼬리 휨, 팔 흔들기, 두 발은 땅에 붙인 채 몸 출렁임(두 발이 겹친 그림), 공격은 뿔 찌르기 |
+| `reaper_optimizer` | `../official/reaper_optimizer.png` (D-Reaper_ADR-08_Model_DM) | 날개가 통째로 휨, 두 팔 반대로, 갈색 줄기 끝 휨, 공격은 빔 |
+| `d_reaper` | `../official/d_reaper.png` (Mother_D-Reaper_Model_Dm) | 회색 돌기 들썩임, 자락 양끝 일렁임, 공격은 붉은·금빛 빔 |
