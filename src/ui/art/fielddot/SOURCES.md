@@ -27,3 +27,7 @@
 | `sakuyamon` | [Sakuyamon_dst_map.png](https://wikimon.net/File:Sakuyamon_dst_map.png) | 지팡이 흔들기, 두 발 걷기, 공격은 보라·흰 빛 |
 | `impmon` | [Impmon_dst_map.png](https://wikimon.net/File:Impmon_dst_map.png) | DigimonSurvivors 필드 도트 확정판을 그대로 옮김 |
 | `beelzemon` | [Beelzebumon_dst_map.png](https://wikimon.net/File:Beelzebumon_dst_map.png) | DigimonSurvivors 필드 도트 확정판을 그대로 옮김 |
+| `monodramon` | [Monodramon_dssm_map.png](https://wikimon.net/File:Monodramon_dssm_map.png) | 팔 날개 들썩임, 두 발 걷기, 공격은 비트 너클(앞으로 뻗는 주황·노랑 빛) |
+| `strikedramon` | [Strikedramon_dsle_map.png](https://wikimon.net/File:Strikedramon_dsle_map.png) | 뒤쪽 팔 흔들기, 두 발 걷기, 공격은 스트라이크 팽(할퀴는 빛) |
+| `cyberdramon` | [Cyberdramon_dst_map.png](https://wikimon.net/File:Cyberdramon_dst_map.png) | 붉은 날개 들썩임, 두 발 걷기, 공격은 디솔레이션 클로(회청·흰 빛) |
+| `justimon` | [Justimon_blitz_dst_map.png](https://wikimon.net/File:Justimon_blitz_dst_map.png) | 블리츠 암(DS 도트가 이것뿐). 빨간 머플러 흔들기, 두 발 걷기, 공격은 저스티스 킥(파랑·흰 빛) |
