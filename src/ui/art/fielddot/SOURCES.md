@@ -62,6 +62,6 @@ D-리퍼 계열 6종은 디지몬이 아니라 공식 작은 도트가 없어, �
 | `reaper_searcher` | `../official/reaper_searcher.png` (직접 칠한 그림) | 촉수 세 묶음 번갈아, 뿔 들썩임, 공격은 눈에서 빔 |
 | `reaper_creeper` | `../official/reaper_creeper.png` (직접 칠한 그림) | 다리 여덟을 거미처럼 두 무리로 번갈아, 눈 두리번, 공격은 눈 빔 |
 | `reaper_paranoia` | `../official/reaper_paranoia.png` (직접 칠한 그림) | 두 팔 반대로 흔들기, 두 발 걷기, 공격은 주먹 빛 |
-| `reaper_horn_striker` | `../official/reaper_horn_striker.png` (D-Reaper_ADR-06_Model_DM) | 붉은 채찍 꼬리 휨, 팔 흔들기, 두 발 번갈아 들기, 공격은 뿔 찌르기 |
+| `reaper_horn_striker` | `../official/reaper_horn_striker.png` (D-Reaper_ADR-06_Model_DM) | 붉은 채찍 꼬리 휨, 팔 흔들기, 두 발은 땅에 붙인 채 몸 출렁임(두 발이 겹친 그림), 공격은 뿔 찌르기 |
 | `reaper_optimizer` | `../official/reaper_optimizer.png` (D-Reaper_ADR-08_Model_DM) | 날개가 통째로 휨, 두 팔 반대로, 갈색 줄기 끝 휨, 공격은 빔 |
 | `d_reaper` | `../official/d_reaper.png` (Mother_D-Reaper_Model_Dm) | 회색 돌기 들썩임, 자락 양끝 일렁임, 공격은 붉은·금빛 빔 |
