@@ -1,0 +1,104 @@
+// 필드 도트 (서바이버 방식, 2026-11-29 사용자 결정): 공식 DS 디지몬 스토리 필드 도트를 원래 픽셀 그대로 몸으로 쓰고
+// 부위만 움직인 칸 시트. fielddot/<id>.png(가로 띠) + <id>.json. 출처는 fielddot/SOURCES.md.
+// 시트가 있는 디지몬은 원작 렌더 도트(official/)보다 먼저 씁니다 (도트 팩이 있으면 도트 팩이 먼저).
+// 이 파일은 계산만 합니다 (그리기는 components/FieldDotSprite.tsx).
+import type { GameEvent, Who } from '../../core/index';
+
+export type FieldDotTag = 'idle' | 'run' | 'attack' | 'hit';
+
+export interface FieldDotSheet {
+  /** 그림 주소 */
+  url: string;
+  /** 칸 하나의 크기 (도트 칸) */
+  w: number;
+  h: number;
+  /** 칸마다 보여 주는 시간 (ms) */
+  frames: { ms: number }[];
+  /** 동작 → [첫 칸, 끝 칸] */
+  tags: Partial<Record<FieldDotTag, [number, number]>>;
+  /** idle 칸들의 몸 범위 (칸 왼쪽 위 기준): 가로 가운데, 발 아래 가장자리, 너비, 키 */
+  body: { cx: number; feet: number; width: number; height: number };
+}
+
+type SheetJson = Omit<FieldDotSheet, 'url'> & { image: string };
+
+const jsons = import.meta.glob('./fielddot/*.json', { eager: true, import: 'default' }) as Record<
+  string,
+  SheetJson
+>;
+const pngs = import.meta.glob('./fielddot/*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+const idOf = (path: string) =>
+  path
+    .split('/')
+    .pop()!
+    .replace(/\.(json|png)$/, '');
+
+export const FIELD_DOT: Record<string, FieldDotSheet> = Object.fromEntries(
+  Object.entries(jsons).flatMap(([path, j]) => {
+    const url = pngs[`./fielddot/${j.image}`];
+    if (!url) return [];
+    const sheet: FieldDotSheet = {
+      url,
+      w: j.w,
+      h: j.h,
+      frames: j.frames,
+      tags: j.tags,
+      body: j.body,
+    };
+    return [[idOf(path), sheet]];
+  }),
+);
+
+/**
+ * 동작 tag를 시작하고 t(ms) 지났을 때 보여 줄 칸 (시트 전체 기준 번호).
+ * loop면 반복하고, 아니면 끝 칸에 멈추며 done = true. 태그가 없으면 idle, 그것도 없으면 0번 칸.
+ */
+export function frameAt(
+  sheet: Pick<FieldDotSheet, 'frames' | 'tags'>,
+  tag: FieldDotTag,
+  t: number,
+  loop: boolean,
+): { frame: number; done: boolean } {
+  const range = sheet.tags[tag] ?? sheet.tags.idle;
+  if (!range) return { frame: 0, done: true };
+  const [from, to] = range;
+  let total = 0;
+  for (let i = from; i <= to; i++) total += Math.max(1, sheet.frames[i]?.ms ?? 100);
+  let rest = Math.max(0, t);
+  if (loop) rest %= total;
+  else if (rest >= total) return { frame: to, done: true };
+  for (let i = from; i <= to; i++) {
+    rest -= Math.max(1, sheet.frames[i]?.ms ?? 100);
+    if (rest < 0) return { frame: i, done: false };
+  }
+  return { frame: to, done: !loop };
+}
+
+/** 재생 중인 일 → 이 디지몬(who)이 할 동작: 피해를 주면 attack, 받으면 hit (02 이벤트 'damage'의 source·target) */
+export function cueFor(event: GameEvent | null | undefined, who: Who): 'attack' | 'hit' | null {
+  if (!event || event.type !== 'damage') return null;
+  if (event.target === who) return 'hit';
+  if (event.source === who) return 'attack';
+  return null;
+}
+
+/**
+ * 칸 높이 boxH·너비 boxW 안에 몸 키가 boxH × heightFrac이 되게 그릴 때 도트 1칸의 화면 크기 (CSS px).
+ * 너비가 넘치면 너비에 맞춤. 기기 픽셀 dpr의 정수배로 맞춰 도트가 고르게 보이게 함 (최소 1기기 픽셀).
+ */
+export function dotScale(
+  body: FieldDotSheet['body'],
+  boxW: number,
+  boxH: number,
+  heightFrac: number,
+  dpr: number,
+): number {
+  const raw = Math.min((boxH * heightFrac) / body.height, boxW / body.width);
+  const d = Math.max(1, dpr || 1);
+  return Math.max(1, Math.round(raw * d)) / d;
+}

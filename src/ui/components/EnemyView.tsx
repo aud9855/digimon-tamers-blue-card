@@ -2,7 +2,7 @@ import { describeIntent, type GameState, type IntentView } from '../../core/inde
 import { getEnemy } from '../../data/index';
 import { HpBar, StatusRow } from './Bars';
 import { ATTRIBUTE_LABEL, ATTRIBUTE_RING } from './labels';
-import { BattleSprite, EnemySprite } from './Sprites';
+import { BattleSprite, EnemySprite, useFieldDot } from './Sprites';
 
 const INTENT_ICON: Record<IntentView['kind'], string> = {
   attack: '⚔',
@@ -55,6 +55,8 @@ export function EnemyView({
 }) {
   const compact = size <= 80;
   const enemy = state.battle?.enemies[index];
+  // 훅은 일찍 돌아가기 전에 (없는 적이면 빈 id)
+  const fieldDot = useFieldDot(enemy?.defId ?? '');
   if (!enemy) return null;
   const def = getEnemy(enemy.defId);
   const boss = def.tier === 'boss';
@@ -82,7 +84,7 @@ export function EnemyView({
         style={{ width: size, height: size }}
         data-enemy-sprite
       >
-        <BattleSprite className="h-full w-full" phase={index + 1}>
+        <BattleSprite className="h-full w-full" phase={index + 1} bob={!fieldDot}>
           {/* 흰 외곽 빛은 도트에만 (발밑 그림자까지 빛나면 회색 네모판처럼 보임) */}
           <EnemySprite
             enemyId={def.id}
@@ -93,6 +95,7 @@ export function EnemyView({
                 : '[filter:drop-shadow(0_0_1px_rgb(255_255_255/0.85))_drop-shadow(0_0_4px_rgb(255_255_255/0.3))]'
             }`}
             scaled
+            who={index}
           />
         </BattleSprite>
       </div>
