@@ -20,7 +20,7 @@ function pngSize(path: string): { w: number; h: number } {
 describe('필드 도트 시트', () => {
   const ids = Object.keys(FIELD_DOT);
 
-  it('파트너 다섯 계열과 DS 도트가 있는 적이 있고 이름이 모두 파트너 형태·적 id', () => {
+  it('파트너 다섯 계열과 모든 적(D-리퍼 계열 포함)이 있고 이름이 모두 파트너 형태·적 id', () => {
     const lines = {
       terriermon: ['terriermon', 'gargomon', 'rapidmon', 'megagargomon'],
       guilmon: ['guilmon', 'growlmon', 'wargrowlmon', 'gallantmon', 'megidramon'],
@@ -48,6 +48,14 @@ describe('필드 도트 시트', () => {
         'mihiramon',
         'piddomon',
         'sandiramon',
+      ],
+      reapers: [
+        'reaper_searcher',
+        'reaper_creeper',
+        'reaper_paranoia',
+        'reaper_horn_striker',
+        'reaper_optimizer',
+        'd_reaper',
       ],
     };
     for (const id of Object.values(lines).flat()) expect(ids, id).toContain(id);
