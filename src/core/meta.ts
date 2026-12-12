@@ -75,8 +75,9 @@ export function totalWins(profile: Profile): number {
   return Object.values(profile.runs).reduce((sum, r) => sum + (r?.won ?? 0), 0);
 }
 
-/** 테이머가 열리는 데 필요한 승리 수: 처음부터 열림 0, 첫 승리 1, 두 번째 승리 2 (화면 표시용) */
+/** 테이머가 열리는 데 필요한 승리 수: 처음부터 열림 0, 첫 승리 1, 두 번째 2, 세 번째 3 (화면 표시용) */
 export function tamerUnlockWins(tamerId: TamerId): number {
+  if (meta.thirdWinTamers.includes(tamerId)) return 3;
   if (meta.secondWinTamers.includes(tamerId)) return 2;
   if (meta.firstWinTamers.includes(tamerId)) return 1;
   return 0;
@@ -99,6 +100,8 @@ export function applyRunResult(
   addUnique<TamerId>(next.unlocks.tamers, meta.firstWinTamers);
   // 두 번째 승리 (02 15.2): 프로필의 테이머별 승리 수의 합
   if (totalWins(next) >= 2) addUnique<TamerId>(next.unlocks.tamers, meta.secondWinTamers);
+  // 세 번째 승리 (02 16.1)
+  if (totalWins(next) >= 3) addUnique<TamerId>(next.unlocks.tamers, meta.thirdWinTamers);
   const chip = meta.startChipUnlockOrder.find((id) => !next.unlocks.startChips.includes(id));
   if (chip) next.unlocks.startChips.push(chip);
   // 해저드 N으로 이기면 N+1이 열림 (02 13.6)

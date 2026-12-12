@@ -23,6 +23,11 @@ export const SPRITE_SIZE: Record<string, number> = {
   strikedramon: 70,
   cyberdramon: 85,
   justimon: 100,
+  // 레오르몬 계열: 원작 렌더 도트는 없지만 도트 팩 그림이 들어올 때를 위해 기본 단계 크기 (02 16.1)
+  liollmon: 50,
+  leomon: 70,
+  panjyamon: 85,
+  saberleomon: 100,
   goblimon: 45,
   vilemon: 50,
   allomon: 70,

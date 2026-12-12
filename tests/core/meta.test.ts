@@ -111,6 +111,10 @@ describe('프로필 갱신 applyRunResult (02 13.5)', () => {
     const p3 = applyRunResult(p2, ended(true), []);
     expect(p3.unlocks.tamers.filter((t) => t === 'ryo')).toHaveLength(1);
     expect(tamerUnlockWins('ryo')).toBe(2);
+    expect(tamerUnlockWins('jeri')).toBe(3);
+    expect(p2.unlocks.tamers).not.toContain('jeri');
+    expect(totalWins(p3)).toBe(3);
+    expect(p3.unlocks.tamers).toContain('jeri');
     expect(tamerUnlockWins('ai_mako')).toBe(1);
     expect(tamerUnlockWins('takato')).toBe(0);
   });

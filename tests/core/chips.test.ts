@@ -238,6 +238,15 @@ describe('곽소룡 특성 침착함 (02 12.3)', () => {
   });
 });
 
+describe('황주연 특성 사자의 가르침 (02 16.1)', () => {
+  it('진화할 때마다 힘 +1', () => {
+    const state = freshBattle(['trait_lion_teaching']);
+    battleOf(state).memory = 10;
+    const s1 = act(state, { type: 'evolve' }).state;
+    expect(battleOf(s1).statuses.strength).toBe(1);
+  });
+});
+
 describe('동료 카드 (02 12.6)', () => {
   it('내면 동료 자리에 놓이고 버림 더미로 가지 않음', () => {
     const state = makeBattle({ hand: ['kenta'] });

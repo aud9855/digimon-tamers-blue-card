@@ -16,6 +16,7 @@ import { cards } from './cards';
 import { aiMakoCards } from './cards-ai-mako';
 import { henryCards } from './cards-henry';
 import { rikaCards } from './cards-rika';
+import { jeriCards } from './cards-jeri';
 import { ryoCards } from './cards-ryo';
 import { chips } from './chips';
 import { constants, type Constants } from './constants';
@@ -43,7 +44,7 @@ interface Registry {
 }
 
 const registry: Registry = {
-  cards: [...cards, ...rikaCards, ...henryCards, ...aiMakoCards, ...ryoCards],
+  cards: [...cards, ...rikaCards, ...henryCards, ...aiMakoCards, ...ryoCards, ...jeriCards],
   forms: [...forms],
   enemies: [...enemies],
   encounters: [...encounters],

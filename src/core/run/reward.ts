@@ -23,7 +23,10 @@ const OFFER_RARITIES: Rarity[] = ['common', 'uncommon', 'rare'];
 export function offerableCards(state: GameState, rarity: Rarity): CardDef[] {
   const run = requireRun(state);
   return getCards().filter(
-    (c) => c.rarity === rarity && (c.pool === run.tamerId || c.pool === 'neutral'),
+    (c) =>
+      c.rarity === rarity &&
+      (c.pool === run.tamerId || c.pool === 'neutral') &&
+      !c.notFor?.includes(run.tamerId),
   );
 }
 

@@ -137,6 +137,14 @@ export const chips = [
     trigger: 'onEvolve',
     effects: [{ op: 'heal', amount: 2 }],
   },
+  // 황주연 특성 (숨은 칩, 02 16.1)
+  {
+    id: 'trait_lion_teaching',
+    name: '사자의 가르침',
+    hidden: true,
+    trigger: 'onEvolve',
+    effects: [{ op: 'applyStatus', status: 'strength', amount: 1, target: 'self' }],
+  },
   // 2026-12-12 더함 (02 9.5): 처음으로 onCardPlayed를 쓰는 칩
   {
     id: 'chain_circuit',

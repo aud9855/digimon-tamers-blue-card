@@ -370,6 +370,8 @@ export const cards = [
     type: 'companion',
     rarity: 'uncommon',
     pool: 'neutral',
+    // 황주연 판에는 나오지 않음 (02 16.1)
+    notFor: ['jeri'],
     base: {
       cost: 1,
       effects: [],
