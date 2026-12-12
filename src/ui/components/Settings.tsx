@@ -12,6 +12,8 @@ import { useGame, type Panel } from '../store';
 import { CodexContent } from './Codex';
 import { GuideContent } from './Guide';
 import { InfoContent } from './Info';
+import { PileContent } from './PileView';
+import { PILE_TITLE, type PileKind } from '../pile';
 
 const SPEED_OPTIONS: { value: PlaybackSpeed; label: string }[] = [
   { value: 'normal', label: '보통' },
@@ -244,7 +246,12 @@ const TITLES: Record<Panel, string> = {
   guide: '하는 법',
   info: '정보',
   codex: '도감',
+  ...PILE_TITLE,
 };
+
+function isPilePanel(panel: Panel): panel is PileKind {
+  return panel in PILE_TITLE;
+}
 
 export function PanelHost() {
   const panel = useGame((s) => s.panel);
@@ -257,6 +264,7 @@ export function PanelHost() {
       {panel === 'guide' && <GuideContent />}
       {panel === 'info' && <InfoContent />}
       {panel === 'codex' && <CodexContent />}
+      {isPilePanel(panel) && <PileContent kind={panel} />}
     </Modal>
   );
 }

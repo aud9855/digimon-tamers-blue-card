@@ -15,9 +15,11 @@ import {
 } from '../core/index';
 import { getChip, getTamer } from '../data/index';
 import { applyEventToView, eventDuration, shouldPlay, type PlaybackSpeed } from './playback';
+import type { PileKind } from './pile';
 import { playSound, setSoundEnabled, soundFor, soundsForBatch } from './sound';
 
-export type Panel = 'settings' | 'guide' | 'info' | 'codex';
+/** 열 수 있는 창. PileKind는 덱·카드 더미 보기 */
+export type Panel = 'settings' | 'guide' | 'info' | 'codex' | PileKind;
 
 /** 재생 중인 일 하나와, 연출에 필요한 덧붙임 정보 */
 export interface PlaybackItem {
@@ -42,7 +44,7 @@ export interface GameStore {
   queue: GameEvent[];
   current: PlaybackItem | null;
   speed: PlaybackSpeed;
-  /** 열려 있는 창 (설정, 하는 법, 정보) */
+  /** 열려 있는 창 (설정, 하는 법, 정보, 도감, 덱·더미 보기) */
   panel: Panel | null;
   setPanel: (panel: Panel | null) => void;
   /** 하는 법을 본 적이 있는지 (처음 전투에서 한 번 자동으로 보여 줌) */

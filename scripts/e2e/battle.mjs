@@ -38,6 +38,30 @@ const HIT_CHECK = `(() => {
   return bad;
 })()`;
 
+// 덱·더미 보기 창: 화면 안에 들어오고, 가로로 넘치지 않고, 닫기가 화면 안에 있는지
+const PANEL_CHECK = (testId) => `(() => {
+  const panel = document.querySelector('[data-testid="${testId}"]');
+  if (!panel) return '창이 열리지 않음';
+  const close = document.querySelector('[data-testid="panel-close"]')?.getBoundingClientRect();
+  if (!close || close.bottom > window.innerHeight || close.height < 44) return '닫기 단추가 화면 밖이거나 작음';
+  if (document.documentElement.scrollWidth > window.innerWidth) return '가로로 넘침';
+  if (!panel.querySelector('[data-testid="pile-list"]')) return '목록이 없음';
+  return '';
+})()`;
+
+async function checkPanel(browser, openSelector, testId, label) {
+  await browser.tap(openSelector);
+  await sleep(SETTLE_MS);
+  const bad = await browser.eval(PANEL_CHECK(testId));
+  if (bad) fail(`${label}: ${bad}`);
+  await browser.tap('[data-testid="panel-close"]');
+  await sleep(SETTLE_MS);
+  if (await browser.eval(`!!document.querySelector('[data-testid="${testId}"]')`)) {
+    fail(`${label}: 닫기로 닫히지 않음`);
+  }
+  return !bad;
+}
+
 for (const HEIGHT of HEIGHTS) {
   const browser = await launchBrowser({ width: WIDTH, height: HEIGHT });
 
@@ -51,6 +75,20 @@ for (const HEIGHT of HEIGHTS) {
       await sleep(SETTLE_MS);
       // 연출은 빠르게
       await browser.tap('[data-testid="speed"]');
+      // 뽑을·버림 더미 창 (턴 끝 버튼이 밀려나지 않았는지는 아래 HIT_CHECK가 봄)
+      const okDraw = await checkPanel(
+        browser,
+        '[data-pile="draw"]',
+        'draw-panel',
+        `시드 ${seed}, 높이 ${HEIGHT} 뽑을 더미`,
+      );
+      const okDiscard = await checkPanel(
+        browser,
+        '[data-pile="discard"]',
+        'discard-panel',
+        `시드 ${seed}, 높이 ${HEIGHT} 버림 더미`,
+      );
+      if (okDraw && okDiscard) console.log(`시드 ${seed}, 높이 ${HEIGHT}: 더미 창 확인`);
 
       let steps = 0;
       let overflow = 0;
@@ -130,6 +168,20 @@ for (const HEIGHT of HEIGHTS) {
       const shown = await browser.eval(`!!document.querySelector('[data-testid="run-mutation"]')`);
       if (!chosen || !shown) fail(`변이를 고른 뒤 상태·표시가 맞지 않음 (${chosen}, ${shown})`);
       else console.log(`높이 ${HEIGHT}: 변이 화면 확인 (${chosen}), 폭 ${width}px`);
+      // 고른 뒤 화면의 머리줄에서 덱 보기
+      if (await browser.eval(`!!document.querySelector('[data-testid="open-deck"]')`)) {
+        if (
+          await checkPanel(browser, '[data-testid="open-deck"]', 'deck-panel', `높이 ${HEIGHT} 덱`)
+        ) {
+          console.log(
+            `높이 ${HEIGHT}: 덱 창 확인 (${await browser.eval('window.__game().phase')})`,
+          );
+        }
+      } else {
+        fail(
+          `높이 ${HEIGHT}: 변이 뒤 화면에 덱 단추가 없음 (${await browser.eval('window.__game().phase')})`,
+        );
+      }
     }
     if (browser.errors.length > 0) fail(`페이지 오류: ${browser.errors.join(' / ')}`);
   } finally {

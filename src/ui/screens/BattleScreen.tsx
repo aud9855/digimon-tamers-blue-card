@@ -21,6 +21,7 @@ import { useDisplayState, useGame } from '../store';
 import { battleBackground } from '../art/stage';
 import { ENEMY_STAGGER, enemyBoxSize } from '../enemyBoxSize';
 import type { PlaybackSpeed } from '../playback';
+import type { PileKind } from '../pile';
 
 type PlayAction = Extract<Action, { type: 'playCard' }>;
 
@@ -44,6 +45,29 @@ export interface BattleViewProps {
   headerRight?: ReactNode;
   headerRightExtra?: ReactNode;
   handRef?: React.Ref<HTMLDivElement>;
+  /** 뽑을·버림·소멸 더미를 눌렀을 때 */
+  onOpenPile?: (kind: PileKind) => void;
+}
+
+function PileButton({
+  kind,
+  onOpen,
+  children,
+}: {
+  kind: PileKind;
+  onOpen?: (kind: PileKind) => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      data-pile={kind}
+      onClick={() => onOpen?.(kind)}
+      className="-my-2 min-h-11 rounded-lg px-1.5 underline decoration-slate-600 underline-offset-4 active:bg-slate-800"
+    >
+      {children}
+    </button>
+  );
 }
 
 /** 무대 높이를 아직 모를 때(서버 렌더·첫 그림) 쓰는 값 (360×640 기준) */
@@ -85,6 +109,7 @@ export function BattleView({
   headerRight,
   headerRightExtra,
   handRef,
+  onOpenPile,
 }: BattleViewProps) {
   const battle = state.battle;
   const run = state.run;
@@ -192,9 +217,19 @@ export function BattleView({
             />
           </div>
           <div className="flex items-center justify-between gap-2 px-4 pb-3 text-xs text-slate-400">
-            <span data-testid="piles">
-              뽑을 {battle.drawPile.length} · 버림 {battle.discardPile.length}
-              {battle.exhaustPile.length > 0 ? ` · 소멸 ${battle.exhaustPile.length}` : ''}
+            {/* 누르면 그 더미가 열림 (보기 전용) */}
+            <span data-testid="piles" className="flex items-center">
+              <PileButton kind="draw" onOpen={onOpenPile}>
+                뽑을 {battle.drawPile.length}
+              </PileButton>
+              <PileButton kind="discard" onOpen={onOpenPile}>
+                버림 {battle.discardPile.length}
+              </PileButton>
+              {battle.exhaustPile.length > 0 && (
+                <PileButton kind="exhaust" onOpen={onOpenPile}>
+                  소멸 {battle.exhaustPile.length}
+                </PileButton>
+              )}
             </span>
             {footer}
           </div>
@@ -223,6 +258,7 @@ export function BattleScreen() {
   const dispatch = useGame((s) => s.dispatch);
   const speed = useGame((s) => s.speed);
   const setSpeed = useGame((s) => s.setSpeed);
+  const setPanel = useGame((s) => s.setPanel);
   const [selectedUid, setSelectedUid] = useState<number | null>(null);
   const [zoom, setZoom] = useState<CardInstance | null>(null);
   // 끄는 카드. 위치는 상태가 아니라 dragPos(ref)와 그림 요소의 transform으로 직접 바꿈
@@ -368,6 +404,10 @@ export function BattleScreen() {
         }
         onCardPointerDown={onCardPointerDown}
         handRef={handRef}
+        onOpenPile={(kind) => {
+          reset();
+          setPanel(kind);
+        }}
         middle={middle}
         headerRight={
           <button
