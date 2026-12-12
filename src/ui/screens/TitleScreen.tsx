@@ -5,6 +5,8 @@ import { FormSprite, TamerFace } from '../components/Sprites';
 import { Screen } from '../components/Screen';
 import { SettingsButton } from '../components/Settings';
 import { useDisplayState, useGame } from '../store';
+import { APK_URL } from '../components/Info';
+import { useUpdateNotice } from '../updateCheck';
 
 /** 잠긴 테이머의 해금 조건 글 (02 13.5, 15.2) */
 function unlockHint(wins: number): string {
@@ -56,6 +58,7 @@ export function TitleScreen() {
   const maxHazard = Math.max(0, ...starts.map((a) => a.hazard ?? 0));
   const [hazard, setHazard] = useState(0);
   const chosen = Math.min(hazard, maxHazard);
+  const update = useUpdateNotice();
   return (
     <Screen backdrop={1}>
       <div className="flex justify-end px-4 pt-3">
@@ -73,6 +76,31 @@ export function TitleScreen() {
           <p className="mt-2 text-xs text-slate-400">비공식 팬 게임</p>
         </div>
         <div className="flex w-full max-w-sm flex-col gap-3">
+          {update.latest && (
+            <div className="ui-panel p-3 text-left" data-testid="update-notice">
+              <p className="text-sm font-bold text-sky-200">새 버전 v{update.latest}이 나왔습니다</p>
+              <p className="mt-1 text-xs text-slate-400">
+                받아서 덮어 설치하면 저장은 그대로 남습니다.
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <a
+                  href={APK_URL}
+                  data-testid="update-download"
+                  className="ui-btn flex min-h-11 items-center justify-center text-sm"
+                >
+                  받기
+                </a>
+                <button
+                  type="button"
+                  data-testid="update-later"
+                  onClick={update.dismiss}
+                  className="ui-btn ui-btn-slate min-h-11 text-sm"
+                >
+                  나중에
+                </button>
+              </div>
+            </div>
+          )}
           {maxHazard > 0 && (
             <div className="ui-panel p-3 text-left" data-testid="hazard-picker">
               <p className="mb-2 text-sm text-slate-400">디지털 해저드</p>
