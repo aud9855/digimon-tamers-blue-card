@@ -270,9 +270,11 @@ damage = max(0, floor(raw × mult))
 | `addCard` | `cardId`, `to`: `hand`·`discard`·`draw`, `count` | 임시 카드를 만들어 넣음. `draw`는 무작위 위치. `hand`는 손패가 10장이면 `discardPile`로 (3.4, 3.7과 같음) |
 | `ifStage` | `min`, `then`, `else`(선택) | 지금 단계가 `min` 이상이면 `then`, 아니면 `else` 실행 |
 | `ifEvolvedThisTurn` | `then`, `else`(선택) | 이번 턴에 진화했으면 `then`, 아니면 `else` 실행 |
+| `ifNthCardThisTurn` | `n`, `then` | 방금 낸 카드가 이번 턴의 `n`번째 카드면 `then` 실행. 칩의 `onCardPlayed` 효과에서만 씀 |
 
 - 새 효과가 필요하면 이 표에 먼저 추가한 뒤 구현합니다.
 - 2단계에서 `ifPlayedThisTurn`을 더합니다 (12.11).
+- `ifNthCardThisTurn`은 3.5의 5번(카드를 옮긴 뒤)에 실행되므로, 그때의 `cardsPlayedThisTurn`(방금 낸 카드를 센 값)이 `n`과 같은지 봅니다. 카드 효과·동료 효과와 다른 발동 시점에는 쓰지 않습니다 (2026-12-12 더함, 9.5 `chain_circuit`).
 - 카드 설명 글은 손으로 쓰지 않고 효과 목록에서 자동으로 만듭니다 (03 문서의 `describe`).
 
 ## 5. 디아크 칩
@@ -477,8 +479,10 @@ damage = max(0, floor(raw × mult))
 | `data_buffer` | 데이터 버퍼 | 수치 보정 | `maxHpBonus` +8 |
 | `ultimate_core` | 궁극의 핵 | `onTurnStart` | 궁극체 이상이면 실드 2 |
 | `first_aid_patch` | 응급 패치 | `onEvolve` | HP 2 회복 |
+| `chain_circuit` | 연쇄 회로 | `onCardPlayed` | 이번 턴 4번째 카드면 메모리 +1 |
 
 - `scope_lens`부터 아래 6개는 콘텐츠 2차(2026-11-18)에 더했습니다. 칩 뽑기는 배열 순서를 따르므로 새 칩은 `src/data/chips.ts`의 보상 칩 끝에 더합니다.
+- `chain_circuit`은 2026-12-12에 더했습니다. 처음으로 `onCardPlayed`를 쓰는 칩입니다.
 - 칩의 피해(`ignition_core`)는 카드 피해와 같은 3.8 계산을 씁니다.
 
 ### 9.6 이벤트

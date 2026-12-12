@@ -92,6 +92,10 @@ function runEffect(state: GameState, events: GameEvent[], effect: Effect, ctx: E
         ctx,
       );
       return;
+    case 'ifNthCardThisTurn':
+      // 3.5의 5번에서 실행되므로 방금 낸 카드까지 센 값 (02 4.3)
+      if (battle.cardsPlayedThisTurn === effect.n) runEffects(state, events, effect.then, ctx);
+      return;
     default:
       unreachable(effect, '카드 효과');
   }

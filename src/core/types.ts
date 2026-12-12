@@ -34,7 +34,9 @@ export type Effect =
   | { op: 'ifStage'; min: Stage; then: Effect[]; else?: Effect[] }
   | { op: 'ifEvolvedThisTurn'; then: Effect[]; else?: Effect[] }
   /** 이 카드보다 먼저 이번 턴에 낸 카드가 min장 이상이면 (02 12.11) */
-  | { op: 'ifPlayedThisTurn'; min: number; then: Effect[]; else?: Effect[] };
+  | { op: 'ifPlayedThisTurn'; min: number; then: Effect[]; else?: Effect[] }
+  /** 방금 낸 카드가 이번 턴 n번째면. 칩의 onCardPlayed 효과에서만 (02 4.3) */
+  | { op: 'ifNthCardThisTurn'; n: number; then: Effect[] };
 
 // ── 정의 (src/data가 채움, 바뀌지 않음) ──
 /** 동료 효과 (02 12.6): 칩과 같은 구조 */

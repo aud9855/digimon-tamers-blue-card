@@ -242,6 +242,19 @@ export const CHIP_ICON: Record<string, PixelArt> = {
     '.KSSSSSSSSK.',
     '..KKKKKKKK..',
   ]),
+  // 2026-12-12 (직접 그림): 이어진 고리 둘과 불꽃 — 카드가 이어지면 힘이 돔
+  chain_circuit: icon([
+    '.KKKK.....K.',
+    'KBBBBK...KYK',
+    'KB..KKKK..K.',
+    'KB.KBBBBK...',
+    'KBBKBK.BK...',
+    '.KKKBK.KBK..',
+    '...KBK..BK..',
+    '...KB...BK..',
+    '...KBBBBBK..',
+    '....KKKKK...',
+  ]),
 };
 
 export const NODE_ICON: Record<NodeType, PixelArt> = {

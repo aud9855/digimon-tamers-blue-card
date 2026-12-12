@@ -13,6 +13,7 @@ export function effectsNeedTarget(effects: readonly Effect[]): boolean {
     if (e.op === 'ifStage' || e.op === 'ifEvolvedThisTurn' || e.op === 'ifPlayedThisTurn') {
       return effectsNeedTarget(e.then) || effectsNeedTarget(e.else ?? []);
     }
+    if (e.op === 'ifNthCardThisTurn') return effectsNeedTarget(e.then);
     return false;
   });
 }

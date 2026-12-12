@@ -33,6 +33,15 @@ export function InfoContent() {
         </>
       )}
 
+      {Capacitor.isNativePlatform() && (
+        <>
+          <h3 className="mt-4 font-bold text-sky-200">새 버전 확인</h3>
+          <p className="mt-1">
+            앱을 열 때 GitHub에 새 버전이 나왔는지 한 번 물어봅니다. 게임 정보는 보내지 않습니다.
+          </p>
+        </>
+      )}
+
       <h3 className="mt-4 font-bold text-sky-200">저작권</h3>
       <ul className="mt-1 list-disc pl-5">
         <li>
