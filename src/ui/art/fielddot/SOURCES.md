@@ -21,3 +21,7 @@
 | `wargrowlmon` | [Megalogrowmon_dst_map.png](https://wikimon.net/File:Megalogrowmon_dst_map.png) | 두 발 걷기, 공격은 아토믹 블래스터(가슴 포의 붉은 빔) |
 | `gallantmon` | [Dukemon_dst_map.png](https://wikimon.net/File:Dukemon_dst_map.png) | 망토 흔들기, 두 발 걷기, 공격은 로열 세이버(앞으로 찌르는 빛) |
 | `megidramon` | [Megidramon_dssm_map.png](https://wikimon.net/File:Megidramon_dssm_map.png) | 날개 들썩임(뱀 꼬리 하반신이라 발은 1칸만), 공격은 메기드 플레임 |
+| `renamon` | [Renamon_dst_map.png](https://wikimon.net/File:Renamon_dst_map.png) | 꼬리 흔들기, 두 발 걷기, 공격은 다이아몬드 스톰(흰·하늘색 조각) |
+| `kyubimon` | [Kyubimon_dst_map.png](https://wikimon.net/File:Kyubimon_dst_map.png) | 네발(아홉 꼬리 흔들기, 뒷발·앞발 번갈아), 공격은 호엔랑(푸른 불꽃) |
+| `taomon` | [Taomon_dst_map.png](https://wikimon.net/File:Taomon_dst_map.png) | 소매 흔들기, 옷자락 아래 두 발, 공격은 부적(노랑·흰 빛) |
+| `sakuyamon` | [Sakuyamon_dst_map.png](https://wikimon.net/File:Sakuyamon_dst_map.png) | 지팡이 흔들기, 두 발 걷기, 공격은 보라·흰 빛 |
