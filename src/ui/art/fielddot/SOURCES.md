@@ -25,3 +25,5 @@
 | `kyubimon` | [Kyubimon_dst_map.png](https://wikimon.net/File:Kyubimon_dst_map.png) | 네발(아홉 꼬리 흔들기, 뒷발·앞발 번갈아), 공격은 호엔랑(푸른 불꽃) |
 | `taomon` | [Taomon_dst_map.png](https://wikimon.net/File:Taomon_dst_map.png) | 소매 흔들기, 옷자락 아래 두 발, 공격은 부적(노랑·흰 빛) |
 | `sakuyamon` | [Sakuyamon_dst_map.png](https://wikimon.net/File:Sakuyamon_dst_map.png) | 지팡이 흔들기, 두 발 걷기, 공격은 보라·흰 빛 |
+| `impmon` | [Impmon_dst_map.png](https://wikimon.net/File:Impmon_dst_map.png) | DigimonSurvivors 필드 도트 확정판을 그대로 옮김 |
+| `beelzemon` | [Beelzebumon_dst_map.png](https://wikimon.net/File:Beelzebumon_dst_map.png) | DigimonSurvivors 필드 도트 확정판을 그대로 옮김 |

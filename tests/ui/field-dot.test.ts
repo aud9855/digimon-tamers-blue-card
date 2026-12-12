@@ -20,11 +20,12 @@ function pngSize(path: string): { w: number; h: number } {
 describe('필드 도트 시트', () => {
   const ids = Object.keys(FIELD_DOT);
 
-  it('테리어몬·길몬·레나몬 계열이 있고 이름이 모두 파트너 형태·적 id', () => {
+  it('테리어몬·길몬·레나몬·임프몬 계열이 있고 이름이 모두 파트너 형태·적 id', () => {
     const lines = {
       terriermon: ['terriermon', 'gargomon', 'rapidmon', 'megagargomon'],
       guilmon: ['guilmon', 'growlmon', 'wargrowlmon', 'gallantmon', 'megidramon'],
       renamon: ['renamon', 'kyubimon', 'taomon', 'sakuyamon'],
+      impmon: ['impmon', 'beelzemon'],
     };
     for (const id of Object.values(lines).flat()) expect(ids, id).toContain(id);
     const known = new Set(packableIds());
