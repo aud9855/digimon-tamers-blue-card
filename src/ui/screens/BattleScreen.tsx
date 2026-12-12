@@ -8,7 +8,7 @@ import {
   type CardInstance,
   type GameState,
 } from '../../core/index';
-import { getCard } from '../../data/index';
+import { getCard, getEnemy } from '../../data/index';
 import { CardView } from '../components/CardView';
 import { EnemyView } from '../components/EnemyView';
 import { Hand } from '../components/Hand';
@@ -19,6 +19,7 @@ import { SettingsButton } from '../components/Settings';
 import { enemyIndexAt, useCardPointer } from '../input/drag';
 import { useDisplayState, useGame } from '../store';
 import { battleBackground } from '../art/stage';
+import { ENEMY_STAGGER, enemyBoxSize } from '../enemyBoxSize';
 import type { PlaybackSpeed } from '../playback';
 
 type PlayAction = Extract<Action, { type: 'playCard' }>;
@@ -48,13 +49,6 @@ export interface BattleViewProps {
 /** 무대 높이를 아직 모를 때(서버 렌더·첫 그림) 쓰는 값 (360×640 기준) */
 const FIELD_DEFAULT_HEIGHT = 320;
 const FIELD_DEFAULT_WIDTH = 360;
-/** 적 칸에서 그림 말고 차지하는 높이 (인텐트·이름·HP·상태 줄, px) */
-const ENEMY_CHROME = 80;
-/** 무대 아래쪽 파트너 줄(진화 버튼) 높이 (px) */
-const PARTNER_ROW = 64;
-const ENEMY_MIN_SIZE = 56;
-/** 왼쪽 적일수록 이만큼씩 아래로 (대각선, px). 글 줄이 겹치지 않을 만큼 */
-const ENEMY_STAGGER = 20;
 
 /** 요소 높이를 재서 돌려줌 (크기가 바뀌면 다시 잼) */
 function useFieldSize(initial: number) {
@@ -103,14 +97,9 @@ export function BattleView({
   if (!battle || !run) return null;
 
   const enemyCount = battle.enemies.length;
-  // 적이 적을수록 크게, 무대가 넓으면 크게(360px 폭에서 104/92/80, 480px에서 139/122/106).
-  // 무대가 낮으면(작은 화면) 파트너 줄(진화 버튼)과 겹치지 않게 줄임
-  const widthFrac = enemyCount <= 1 ? 0.29 : enemyCount === 2 ? 0.255 : 0.22;
-  const baseSize = Math.round(fieldWidth * widthFrac);
-  const stagger = (enemyCount - 1) * ENEMY_STAGGER;
-  const enemySize = Math.max(
-    ENEMY_MIN_SIZE,
-    Math.min(baseSize, fieldHeight - ENEMY_CHROME - PARTNER_ROW - stagger),
+  // 적 칸 한 변: 적 수·무대 크기로 정하고 보스는 더 크게 (../enemyBoxSize)
+  const enemySizes = battle.enemies.map((e) =>
+    enemyBoxSize(fieldWidth, fieldHeight, enemyCount, getEnemy(e.defId).tier === 'boss'),
   );
   return (
     <Screen>
@@ -147,14 +136,14 @@ export function BattleView({
                 key={i}
                 className="min-w-0 flex-1"
                 style={{
-                  maxWidth: enemySize + 16,
+                  maxWidth: enemySizes[i]! + 16,
                   transform: `translateY(${(enemyCount - 1 - i) * ENEMY_STAGGER}px)`,
                 }}
               >
                 <EnemyView
                   state={state}
                   index={i}
-                  size={enemySize}
+                  size={enemySizes[i]}
                   targetable={targetable?.has(i) ?? false}
                   onSelect={
                     targetable?.has(i) && onEnemySelect ? () => onEnemySelect(i) : undefined
