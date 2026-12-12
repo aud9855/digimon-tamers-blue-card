@@ -129,6 +129,10 @@ function resolveEffects(state: GameState, effects: readonly Effect[]): Effect[] 
       // 지금 낸다면: 이 카드는 아직 세지 않은 값 (02 12.11)
       return resolveEffects(state, battle.cardsPlayedThisTurn >= e.min ? e.then : (e.else ?? []));
     }
+    if (e.op === 'ifNthCardThisTurn') {
+      // 지금 낸다면 이 카드가 몇 번째인지
+      return resolveEffects(state, battle.cardsPlayedThisTurn + 1 === e.n ? e.then : []);
+    }
     return [e];
   });
 }

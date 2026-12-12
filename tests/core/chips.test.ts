@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { playerHitDamage } from '../../src/core/battle/damage';
 import { startBattle } from '../../src/core/battle/start';
 import { applyAction, getLegalActions } from '../../src/core/engine';
-import { previewEvolveCost } from '../../src/core/describe';
+import { describeChip, previewEvolveCost } from '../../src/core/describe';
 import { createInitialState } from '../../src/core/state';
 import { gainChip } from '../../src/core/chips';
 import type { GameEvent, GameState } from '../../src/core/types';
@@ -18,7 +18,7 @@ afterEach(() => restore());
 
 const DECK = Array.from({ length: 15 }, () => 'guard');
 
-/** 콘텐츠 2차에 더한 보상 칩 (0단계 칩 묶음 시험에서 뺌) */
+/** 콘텐츠 2차와 그 뒤에 더한 보상 칩 (0단계 칩 묶음 시험에서 뺌) */
 const CONTENT2 = [
   'scope_lens',
   'jammer',
@@ -26,6 +26,7 @@ const CONTENT2 = [
   'data_buffer',
   'ultimate_core',
   'first_aid_patch',
+  'chain_circuit',
 ];
 
 function freshBattle(chips: string[], extra: Parameters<typeof makeBattle>[0] = {}): GameState {
@@ -70,6 +71,35 @@ describe('발동 시점 (02 5절)', () => {
     expect(battleOf(next).enemies[0]?.hp).toBe(99);
     const types = events.map((e) => e.type);
     expect(types.indexOf('cardMoved')).toBeLessThan(types.indexOf('chipTriggered'));
+  });
+
+  it('연쇄 회로: 이번 턴 4번째 카드에만 메모리 +1 (02 4.3, 9.5)', () => {
+    let state = makeBattle({
+      hand: ['guard', 'guard', 'guard', 'guard', 'guard'],
+      chips: ['chain_circuit'],
+    });
+    battleOf(state).memory = 10;
+    const after: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      state = play(state, 'guard').state;
+      after.push(battleOf(state).memory);
+    }
+    // 방어 비용 1: 4번째에서만 1을 돌려받음
+    expect(after).toEqual([9, 8, 7, 7, 6]);
+    expect(describeChip('chain_circuit')).toBe('카드를 낼 때마다 이번 턴 4번째 카드면 메모리 +1.');
+  });
+
+  it('연쇄 회로: 턴이 바뀌면 다시 셈', () => {
+    let state = makeBattle({
+      hand: ['guard', 'guard', 'guard'],
+      drawPile: ['guard', 'guard', 'guard', 'guard', 'guard'],
+      chips: ['chain_circuit'],
+    });
+    for (let i = 0; i < 3; i++) state = play(state, 'guard').state;
+    state = act(state, { type: 'endTurn' }).state;
+    battleOf(state).memory = 10;
+    state = play(state, 'guard').state;
+    expect(battleOf(state).memory).toBe(9);
   });
 
   it('여러 칩은 얻은 순서대로', () => {

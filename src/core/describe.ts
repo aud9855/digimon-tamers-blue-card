@@ -122,6 +122,8 @@ function describeEffect(effect: Effect, ctx: DescribeContext | undefined): strin
       return conditional(`${STAGE_NAMES[effect.min]} 이상이면`, effect.then, effect.else, ctx);
     case 'ifEvolvedThisTurn':
       return conditional('이번 턴에 진화했으면', effect.then, effect.else, ctx);
+    case 'ifNthCardThisTurn':
+      return `이번 턴 ${effect.n}번째 카드면 ${joinWithAnd(effect.then, ctx)}`;
     case 'ifPlayedThisTurn':
       return conditional(
         `이번 턴에 이미 ${effect.min}장 이상 냈으면`,

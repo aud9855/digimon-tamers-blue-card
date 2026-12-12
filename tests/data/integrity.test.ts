@@ -31,9 +31,11 @@ function countBy<T>(items: readonly T[], key: (item: T) => string): Record<strin
 /** 조건 효과 안쪽까지 모든 효과를 펼칩니다. */
 function flatten(effects: readonly Effect[]): Effect[] {
   return effects.flatMap((e) =>
-    e.op === 'ifStage' || e.op === 'ifEvolvedThisTurn'
+    e.op === 'ifStage' || e.op === 'ifEvolvedThisTurn' || e.op === 'ifPlayedThisTurn'
       ? [e, ...flatten(e.then), ...flatten(e.else ?? [])]
-      : [e],
+      : e.op === 'ifNthCardThisTurn'
+        ? [e, ...flatten(e.then)]
+        : [e],
   );
 }
 
@@ -60,11 +62,11 @@ describe('콘텐츠 개수 (02 9절, 12절)', () => {
     expect(all.filter((c) => c.type === 'curse')).toHaveLength(2);
   });
 
-  it('형태 19 (폭주 1 포함), 적 24, 조우 39, 칩 22, 이벤트 20, 테이머 5', () => {
+  it('형태 19 (폭주 1 포함), 적 24, 조우 39, 칩 23, 이벤트 20, 테이머 5', () => {
     expect(getForms()).toHaveLength(19);
     expect(getEnemies()).toHaveLength(24);
     expect(getAllEncounters()).toHaveLength(39);
-    expect(getChips()).toHaveLength(22);
+    expect(getChips()).toHaveLength(23);
     expect(getEvents()).toHaveLength(20);
     expect(getTamers()).toHaveLength(5);
   });
@@ -384,6 +386,20 @@ describe('칩', () => {
     for (const id of listed) expect(() => getTamer(id)).not.toThrow();
     expect(new Set(listed).size).toBe(getTamers().length);
     expect(listed).toHaveLength(getTamers().length);
+  });
+
+  it('ifNthCardThisTurn은 onCardPlayed 칩에서만 (02 4.3)', () => {
+    const nth = (effects: readonly Effect[]) =>
+      flatten(effects).some((e) => e.op === 'ifNthCardThisTurn');
+    for (const card of getCards()) {
+      for (const face of [card.base, card.upgraded]) {
+        expect(nth(face.effects)).toBe(false);
+        expect(nth(face.companion?.effects ?? [])).toBe(false);
+      }
+    }
+    for (const chip of getChips()) {
+      if (nth(chip.effects ?? [])) expect(chip.trigger).toBe('onCardPlayed');
+    }
   });
 
   it("칩 효과는 target 'enemy'를 쓰지 않는다 (02 5절)", () => {

@@ -22,6 +22,7 @@ const SAMPLES: { [K in Effect['op']]: Extract<Effect, { op: K }> } = {
   ifStage: { op: 'ifStage', min: 'champion', then: [{ op: 'shield', amount: 3 }] },
   ifEvolvedThisTurn: { op: 'ifEvolvedThisTurn', then: [{ op: 'draw', count: 1 }] },
   ifPlayedThisTurn: { op: 'ifPlayedThisTurn', min: 1, then: [{ op: 'heal', amount: 1 }] },
+  ifNthCardThisTurn: { op: 'ifNthCardThisTurn', n: 0, then: [{ op: 'shield', amount: 1 }] },
 };
 
 function probeCard(effect: Effect): CardDef {

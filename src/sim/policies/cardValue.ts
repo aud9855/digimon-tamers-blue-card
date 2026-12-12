@@ -40,6 +40,9 @@ export function effectValue(effect: Effect): number {
     case 'ifPlayedThisTurn':
       // 조건이 맞을 때와 아닐 때의 가운데
       return (effectsValue(effect.then) + effectsValue(effect.else ?? [])) / 2;
+    case 'ifNthCardThisTurn':
+      // 칩에서만 쓰여 카드 점수에 나오지 않지만, 한 턴에 한 번쯤으로 봄
+      return effectsValue(effect.then) / 2;
     default:
       return unreachable(effect, '카드 효과');
   }
