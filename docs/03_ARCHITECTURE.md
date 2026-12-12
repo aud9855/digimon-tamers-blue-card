@@ -37,7 +37,7 @@ flowchart LR
 ## 3. 폴더 구조
 
 ```
-DigimonDeckRogue/            (저장소: digimon-tamers-blue-card)
+DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 ├─ CLAUDE.md                 작업 지침
 ├─ docs/                     기획·명세·설계·작업 목록, balance/ 측정 기록
 ├─ src/

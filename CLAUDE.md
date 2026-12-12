@@ -41,5 +41,5 @@ npm run sim -- --policy greedy --tamer takato --runs 1000
 
 ## 그 밖
 - 설명, 주석, 커밋 메시지는 한국어. 식별자는 영어.
-- 로컬 폴더 이름(`DigimonDeckRogue`)과 저장소 이름(`digimon-tamers-blue-card`)이 다릅니다. 같은 프로젝트입니다.
+- 로컬 폴더는 `D:\Project\DigimonTamersBlueCard`입니다(2026-12-12까지는 가제 때 이름 `DigimonDeckRogue`). 저장소 이름은 `digimon-tamers-blue-card`입니다.
 - 기본 브랜치는 `main`입니다. 작업은 작업용 브랜치에서 하고 푸시합니다.
