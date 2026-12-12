@@ -3,7 +3,7 @@
 export type Stage = 'rookie' | 'champion' | 'ultimate' | 'mega';
 export type Attribute = 'vaccine' | 'data' | 'virus' | 'none';
 export type StatusId = 'strength' | 'weak' | 'vulnerable';
-export type TamerId = 'takato' | 'rika' | 'henry' | 'ai_mako' | 'ryo';
+export type TamerId = 'takato' | 'rika' | 'henry' | 'ai_mako' | 'ryo' | 'jeri';
 export type CardType = 'attack' | 'skill' | 'signature' | 'curse' | 'companion';
 /** 형태 특성 (02 12.5) */
 export type FormTraitId = 'tough' | 'sharp';
@@ -58,6 +58,8 @@ export interface CardDef {
   type: CardType;
   rarity: Rarity;
   pool: TamerId | 'neutral' | 'none'; // 'none': 보상·상점에 안 나옴
+  /** 이 테이머의 판에는 보상·상점에 나오지 않음 (02 16.1: 자기 자신인 동료 카드) */
+  notFor?: TamerId[];
   base: CardFace;
   upgraded: CardFace;
 }

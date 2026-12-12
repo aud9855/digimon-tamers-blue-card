@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { applyAction, getLegalActions, IllegalActionError } from '../../src/core/engine';
 import { enterEvent, enterTreasure, runRunEffects } from '../../src/core/run/event';
+import { fullUnlocks } from '../../src/core/meta';
+import { offerableCards } from '../../src/core/run/reward';
 import { enterRest } from '../../src/core/run/rest';
+import { createInitialState } from '../../src/core/state';
 import { enterShop, removalPrice } from '../../src/core/run/shop';
 import type { CardDef, GameEvent, GameState, Pending } from '../../src/core/types';
 import { constants, getCard, getCards, getChips, overrideRegistry } from '../../src/data/index';
@@ -472,5 +475,17 @@ describe('숨은 칩과 시작 칩은 무작위로 나오지 않음 (02 12.3, 12
         expect(hidden).not.toContain(id);
       }
     }
+  });
+});
+
+describe('황주연 판의 카드 후보 (02 16.1)', () => {
+  it('자기 자신인 동료 카드 juri는 황주연 판에만 나오지 않음', () => {
+    const start = (tamerId: 'jeri' | 'henry') =>
+      applyAction(createInitialState(1, fullUnlocks()), { type: 'startRun', tamerId }).state;
+    const ids = (tamerId: 'jeri' | 'henry') =>
+      offerableCards(start(tamerId), 'uncommon').map((c) => c.id);
+    expect(ids('jeri')).not.toContain('juri');
+    expect(ids('jeri')).toContain('beast_combo');
+    expect(ids('henry')).toContain('juri');
   });
 });

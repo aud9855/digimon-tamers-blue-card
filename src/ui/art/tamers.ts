@@ -107,4 +107,33 @@ const ryo = fit(
   ],
 );
 
-export const TAMER_ART_LIST: Record<string, PixelArt> = { takato, rika, henry, ai_mako, ryo };
+// 황주연: 밝은 갈색 머리, 옆으로 묶은 짧은 꽁지머리(노란 머리끈), 초록 옷, 볼이 발그레한 순한 얼굴
+const jeri = fit(
+  S,
+  { ...SKIN, H: '#b37b4a', h: '#86562f', Y: '#f2d23c', G: '#4aa860', b: '#f0a29a' },
+  [
+    '....KKKKKKKK....',
+    '...KHHHHHHHHK...',
+    '..KHHHHHHHHHHK..',
+    '..KHHhHHHHhHHK..',
+    '..KHHFFFFFFHHYK.',
+    '..KHFFFFFFFFHYHK',
+    '..KHFEFFFFEFHKHK',
+    '..KFFEFFFFEFFKHK',
+    '...KFbFffFbFK.K.',
+    '...KFFFMMFFFK...',
+    '....KFFFFFFK....',
+    '...KGKKFFKKGK...',
+    '..KGGGGKKGGGGK..',
+    '.KGGGGGGGGGGGGK.',
+  ],
+);
+
+export const TAMER_ART_LIST: Record<string, PixelArt> = {
+  takato,
+  rika,
+  henry,
+  ai_mako,
+  ryo,
+  jeri,
+};

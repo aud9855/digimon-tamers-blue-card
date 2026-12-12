@@ -129,4 +129,29 @@ export const tamers = [
     // 도감 표시용 (원작 계열: 케토몬 → 호프몬 → 모노드라몬)
     babyNames: ['케토몬', '호프몬'],
   },
+  {
+    id: 'jeri',
+    name: '황주연',
+    trait: '사자의 가르침',
+    line: 'liollmon',
+    maxHp: 80,
+    startBits: 0,
+    startMaxStage: 'champion',
+    startMaxMemory: 3,
+    startDeck: [
+      'strike',
+      'strike',
+      'strike',
+      'strike',
+      'guard',
+      'guard',
+      'guard',
+      'guard',
+      'lion_fist',
+      'discipline',
+    ],
+    // 특성 "사자의 가르침": 숨은 칩 (02 16.1)
+    startEffects: [],
+    startChips: ['trait_lion_teaching'],
+  },
 ] satisfies TamerDef[];
