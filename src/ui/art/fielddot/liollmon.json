@@ -1,7 +1,7 @@
 {
   "image": "liollmon.png",
-  "w": 61,
-  "h": 45,
+  "w": 41,
+  "h": 31,
   "frames": [
     {
       "ms": 380
@@ -56,9 +56,9 @@
     "hit": [13, 14]
   },
   "body": {
-    "cx": 28.0,
-    "feet": 42,
-    "width": 46,
-    "height": 40
+    "cx": 18.5,
+    "feet": 28,
+    "width": 31,
+    "height": 26
   }
 }

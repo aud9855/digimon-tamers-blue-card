@@ -1,7 +1,7 @@
 {
   "image": "panjyamon.png",
-  "w": 65,
-  "h": 61,
+  "w": 47,
+  "h": 44,
   "frames": [
     {
       "ms": 380
@@ -56,9 +56,9 @@
     "hit": [13, 14]
   },
   "body": {
-    "cx": 30.0,
-    "feet": 58,
-    "width": 50,
-    "height": 56
+    "cx": 22,
+    "feet": 42,
+    "width": 36,
+    "height": 41
   }
 }

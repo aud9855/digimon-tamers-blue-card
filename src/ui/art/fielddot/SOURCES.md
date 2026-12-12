@@ -58,12 +58,12 @@ DS 필드 도트가 없는 아래 6종은 공식 **바이탈 브레이슬릿(VB)
 | `piddomon` | [Pidmon_vpet_vb.png](https://wikimon.net/File:Pidmon_vpet_vb.png) | 날개 통째로 휨(뿌리 1칸·끝 2칸), 이동은 날아다님(옷자락을 다리처럼 딛어 아래쪽이 깨지던 것을 고침), 공격은 홀리 스트라이크(노랑·흰 빛) |
 | `sandiramon` | [Sandiramon_vpet_vb.png](https://wikimon.net/File:Sandiramon_vpet_vb.png) | 뱀(꼬리 끝·똬리 끝만 1칸씩), 공격은 독니 |
 
-레오르몬·화이트레오몬(황주연 파트너 계열)도 DS 필드 도트가 없어 **바이탈 브레이슬릿(VB) 컬러 도트**를 썼지만, 위 6종과 달리 Wikimon 3배 확대본을 **1배로 되돌리기만 한 원래 픽셀 그대로**입니다(키를 줄이지 않음 — 레오르몬 46×39, 화이트레오몬 50×55). 레오르몬만 색을 92색에서 64색으로 정리했습니다. DigimonDot `digimon/Liollmon/`·`digimon/Panjyamon/`(sources.txt, DECISION.md)에서 사용자가 시안으로 고른 안입니다.
+레오르몬·화이트레오몬(황주연 파트너 계열)도 DS 필드 도트가 없어 **바이탈 브레이슬릿(VB) 컬러 도트**를 썼습니다. DigimonDot `digimon/Liollmon/`·`digimon/Panjyamon/`(sources.txt, DECISION.md)에서 사용자가 시안으로 고른 안(1배 원래 픽셀, 레오르몬 46×39·화이트레오몬 50×55, 레오르몬은 92색을 64색으로 정리)을, 계열의 DS 도트(레오몬 키 39, 샤벨레오몬 38)와 크기 흐름을 맞추려고 위 6종처럼 칸 시트째 줄였습니다(2026-12-12 사용자 결정, 레오르몬 0.67배 → 키 26, 화이트레오몬 0.72배 → 키 41). 목표 칸마다 덮인 넓이가 가장 큰 원본 색을 고르고 어두운 외곽선 색은 60% 이상 덮일 때만 남겨, 새 색을 만들지 않았습니다.
 
 | 게임 id | 원본 파일 (Wikimon) | 움직임 |
 | :--- | :--- | :--- |
-| `liollmon` | [Liollmon_vpet_vb.png](https://wikimon.net/File:Liollmon_vpet_vb.png) | VB 컬러 도트 1배 원래 픽셀. 아기 사자 네 발 걷기, 공격은 빛 숨결 |
-| `panjyamon` | [Panjyamon_vpet_vb.png](https://wikimon.net/File:Panjyamon_vpet_vb.png) | VB 컬러 도트 1배 원래 픽셀. 흰 사자 수인 두 발 걷기(제자리 발 들기), 공격은 얼음 숨결 |
+| `liollmon` | [Liollmon_vpet_vb.png](https://wikimon.net/File:Liollmon_vpet_vb.png) | VB 컬러 도트를 0.67배로 줄임. 아기 사자 네 발 걷기, 공격은 빛 숨결 |
+| `panjyamon` | [Panjyamon_vpet_vb.png](https://wikimon.net/File:Panjyamon_vpet_vb.png) | VB 컬러 도트를 0.72배로 줄임. 흰 사자 수인 두 발 걷기(제자리 발 들기), 공격은 얼음 숨결 |
 
 D-리퍼 계열 6종은 디지몬이 아니라 공식 작은 도트가 없어, 이 게임의 지금 그림(`../official/<id>.png`: 셋은 Wikimon 디지몬 마스터즈 3D 모델을 줄인 것, 서처·크리퍼·파라노이아는 직접 칠한 그림을 줄인 것 — `../official/SOURCES.md`)을 필드 도트 크기로 다시 줄여 몸으로 썼습니다. 줄이면서 사라진 부위(서처 홍채, 파라노이아 해골 눈구멍, 혼 스트라이커 붉은 채찍 꼬리, 옵티마이저 갈색 줄기·흰 발톱)는 원본을 보고 다시 그렸고, 움직임은 부위의 성격대로 붙였습니다(사용자 요청). 크리퍼는 목을 줄이고 눈을 키웠습니다(사용자 요청).
 
