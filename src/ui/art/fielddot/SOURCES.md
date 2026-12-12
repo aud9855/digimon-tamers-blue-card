@@ -7,7 +7,7 @@
 
 형식: `<id>.png`(칸이 가로로 붙은 띠, 오른쪽 보기, 투명 배경) + `<id>.json`
 (`w`·`h` 칸 크기, `frames[].ms` 칸 시간, `tags` 동작별 `[첫 칸, 끝 칸]`, `body` idle 몸 범위 `cx`·`feet`·`width`·`height`).
-그리기는 `../fieldDot.ts`, `../../components/FieldDotSprite.tsx`. 시트가 있는 디지몬은 `../official/`의 렌더 도트보다 먼저 씁니다. 적은 뒤집어 왼쪽을 보게 그립니다(DS 도트가 없는 적·D-리퍼 계열은 렌더 도트 그대로).
+그리기는 `../fieldDot.ts`, `../../components/FieldDotSprite.tsx`. 시트가 있는 디지몬은 `../official/`의 렌더 도트보다 먼저 씁니다. 적은 뒤집어 왼쪽을 보게 그립니다(D-리퍼 계열은 공식 도트가 없어 렌더 도트 그대로).
 크기: 전투 칸에서는 모든 필드 도트를 같은 도트 크기로 그립니다(키 40칸 = 칸 높이, `FIELD_DOT_FULL_HEIGHT`). DS 도트가 원래 크기 비율대로 그려져 있어서 `../spriteScale.ts`(렌더 그림용)를 쓰지 않습니다.
 
 | 게임 id | 원본 파일 (Wikimon) | 움직임 |
@@ -43,3 +43,14 @@
 | `vajramon` | [Vajramon_dssm_map.png](https://wikimon.net/File:Vajramon_dssm_map.png) | 네발(뒷발·앞발 번갈아), 공격은 쌍칼(노란 칼빛) |
 | `zhuqiaomon` | [Zhuqiaomon_dst_map.png](https://wikimon.net/File:Zhuqiaomon_dst_map.png) | 날개 들썩임(나는 새라 발톱만 조금), 공격은 업화(불꽃 숨) |
 | `gotsumon` | [Gottsumon_dst_map.png](https://wikimon.net/File:Gottsumon_dst_map.png) | DigimonSurvivors 필드 도트 확정판을 그대로 옮김 |
+
+DS 필드 도트가 없는 아래 6종은 공식 **바이탈 브레이슬릿(VB) 컬러 도트**(Wikimon 3배 확대본)를 원래 픽셀로 되돌린 뒤 키 34~38칸으로 줄여 몸으로 썼습니다(칸마다 원본에서 가장 많이 쓰인 색을 골라 새 색을 만들지 않음, 고릴라몬은 색 잡티를 24색으로 정리). 원본 픽셀 그대로가 아니라 줄인 것이라는 점만 위와 다릅니다.
+
+| 게임 id | 원본 파일 (Wikimon) | 움직임 |
+| :--- | :--- | :--- |
+| `gorillamon` | [Gorimon_vpet_vb.png](https://wikimon.net/File:Gorimon_vpet_vb.png) | 털 팔 흔들기, 두 발 걷기, 공격은 팔 대포 빔 |
+| `harpymon` | [Harpymon_vpet_vb.png](https://wikimon.net/File:Harpymon_vpet_vb.png) | 날개짓(0→1→2칸 들고 끝을 뒤로 젖힘), 두 발 걷기, 공격은 깃털 날리기 |
+| `thunderbirdmon` | [Thunderbirmon_vpet_vb.png](https://wikimon.net/File:Thunderbirmon_vpet_vb.png) | 날개짓(0→1→2칸 들고 끝을 뒤로 젖힘, 발톱만 조금), 공격은 낙뢰(번개 빔) |
+| `mihiramon` | [Mihiramon_vpet_vb.png](https://wikimon.net/File:Mihiramon_vpet_vb.png) | 네발(뒷발·앞발 번갈아), 날개 통째로 휨(뿌리 1칸·끝 2칸)·꼬리 흔들기, 공격은 할퀴기 |
+| `piddomon` | [Pidmon_vpet_vb.png](https://wikimon.net/File:Pidmon_vpet_vb.png) | 날개 통째로 휨(뿌리 1칸·끝 2칸), 두 발 걷기, 공격은 홀리 스트라이크(노랑·흰 빛) |
+| `sandiramon` | [Sandiramon_vpet_vb.png](https://wikimon.net/File:Sandiramon_vpet_vb.png) | 뱀(꼬리 끝·똬리 끝만 1칸씩), 공격은 독니 |

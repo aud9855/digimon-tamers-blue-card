@@ -41,6 +41,14 @@ describe('필드 도트 시트', () => {
         'zhuqiaomon',
         'gotsumon',
       ],
+      enemiesVb: [
+        'gorillamon',
+        'harpymon',
+        'thunderbirdmon',
+        'mihiramon',
+        'piddomon',
+        'sandiramon',
+      ],
     };
     for (const id of Object.values(lines).flat()) expect(ids, id).toContain(id);
     const known = new Set(packableIds());
