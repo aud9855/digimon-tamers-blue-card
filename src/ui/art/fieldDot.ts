@@ -55,6 +55,17 @@ export const FIELD_DOT: Record<string, FieldDotSheet> = Object.fromEntries(
 );
 
 /**
+ * 전투 칸에서 키 이만큼(도트 칸)인 필드 도트가 칸 높이를 채웁니다. 모든 필드 도트를 같은 도트 크기로 그려
+ * 디지몬끼리 픽셀 굵기가 같고, 크기 차이는 DS 도트의 원래 키에서 나옵니다 (렌더 그림용 spriteScale은 쓰지 않음).
+ */
+export const FIELD_DOT_FULL_HEIGHT = 40;
+
+/** 전투 칸 높이 대비 몸 키 (0~1) */
+export function fieldDotHeightFrac(sheet: Pick<FieldDotSheet, 'body'>): number {
+  return Math.min(1, sheet.body.height / FIELD_DOT_FULL_HEIGHT);
+}
+
+/**
  * 동작 tag를 시작하고 t(ms) 지났을 때 보여 줄 칸 (시트 전체 기준 번호).
  * loop면 반복하고, 아니면 끝 칸에 멈추며 done = true. 태그가 없으면 idle, 그것도 없으면 0번 칸.
  */
