@@ -1,5 +1,5 @@
 // 개발용 주소 옵션 (개발 서버에서만, main.tsx에서 import.meta.env.DEV일 때만 불러옴)
-//   ?debug=battle&seed=N&steps=K : 봇이 만든 전투 상태 (전투 행동 K번 뒤)
+//   ?debug=battle&seed=N&steps=K&tamer=henry : 봇이 만든 전투 상태 (전투 행동 K번 뒤, tamer: 봇이 고를 테이머, 기본 takato)
 //   ?debug=bot&seed=N&actions=K&phase=map : 봇이 K번 행동한 뒤, phase를 주면 그 국면이 될 때까지 더 진행
 import {
   applyAction,
@@ -7,15 +7,20 @@ import {
   fullUnlocks,
   getLegalActions,
   type GameState,
+  type TamerId,
 } from '../core/index';
 import { greedyPolicy } from '../sim/policies/greedy';
 import { createSimRng } from '../sim/rng';
 
-/** 시드 seed의 greedy 판에서 steps번째 전투 행동 뒤의 상태 */
-export function botBattleState(seed: number, steps: number): GameState {
+/** 시드 seed의 greedy 판에서 steps번째 전투 행동 뒤의 상태 (tamerId: 봇이 고를 테이머) */
+export function botBattleState(
+  seed: number,
+  steps: number,
+  tamerId: TamerId = 'takato',
+): GameState {
   const ctx = {
     rng: createSimRng(seed),
-    tamerId: 'takato' as const,
+    tamerId,
     evolve: 'asap' as const,
     hazard: 0,
   };
@@ -53,7 +58,11 @@ export function debugStateFromUrl(search: string): GameState | null {
   const params = new URLSearchParams(search);
   const seed = Number(params.get('seed') ?? 1);
   if (params.get('debug') === 'battle')
-    return botBattleState(seed, Number(params.get('steps') ?? 0));
+    return botBattleState(
+      seed,
+      Number(params.get('steps') ?? 0),
+      (params.get('tamer') ?? 'takato') as TamerId,
+    );
   if (params.get('debug') === 'bot') {
     const phase = (params.get('phase') ?? undefined) as GameState['phase'] | undefined;
     return botRunState(seed, Number(params.get('actions') ?? 0), phase);

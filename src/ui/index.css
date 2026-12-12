@@ -172,6 +172,10 @@ body {
 .spr-idle {
   animation: spr-idle 1.1s steps(1, end) infinite;
 }
+/* 필드 도트(시트에 숨쉬기 칸이 있음)는 CSS 숨쉬기를 끔 */
+.spr-idle.spr-still {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .fx-shake,
   .spr-idle {
