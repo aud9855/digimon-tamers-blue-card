@@ -7,7 +7,7 @@
 
 형식: `<id>.png`(칸이 가로로 붙은 띠, 오른쪽 보기, 투명 배경) + `<id>.json`
 (`w`·`h` 칸 크기, `frames[].ms` 칸 시간, `tags` 동작별 `[첫 칸, 끝 칸]`, `body` idle 몸 범위 `cx`·`feet`·`width`·`height`).
-그리기는 `../fieldDot.ts`, `../../components/FieldDotSprite.tsx`. 시트가 있는 디지몬은 `../official/`의 렌더 도트보다 먼저 씁니다.
+그리기는 `../fieldDot.ts`, `../../components/FieldDotSprite.tsx`. 시트가 있는 디지몬은 `../official/`의 렌더 도트보다 먼저 씁니다. 적은 뒤집어 왼쪽을 보게 그립니다(DS 도트가 없는 적·D-리퍼 계열은 렌더 도트 그대로).
 크기: 전투 칸에서는 모든 필드 도트를 같은 도트 크기로 그립니다(키 40칸 = 칸 높이, `FIELD_DOT_FULL_HEIGHT`). DS 도트가 원래 크기 비율대로 그려져 있어서 `../spriteScale.ts`(렌더 그림용)를 쓰지 않습니다.
 
 | 게임 id | 원본 파일 (Wikimon) | 움직임 |
@@ -31,3 +31,15 @@
 | `strikedramon` | [Strikedramon_dsle_map.png](https://wikimon.net/File:Strikedramon_dsle_map.png) | 뒤쪽 팔 흔들기, 두 발 걷기, 공격은 스트라이크 팽(할퀴는 빛) |
 | `cyberdramon` | [Cyberdramon_dst_map.png](https://wikimon.net/File:Cyberdramon_dst_map.png) | 붉은 날개 들썩임, 두 발 걷기, 공격은 디솔레이션 클로(회청·흰 빛) |
 | `justimon` | [Justimon_blitz_dst_map.png](https://wikimon.net/File:Justimon_blitz_dst_map.png) | 블리츠 암(DS 도트가 이것뿐). 빨간 머플러 흔들기, 두 발 걷기, 공격은 저스티스 킥(파랑·흰 빛) |
+| `goblimon` | [Goburimon_dst_map.png](https://wikimon.net/File:Goburimon_dst_map.png) | 팔 흔들기, 두 발 걷기, 공격은 몽둥이질(앞으로 휘두르는 빛) |
+| `vilemon` | [Evilmon_dst_map.png](https://wikimon.net/File:Evilmon_dst_map.png) | 박쥐 날개 들썩임, 두 발 걷기, 공격은 나이트메어 쇼크(붉은 빛) |
+| `allomon` | [Allomon_dssm_map.png](https://wikimon.net/File:Allomon_dssm_map.png) | 꼬리 흔들기, 두 발 걷기, 공격은 다이노 버스트(불꽃 숨) |
+| `icedevimon` | [Icedevimon_dssm_map.png](https://wikimon.net/File:Icedevimon_dssm_map.png) | 날개 들썩임, 두 발 걷기, 공격은 프로스트 클로(얼음빛) |
+| `musyamon` | [Musyamon_dssm_map.png](https://wikimon.net/File:Musyamon_dssm_map.png) | 망토 흔들기, 두 발 걷기, 공격은 일도양단(노란 칼빛) |
+| `gekomon` | [Gekomon_dst_map.png](https://wikimon.net/File:Gekomon_dst_map.png) | 두 발 걷기, 공격은 나팔 불기(소리 빛) |
+| `kuwagamon` | [Kuwagamon_dst_map.png](https://wikimon.net/File:Kuwagamon_dst_map.png) | 날개 들썩임, 두 발 걷기, 공격은 시저 암즈(집게 빛) |
+| `pico_devimon` | [Picodevimon_dst_map.png](https://wikimon.net/File:Picodevimon_dst_map.png) | 두 날개 들썩임, 두 발 걷기, 공격은 바늘 찌르기(하늘색 빛) |
+| `unimon` | [Unimon_dst_map.png](https://wikimon.net/File:Unimon_dst_map.png) | 네발(뒷발·앞발 번갈아), 날개 들썩임, 공격은 홀리 샷(하늘색 빛) |
+| `vajramon` | [Vajramon_dssm_map.png](https://wikimon.net/File:Vajramon_dssm_map.png) | 네발(뒷발·앞발 번갈아), 공격은 쌍칼(노란 칼빛) |
+| `zhuqiaomon` | [Zhuqiaomon_dst_map.png](https://wikimon.net/File:Zhuqiaomon_dst_map.png) | 날개 들썩임(나는 새라 발톱만 조금), 공격은 업화(불꽃 숨) |
+| `gotsumon` | [Gottsumon_dst_map.png](https://wikimon.net/File:Gottsumon_dst_map.png) | DigimonSurvivors 필드 도트 확정판을 그대로 옮김 |
