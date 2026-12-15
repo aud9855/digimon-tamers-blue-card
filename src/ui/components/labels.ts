@@ -1,5 +1,5 @@
 // 화면에 쓰는 이름표 (규칙 계산 없음)
-import type { Attribute, Stage, StatusId } from '../../core/index';
+import type { Attribute, EnemyDef, Stage, StatusId } from '../../core/index';
 
 export const STAGE_LABEL: Record<Stage, string> = {
   rookie: '성장기',
@@ -29,6 +29,12 @@ export const ATTRIBUTE_RING: Record<Attribute, string> = {
   data: 'ring-data',
   virus: 'ring-virus',
   none: 'ring-slate-500',
+};
+
+export const ENEMY_TIER_LABEL: Record<EnemyDef['tier'], string> = {
+  normal: '일반',
+  elite: '강적',
+  boss: '보스',
 };
 
 export const STATUS_LABEL: Record<StatusId, string> = {

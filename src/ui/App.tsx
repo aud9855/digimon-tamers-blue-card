@@ -59,10 +59,12 @@ function useInputGuard(phase: Phase, turn: number | undefined) {
   useEffect(() => {
     lockInput();
   }, [phase, turn, panel]);
-  // 전투 더미 창은 그 국면의 것이므로 국면이 바뀌면 닫음 (두 손가락으로 끌며 연 경우 등)
+  // 전투 더미·정보 창은 그 국면의 것이므로 국면이 바뀌면 닫음 (두 손가락으로 끌며 연 경우 등)
   useEffect(() => {
     const { panel: open, setPanel } = useGame.getState();
-    if (open === 'draw' || open === 'discard' || open === 'exhaust') setPanel(null);
+    if (open === 'draw' || open === 'discard' || open === 'exhaust' || open === 'battleInfo') {
+      setPanel(null);
+    }
   }, [phase]);
 }
 

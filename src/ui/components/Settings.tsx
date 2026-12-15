@@ -9,6 +9,7 @@ import {
 } from '../spritePack';
 import type { PlaybackSpeed } from '../playback';
 import { useGame, type Panel } from '../store';
+import { BattleInfoContent } from './BattleInfo';
 import { CodexContent } from './Codex';
 import { GuideContent } from './Guide';
 import { InfoContent } from './Info';
@@ -246,6 +247,7 @@ const TITLES: Record<Panel, string> = {
   guide: '하는 법',
   info: '정보',
   codex: '도감',
+  battleInfo: '전투 정보',
   ...PILE_TITLE,
 };
 
@@ -264,6 +266,7 @@ export function PanelHost() {
       {panel === 'guide' && <GuideContent />}
       {panel === 'info' && <InfoContent />}
       {panel === 'codex' && <CodexContent />}
+      {panel === 'battleInfo' && <BattleInfoContent />}
       {isPilePanel(panel) && <PileContent kind={panel} />}
     </Modal>
   );

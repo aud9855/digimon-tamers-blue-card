@@ -157,10 +157,13 @@ export function EnemySprite({
   enemyId,
   className = 'h-16 w-16',
   scaled = false,
+  decorative = false,
   who,
 }: {
   enemyId: string;
   className?: string;
+  /** 이름을 숨길 그림(도감의 안 만난 적): 화면 읽기 프로그램이 이름을 읽지 않게 */
+  decorative?: boolean;
   /** 디지몬별 크기로 그림 (전투 화면). 도감은 칸을 채움 */
   scaled?: boolean;
   /** 전투에서 공격·피격 동작 신호를 받을 쪽 (적 위치 번호, 필드 도트만) */
@@ -168,6 +171,7 @@ export function EnemySprite({
 }) {
   const art = ENEMY_ART[enemyId];
   const enemy = getEnemy(enemyId);
+  const label = decorative ? '' : enemy.name;
   const src = useSpriteSource(enemyId, scaled);
   // 필드 도트 시트는 오른쪽을 보므로 적은 뒤집어 파트너 쪽(왼쪽)을 보게
   if (src)
@@ -175,7 +179,7 @@ export function EnemySprite({
       <SourceView
         src={src}
         className={className}
-        label={enemy.name}
+        label={label}
         scaled={scaled}
         who={who}
         face={-1}
@@ -195,12 +199,12 @@ export function EnemySprite({
     return (
       <div className={`flex items-end justify-center ${className}`}>
         <div className="w-full" style={{ height: `${frac * 100}%` }}>
-          <PixelArtView art={art} className="h-full w-full" label={enemy.name} />
+          <PixelArtView art={art} className="h-full w-full" label={label} />
         </div>
       </div>
     );
   }
-  return <PixelArtView art={art} className={className} label={enemy.name} />;
+  return <PixelArtView art={art} className={className} label={label} />;
 }
 
 export function TamerFace({

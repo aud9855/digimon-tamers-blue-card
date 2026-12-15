@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { CardInstance } from '../../core/index';
 
 /** 이만큼 움직이면 끌기로 봄 (px) */
-const DRAG_THRESHOLD = 8;
+export const DRAG_THRESHOLD = 8;
 /** 이만큼 누르고 있으면 크게 보기 (ms) */
-const LONG_PRESS_MS = 450;
+export const LONG_PRESS_MS = 450;
 
 export interface CardPointerHandlers {
   onTap: (card: CardInstance) => void;

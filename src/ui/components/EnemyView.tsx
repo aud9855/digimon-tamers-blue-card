@@ -1,5 +1,6 @@
 import { describeIntent, type GameState, type IntentView } from '../../core/index';
 import { getEnemy } from '../../data/index';
+import { usePress } from '../input/press';
 import { HpBar, StatusRow } from './Bars';
 import { ATTRIBUTE_LABEL, ATTRIBUTE_RING } from './labels';
 import { BattleSprite, EnemySprite, useFieldDot } from './Sprites';
@@ -37,12 +38,20 @@ export function IntentBadge({ intent }: { intent: IntentView }) {
   );
 }
 
+/** 낮은 화면에서는 적 칸 아래쪽이 파트너 줄의 버튼(진화 등)과 겹침. 그 버튼을 누르려다 정보 창이 열리지 않게 */
+function overPartnerButton(e: React.MouseEvent): boolean {
+  return document
+    .elementsFromPoint(e.clientX, e.clientY)
+    .some((el) => el.closest('[data-testid="partner"] button'));
+}
+
 export function EnemyView({
   state,
   index,
   selected = false,
   targetable = false,
   onSelect,
+  onInfo,
   size = 80,
 }: {
   state: GameState;
@@ -50,6 +59,8 @@ export function EnemyView({
   selected?: boolean;
   targetable?: boolean;
   onSelect?: () => void;
+  /** 정보 창 열기: 길게 누르거나, 대상으로 고르는 중이 아닐 때 짧게 누름 */
+  onInfo?: () => void;
   /** 그림 칸 한 변 (px). 적이 적을수록 크게 (04 B1 배치) */
   size?: number;
 }) {
@@ -57,6 +68,10 @@ export function EnemyView({
   const enemy = state.battle?.enemies[index];
   // 훅은 일찍 돌아가기 전에 (없는 적이면 빈 id)
   const fieldDot = useFieldDot(enemy?.defId ?? '');
+  const tapInfo = (e: React.MouseEvent) => {
+    if (!overPartnerButton(e)) onInfo?.();
+  };
+  const press = usePress(onSelect ?? tapInfo, onInfo);
   if (!enemy) return null;
   const def = getEnemy(enemy.defId);
   const boss = def.tier === 'boss';
@@ -68,8 +83,8 @@ export function EnemyView({
     <button
       type="button"
       data-enemy-index={index}
-      disabled={!onSelect}
-      onClick={onSelect}
+      disabled={!onSelect && !onInfo}
+      {...press}
       className={`flex w-full min-w-0 flex-col items-center gap-0.5 rounded-xl p-0.5 ${
         selected
           ? 'bg-amber-300/10 ring-2 ring-amber-300'

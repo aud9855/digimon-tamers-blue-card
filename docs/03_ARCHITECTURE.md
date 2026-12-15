@@ -393,6 +393,11 @@ describeTamer(tamerId): string   // 테이머 특성 설명
 describeHazardRule(level: number): string   // 디지털 해저드 그 단계에서 더해지는 규칙 한 줄 (02 13.6)
 describeHazard(level: number): string[]   // 1단계부터 level까지의 규칙 글 목록
 describeIntent(state: GameState, enemyIndex: number): IntentView   // 화면에 보일 종류·피해량·횟수
+describeEnemyMove(enemyId, moveId, attackHits?): string   // 적 행동의 내용. attackHits가 없으면 정의에 적힌 피해 (도감)
+describeIntentDetail(state, enemyIndex): IntentDetail   // 정보 창의 다음 행동: 이름, 내용, 반응 여부. 피해는 복사본에 턴 끝을 돌린 값
+describeStatuses(statuses, owner: 'player' | 'enemy', accel?): StatusView[]   // 걸린 상태의 이름·수치·뜻
+describeMatchup(state, enemyIndex): { deal: number; take: number }   // 지금 형태와 그 적의 속성 배율 (내 공격, 적의 공격)
+formPower(state): number   // 지금 형태의 공격력 (형태 특성 포함). 화면 표시용
 previewEvolveCost(state: GameState): number | null   // 지금 진화 비용 (못 하면 null)
 previewCardCost(state, cardUid): number | null   // 지금 낼 때의 비용 (처음 내는 카드 할인 포함)
 previewOverdraw(state, { cardUid } | 'evolve'): number   // 그것을 하고 바로 턴을 끝내면 적이 얻을 가속 (당겨쓰기 경고)
@@ -438,6 +443,7 @@ interface IntentView {
 - 카드·칩의 설명은 효과 목록에서 한국어 문장으로 만듭니다. 효과 `op`마다 문장 틀이 하나씩 있습니다.
 - `ctx`에 전투 상태를 주면 지금 값(형태 공격력, 힘, 대상의 속성·취약)을 반영한 실제 피해를 보여 줍니다.
 - 테스트: 모든 카드와 칩의 설명이 빈 글이 아니고, `op`마다 문장 틀이 있음.
+- 적 행동도 같은 방식입니다(`describeEnemyMove`). `describeIntent`의 피해는 **지금 상태**로 계산한 값이고(봇도 씀), `describeIntentDetail`의 피해는 **지금 턴을 끝냈을 때** 들어올 값입니다. 당겨쓴 가속, 턴 끝에 줄어드는 내 취약, 같은 턴에 먼저 거는 취약 때문에 둘이 다를 수 있고, 다르면 `badgeDamage`에 앞의 값을 담습니다.
 
 ## 6. 데이터 (src/data)
 
@@ -548,13 +554,14 @@ src/ui/
 ├─ screens/                   Title, StartChip(시작 칩 고르기), Mutation(변이 고르기), Map, Battle, Reward, Shop, Rest, Event, Treasure, ActClear, RunEnd
 ├─ components/
 │  ├─ CardView(.css)  Hand  EnemyView  PartnerView  MemoryGauge  Bars(HP·상태)  RunHeader(런 정보 줄)
+│  ├─ BattleInfo              전투 정보 창 (적의 다음 행동·상성·상태, 파트너, 동료)
 │  ├─ PlaybackOverlay         재생 중인 일 연출, 누르면 건너뜀
 │  ├─ FxLayer  bodyMotion.ts  전투 도트 효과 층, 맞음·덤빔 몸 움직임 (04 V1, V2)
 │  ├─ Sprites  PixelArtView   이름으로 도트 꺼내 그리기, 도트를 SVG로 그리기
 │  ├─ common.tsx              여러 화면이 함께 쓰는 부품: PrimaryButton, DeckPicker, GainLine, ScreenTitle, Hero, PixelFire, displayFormId
 │  ├─ Screen  labels.ts       화면 틀(막별 배경), 화면에 쓰는 이름표 (규칙 계산 없음)
 │  └─ Codex(도감)  Settings  Guide(하는 법)  Info(정보·저작권 고지)  ErrorBoundary
-├─ input/drag.ts              끌어서 내기 (Pointer Events)
+├─ input/drag.ts  press.ts    끌어서 내기, 짧게·길게 누르기 (Pointer Events)
 ├─ art/                       도트 그림 (04 7절). index.ts가 id → 그림 표를 모음
 │  ├─ build.ts  v2/           2판 도트 조립기와 그것으로 만든 디지몬 도트 (직접 그림, 테이머 계열마다 한 파일: takato·rika·henry·ai_mako·ryo·jeri)
 │  ├─ official.ts  official/  원작 도트 (원작 그림을 줄인 PNG, 출처는 official/SOURCES.md)
@@ -586,6 +593,7 @@ pwa/sw.js                     서비스 워커 템플릿 (빌드 때 vite.config
   - 무대에는 막별 배경을 깔고, 적(인텐트·HP)은 오른쪽 위, 파트너(HP·실드·임시 HP·단계)와 디아크 진화 버튼은 왼쪽 아래에 둡니다. 둘이 대각선으로 마주 봅니다 (2026-11-15 사용자 결정, 04 B1).
 - 카드 내기: 카드를 위로 끌어 올림. 대상이 필요하면 적 위에 놓음. **끌기 없이도 가능**해야 합니다: 카드를 누르면 선택되고, 적이나 "내기" 영역을 누르면 냅니다.
 - 카드를 길게 누르면 크게 보기.
+- 적을 길게 누르거나, 대상으로 고르는 중이 아닐 때 짧게 누르면 정보 창(다음 행동, 상성, 걸린 상태). 파트너 정보 판과 동료 이름도 누르면 열립니다. 그다음 순환 행동은 알려 주지 않습니다.
 - 메모리가 0 아래로 내려가는 행동은 내기 전에 "적 가속 +N"을 보여 줍니다.
 - 휴대폰 뒤로 버튼·제스처로 실수로 나가지 않게 합니다 (DigimonTcg `mobile-app`의 방식 참고).
 

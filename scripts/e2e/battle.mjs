@@ -39,20 +39,30 @@ const HIT_CHECK = `(() => {
 })()`;
 
 // 덱·더미 보기 창: 화면 안에 들어오고, 가로로 넘치지 않고, 닫기가 화면 안에 있는지
-const PANEL_CHECK = (testId) => `(() => {
+const PANEL_CHECK = (testId, contentId = 'pile-list') => `(() => {
   const panel = document.querySelector('[data-testid="${testId}"]');
   if (!panel) return '창이 열리지 않음';
   const close = document.querySelector('[data-testid="panel-close"]')?.getBoundingClientRect();
   if (!close || close.bottom > window.innerHeight || close.height < 44) return '닫기 단추가 화면 밖이거나 작음';
   if (document.documentElement.scrollWidth > window.innerWidth) return '가로로 넘침';
-  if (!panel.querySelector('[data-testid="pile-list"]')) return '목록이 없음';
+  if (!panel.querySelector('[data-testid="${contentId}"]')) return '내용이 없음';
   return '';
 })()`;
 
-async function checkPanel(browser, openSelector, testId, label) {
-  await browser.tap(openSelector);
+/** 요소를 길게 누름 (src/ui/input/drag.ts의 LONG_PRESS_MS보다 길게) */
+async function longPress(browser, selector) {
+  const r = await browser.rect(selector);
+  if (!r) throw new Error('없는 요소: ' + selector);
+  await browser.mouse('mousePressed', r.x, r.y);
+  await sleep(600);
+  await browser.mouse('mouseReleased', r.x, r.y);
+}
+
+async function checkPanel(browser, openSelector, testId, label, { contentId, long = false } = {}) {
+  if (long) await longPress(browser, openSelector);
+  else await browser.tap(openSelector);
   await sleep(SETTLE_MS);
-  const bad = await browser.eval(PANEL_CHECK(testId));
+  const bad = await browser.eval(PANEL_CHECK(testId, contentId));
   if (bad) fail(`${label}: ${bad}`);
   await browser.tap('[data-testid="panel-close"]');
   await sleep(SETTLE_MS);
@@ -90,6 +100,50 @@ for (const HEIGHT of HEIGHTS) {
       );
       if (okDraw && okDiscard) console.log(`시드 ${seed}, 높이 ${HEIGHT}: 더미 창 확인`);
 
+      // 정보 창: 적을 짧게 누르기, 파트너 판
+      const where = `시드 ${seed}, 높이 ${HEIGHT}`;
+      const info = { contentId: 'battle-info' };
+      const enemySel = 'button[data-enemy-index]';
+      let okInfo = await checkPanel(
+        browser,
+        enemySel,
+        'battleInfo-panel',
+        `${where} 적 정보`,
+        info,
+      );
+      okInfo =
+        (await checkPanel(
+          browser,
+          '[data-testid="partner-info"]',
+          'battleInfo-panel',
+          `${where} 파트너 정보`,
+          info,
+        )) && okInfo;
+      const evolve = await browser.eval(`(() => {
+        const r = document.querySelector('[data-testid="evolve"]').getBoundingClientRect();
+        const x = r.x + r.width / 2;
+        const y = r.y + 6;
+        return { x, y, covered: !!document.elementFromPoint(x, y)?.closest('[data-enemy-index]') };
+      })()`);
+      if (evolve.covered) {
+        await browser.mouse('mousePressed', evolve.x, evolve.y);
+        await sleep(40);
+        await browser.mouse('mouseReleased', evolve.x, evolve.y);
+        await sleep(SETTLE_MS);
+        if (await browser.eval(`!!document.querySelector('[data-testid="battleInfo-panel"]')`)) {
+          fail(`${where}: 진화 버튼 윗부분을 눌렀는데 적 정보 창이 열림`);
+          okInfo = false;
+          await browser.tap('[data-testid="panel-close"]');
+          await sleep(SETTLE_MS);
+        }
+      }
+      if (okInfo) {
+        console.log(
+          `${where}: 정보 창 확인${evolve.covered ? ' (진화 버튼과 겹친 자리 포함)' : ''}`,
+        );
+      }
+
+      let longPressChecked = false;
       let steps = 0;
       let overflow = 0;
       while (steps < MAX_STEPS) {
@@ -112,6 +166,22 @@ for (const HEIGHT of HEIGHTS) {
         const before = await browser.eval('JSON.stringify(window.__game())');
         if (action.type === 'playCard') {
           await browser.tap(`[data-card-uid="${action.cardUid}"]`);
+          // 첫 공격 카드: 고른 채 적을 길게 누르면 정보 창만 열리고 카드는 나가지 않아야 함
+          if (action.targetIndex !== undefined && !longPressChecked) {
+            longPressChecked = true;
+            const ok = await checkPanel(
+              browser,
+              `button[data-enemy-index="${action.targetIndex}"]`,
+              'battleInfo-panel',
+              `${where} 길게 눌러 적 정보`,
+              { ...info, long: true },
+            );
+            if ((await browser.eval('JSON.stringify(window.__game())')) !== before) {
+              fail(`${where}: 적을 길게 눌렀는데 카드가 나감`);
+              break;
+            }
+            if (ok) console.log(`${where}: 카드를 고른 채 길게 누르기 확인`);
+          }
           if (action.targetIndex === undefined) await browser.tap('[data-testid="play-zone"]');
           else await browser.tap(`button[data-enemy-index="${action.targetIndex}"]`);
         } else if (action.type === 'evolve') {
@@ -136,6 +206,7 @@ for (const HEIGHT of HEIGHTS) {
         steps++;
       }
 
+      if (!longPressChecked) fail(`${where}: 공격 카드를 낼 일이 없어 길게 누르기를 확인하지 못함`);
       const phase = await browser.eval('window.__game().phase');
       if (!['reward', 'runWon', 'runLost'].includes(phase)) {
         fail(`시드 ${seed}: 전투가 끝나지 않음 (국면 ${phase}, 조작 ${steps}번)`);

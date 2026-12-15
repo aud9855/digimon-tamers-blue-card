@@ -17,7 +17,7 @@ import { PartnerView } from '../components/PartnerView';
 import { Screen } from '../components/Screen';
 import { SettingsButton } from '../components/Settings';
 import { enemyIndexAt, useCardPointer } from '../input/drag';
-import { useDisplayState, useGame } from '../store';
+import { useDisplayState, useGame, type InfoTarget } from '../store';
 import { battleBackground } from '../art/stage';
 import { ENEMY_STAGGER, enemyBoxSize } from '../enemyBoxSize';
 import type { PlaybackSpeed } from '../playback';
@@ -47,6 +47,8 @@ export interface BattleViewProps {
   handRef?: React.Ref<HTMLDivElement>;
   /** 뽑을·버림·소멸 더미를 눌렀을 때 */
   onOpenPile?: (kind: PileKind) => void;
+  /** 적·파트너·동료의 정보 창 열기 */
+  onOpenInfo?: (target: InfoTarget) => void;
 }
 
 function PileButton({
@@ -110,6 +112,7 @@ export function BattleView({
   headerRightExtra,
   handRef,
   onOpenPile,
+  onOpenInfo,
 }: BattleViewProps) {
   const battle = state.battle;
   const run = state.run;
@@ -152,8 +155,9 @@ export function BattleView({
         {/* 무대: 적은 오른쪽 위(왼쪽 적일수록 조금 아래로, 대각선), 파트너는 왼쪽 아래 */}
         {/* 무대 높이는 남는 만큼. 낮은 화면(568px 등)에서도 턴 끝 버튼이 화면 안에 있게 최소 높이는 작게 */}
         <div ref={fieldRef} className="relative min-h-[220px] flex-1" data-testid="field">
+          {/* 적 칸 사이와 아래의 빈 곳은 누르기가 뒤(파트너 줄)로 통과함 */}
           <div
-            className="absolute top-1 right-1 left-[20%] z-10 flex items-start justify-end gap-1"
+            className="pointer-events-none absolute top-1 right-1 left-[20%] z-10 flex items-start justify-end gap-1 [&_button]:pointer-events-auto"
             data-testid="enemies"
           >
             {battle.enemies.map((_, i) => (
@@ -173,15 +177,19 @@ export function BattleView({
                   onSelect={
                     targetable?.has(i) && onEnemySelect ? () => onEnemySelect(i) : undefined
                   }
+                  onInfo={onOpenInfo && (() => onOpenInfo({ kind: 'enemy', index: i }))}
                 />
               </div>
             ))}
           </div>
           {/* 동료: 무대 왼쪽 위 빈 곳 (따로 줄을 두면 낮은 화면에서 턴 끝 버튼이 밀려남) */}
           {battle.companions.length > 0 && (
-            <div
-              className="absolute top-1 left-2 z-10 flex max-w-[22%] flex-col items-start gap-1"
+            <button
+              type="button"
+              className="absolute top-1 left-2 z-10 flex min-h-11 max-w-[22%] min-w-11 flex-col items-start gap-1"
               data-testid="companions"
+              disabled={!onOpenInfo}
+              onClick={() => onOpenInfo?.({ kind: 'companions' })}
             >
               <span className="text-xs text-lime-300">동료</span>
               {battle.companions.map((c) => (
@@ -192,11 +200,16 @@ export function BattleView({
                   {getCard(c.defId).name}
                 </span>
               ))}
-            </div>
+            </button>
           )}
           {/* 파트너 줄의 빈 곳은 누르기가 뒤(적)로 통과함 */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 [&_[data-testid=partner]>*]:pointer-events-auto">
-            <PartnerView state={state} onEvolve={onEvolve} onRampage={onRampage} />
+            <PartnerView
+              state={state}
+              onEvolve={onEvolve}
+              onRampage={onRampage}
+              onInfo={onOpenInfo && (() => onOpenInfo({ kind: 'partner' }))}
+            />
           </div>
           {/* 내기 영역·경고: 적 HP를 가리지 않게 무대 아래쪽(파트너 줄 위)에 겹쳐 뜸 */}
           <div className="pointer-events-none absolute inset-x-3 bottom-2 z-20 flex flex-col items-center rounded-xl [&:has(*)]:bg-slate-950/80 [&:has(*)]:p-2 [&_button]:pointer-events-auto">
@@ -259,6 +272,7 @@ export function BattleScreen() {
   const speed = useGame((s) => s.speed);
   const setSpeed = useGame((s) => s.setSpeed);
   const setPanel = useGame((s) => s.setPanel);
+  const openBattleInfo = useGame((s) => s.openBattleInfo);
   const [selectedUid, setSelectedUid] = useState<number | null>(null);
   const [zoom, setZoom] = useState<CardInstance | null>(null);
   // 끄는 카드. 위치는 상태가 아니라 dragPos(ref)와 그림 요소의 transform으로 직접 바꿈
@@ -407,6 +421,10 @@ export function BattleScreen() {
         onOpenPile={(kind) => {
           reset();
           setPanel(kind);
+        }}
+        onOpenInfo={(target) => {
+          // 카드를 끄는 중에 다른 손가락으로 누른 것은 무시. 고른 카드는 그대로 둠 (보고 나서 이어서 내게)
+          if (!drag) openBattleInfo(target);
         }}
         middle={middle}
         headerRight={

@@ -10,11 +10,14 @@ export function PartnerView({
   state,
   onEvolve,
   onRampage,
+  onInfo,
 }: {
   state: GameState;
   onEvolve?: () => void;
   /** 폭주 진화를 할 수 있을 때만 (02 13.2) */
   onRampage?: () => void;
+  /** 정보 판을 눌렀을 때 (정보 창 열기) */
+  onInfo?: () => void;
 }) {
   const run = state.run;
   const battle = state.battle;
@@ -38,8 +41,12 @@ export function PartnerView({
           <FormSprite formId={form.id} className={`h-full w-full ${glow}`} scaled who="player" />
         </BattleSprite>
       </div>
-      <div
-        className={`mb-1 min-w-0 flex-1 rounded-lg bg-slate-950/70 px-2 py-1 ring-1 ${ATTRIBUTE_RING[form.attribute]}`}
+      <button
+        type="button"
+        data-testid="partner-info"
+        disabled={!onInfo}
+        onClick={onInfo}
+        className={`mb-1 min-h-11 min-w-0 flex-1 rounded-lg bg-slate-950/70 px-2 py-1 text-left ring-1 ${ATTRIBUTE_RING[form.attribute]}`}
       >
         <div className="flex min-w-0 items-center gap-1 text-xs">
           <span title={getTamer(run.tamerId).name} className="shrink-0">
@@ -53,7 +60,7 @@ export function PartnerView({
         </div>
         <HpBar hp={run.hp} maxHp={run.maxHp} shield={battle.shield} tempHp={battle.tempHp} />
         <StatusRow statuses={battle.statuses} />
-      </div>
+      </button>
       {onRampage ? (
         <button
           type="button"

@@ -18,8 +18,12 @@ import { applyEventToView, eventDuration, shouldPlay, type PlaybackSpeed } from 
 import type { PileKind } from './pile';
 import { playSound, setSoundEnabled, soundFor, soundsForBatch } from './sound';
 
-/** 열 수 있는 창. PileKind는 덱·카드 더미 보기 */
-export type Panel = 'settings' | 'guide' | 'info' | 'codex' | PileKind;
+/** 열 수 있는 창. PileKind는 덱·카드 더미 보기, battleInfo는 전투의 적·파트너·동료 정보 */
+export type Panel = 'settings' | 'guide' | 'info' | 'codex' | 'battleInfo' | PileKind;
+
+/** 전투 정보 창이 보여 줄 것 */
+export type InfoTarget =
+  { kind: 'enemy'; index: number } | { kind: 'partner' } | { kind: 'companions' };
 
 /** 재생 중인 일 하나와, 연출에 필요한 덧붙임 정보 */
 export interface PlaybackItem {
@@ -47,6 +51,9 @@ export interface GameStore {
   /** 열려 있는 창 (설정, 하는 법, 정보, 도감, 덱·더미 보기) */
   panel: Panel | null;
   setPanel: (panel: Panel | null) => void;
+  /** 전투 정보 창의 대상 (panel이 battleInfo일 때) */
+  infoTarget: InfoTarget | null;
+  openBattleInfo: (target: InfoTarget) => void;
   /** 하는 법을 본 적이 있는지 (처음 전투에서 한 번 자동으로 보여 줌) */
   seenGuide: boolean;
   setSeenGuide: (seen: boolean) => void;
@@ -130,6 +137,8 @@ export const useGame = create<GameStore>((set, get) => {
     speed: 'normal',
     panel: null,
     setPanel: (panel) => set({ panel }),
+    infoTarget: null,
+    openBattleInfo: (target) => set({ panel: 'battleInfo', infoTarget: target }),
     seenGuide: false,
     setSeenGuide: (seen) => set({ seenGuide: seen }),
     dispatch: (action) => {
