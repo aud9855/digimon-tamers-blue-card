@@ -38,4 +38,6 @@ export {
   describeEnding,
 } from './describe';
 export type { DescribeContext, IntentDetail, IntentView, StatusView } from './describe';
+export { previewAttack, previewIncoming } from './preview';
+export type { AttackPreview, IncomingPreview } from './preview';
 export type * from './types';

@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   getLegalActions,
+  previewAttack,
+  previewIncoming,
   previewOverdraw,
   type Action,
+  type AttackPreview,
   type CardInstance,
   type GameState,
+  type IncomingPreview,
 } from '../../core/index';
 import { getCard, getEnemy } from '../../data/index';
 import { CardView } from '../components/CardView';
@@ -17,7 +21,7 @@ import { PartnerView } from '../components/PartnerView';
 import { Screen } from '../components/Screen';
 import { SettingsButton } from '../components/Settings';
 import { enemyIndexAt, useCardPointer } from '../input/drag';
-import { useDisplayState, useGame, type InfoTarget } from '../store';
+import { useDisplayState, useGame, useIsPlaying, type InfoTarget } from '../store';
 import { battleBackground } from '../art/stage';
 import { ENEMY_STAGGER, enemyBoxSize } from '../enemyBoxSize';
 import type { PlaybackSpeed } from '../playback';
@@ -49,6 +53,10 @@ export interface BattleViewProps {
   onOpenPile?: (kind: PileKind) => void;
   /** 적·파트너·동료의 정보 창 열기 */
   onOpenInfo?: (target: InfoTarget) => void;
+  /** 고른 카드를 냈을 때 적마다 받을 피해 */
+  attackPreviews?: readonly AttackPreview[];
+  /** 지금 턴을 끝내면 받을 피해 */
+  incoming?: IncomingPreview | null;
 }
 
 function PileButton({
@@ -69,6 +77,27 @@ function PileButton({
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * 지금 턴을 끝내면 받을 피해 (실드·임시 HP를 뺀 값). 턴 끝 버튼 바로 옆에 둠:
+ * 파트너 위에 두면 적이 셋일 때 적의 HP를 가리고, 카드를 고르면 내기 영역에 덮임
+ */
+function IncomingBadge({ incoming }: { incoming: IncomingPreview }) {
+  const { hpLost, lethal } = incoming;
+  return (
+    <span
+      data-testid="incoming"
+      className={`flex flex-col items-center rounded-lg px-1.5 py-0.5 leading-tight whitespace-nowrap ${
+        lethal ? 'bg-rose-600 text-white ring-1 ring-rose-200' : 'text-slate-300'
+      }`}
+    >
+      <span>받을 피해</span>
+      <b className={lethal ? '' : hpLost > 0 ? 'text-rose-300' : 'text-shield'}>
+        {hpLost === 0 ? '모두 막음' : `${hpLost}${lethal ? ' 위험!' : ''}`}
+      </b>
+    </span>
   );
 }
 
@@ -113,6 +142,8 @@ export function BattleView({
   handRef,
   onOpenPile,
   onOpenInfo,
+  attackPreviews,
+  incoming,
 }: BattleViewProps) {
   const battle = state.battle;
   const run = state.run;
@@ -178,6 +209,7 @@ export function BattleView({
                     targetable?.has(i) && onEnemySelect ? () => onEnemySelect(i) : undefined
                   }
                   onInfo={onOpenInfo && (() => onOpenInfo({ kind: 'enemy', index: i }))}
+                  preview={attackPreviews?.find((p) => p.enemyIndex === i)}
                 />
               </div>
             ))}
@@ -212,7 +244,10 @@ export function BattleView({
             />
           </div>
           {/* 내기 영역·경고: 적 HP를 가리지 않게 무대 아래쪽(파트너 줄 위)에 겹쳐 뜸 */}
-          <div className="pointer-events-none absolute inset-x-3 bottom-2 z-20 flex flex-col items-center rounded-xl [&:has(*)]:bg-slate-950/80 [&:has(*)]:p-2 [&_button]:pointer-events-auto">
+          <div
+            className="pointer-events-none absolute inset-x-3 bottom-2 z-20 flex flex-col items-center rounded-xl [&:has(*)]:bg-slate-950/80 [&:has(*)]:p-2 [&_button]:pointer-events-auto"
+            data-testid="middle"
+          >
             {middle}
           </div>
         </div>
@@ -244,6 +279,7 @@ export function BattleView({
                 </PileButton>
               )}
             </span>
+            <span className="ml-auto">{incoming && <IncomingBadge incoming={incoming} />}</span>
             {footer}
           </div>
         </div>
@@ -284,6 +320,13 @@ export function BattleScreen() {
   const handRef = useRef<HTMLDivElement>(null);
 
   const legal = useMemo(() => getLegalActions(state), [state]);
+  // 재생 중의 상태는 행동 중간이라(이미 때린 적이 또 때리는 것으로 셈) 미리보기를 숨김
+  const playing = useIsPlaying();
+  const incoming = useMemo(() => (playing ? null : previewIncoming(state)), [state, playing]);
+  const attackPreviews = useMemo(
+    () => (playing || selectedUid === null ? [] : previewAttack(state, selectedUid)),
+    [state, playing, selectedUid],
+  );
   const playsOf = (uid: number): PlayAction[] =>
     legal.filter((a): a is PlayAction => a.type === 'playCard' && a.cardUid === uid);
   const playable = (card: CardInstance) => playsOf(card.uid).length > 0;
@@ -426,6 +469,8 @@ export function BattleScreen() {
           // 카드를 끄는 중에 다른 손가락으로 누른 것은 무시. 고른 카드는 그대로 둠 (보고 나서 이어서 내게)
           if (!drag) openBattleInfo(target);
         }}
+        attackPreviews={attackPreviews}
+        incoming={incoming}
         middle={middle}
         headerRight={
           <button

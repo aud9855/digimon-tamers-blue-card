@@ -49,6 +49,22 @@ const PANEL_CHECK = (testId, contentId = 'pile-list') => `(() => {
   return '';
 })()`;
 
+// 카드를 고른 화면: core가 알려 준 적마다 예상 피해가 보이고, 모든 표시가 화면 안에 있고
+// 서로 겹치거나 내기 영역에 덮이지 않는지. 피해가 없는 카드면 표시도 없어야 함
+const PREVIEW_CHECK = (cardUid) => `(async () => {
+  const { previewAttack } = await import('/src/core/index.ts');
+  const want = previewAttack(window.__game(), ${cardUid}).map((p) => p.enemyIndex).join();
+  const shown = [...document.querySelectorAll('[data-testid="attack-preview"]')]
+    .map((el) => el.closest('[data-enemy-index]').dataset.enemyIndex).join();
+  if (want !== shown) return '표시한 적이 다름 (' + want + ' / ' + shown + ')';
+  const boxes = [...document.querySelectorAll('[data-testid="attack-preview"] > span, [data-testid="middle"]:has(*), [data-testid="incoming"], [data-pile], [data-testid="end-turn"]')]
+    .map((el) => el.getBoundingClientRect());
+  if (boxes.some((r) => r.left < 0 || r.right > window.innerWidth)) return '화면 밖으로 나감';
+  const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  if (boxes.some((a, i) => boxes.some((b, j) => i < j && hit(a, b)))) return '표시끼리 겹침';
+  return '';
+})()`;
+
 /** 요소를 길게 누름 (src/ui/input/drag.ts의 LONG_PRESS_MS보다 길게) */
 async function longPress(browser, selector) {
   const r = await browser.rect(selector);
@@ -144,6 +160,7 @@ for (const HEIGHT of HEIGHTS) {
       }
 
       let longPressChecked = false;
+      let previewsChecked = 0;
       let steps = 0;
       let overflow = 0;
       while (steps < MAX_STEPS) {
@@ -166,6 +183,9 @@ for (const HEIGHT of HEIGHTS) {
         const before = await browser.eval('JSON.stringify(window.__game())');
         if (action.type === 'playCard') {
           await browser.tap(`[data-card-uid="${action.cardUid}"]`);
+          const preview = await browser.eval(PREVIEW_CHECK(action.cardUid));
+          if (preview) fail(`${where} 예상 피해: ${preview}`);
+          else previewsChecked++;
           // 첫 공격 카드: 고른 채 적을 길게 누르면 정보 창만 열리고 카드는 나가지 않아야 함
           if (action.targetIndex !== undefined && !longPressChecked) {
             longPressChecked = true;
@@ -206,6 +226,7 @@ for (const HEIGHT of HEIGHTS) {
         steps++;
       }
 
+      console.log(`${where}: 예상 피해 표시 확인 (카드 ${previewsChecked}번)`);
       if (!longPressChecked) fail(`${where}: 공격 카드를 낼 일이 없어 길게 누르기를 확인하지 못함`);
       const phase = await browser.eval('window.__game().phase');
       if (!['reward', 'runWon', 'runLost'].includes(phase)) {
