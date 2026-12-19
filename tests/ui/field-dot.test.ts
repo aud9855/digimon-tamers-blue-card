@@ -1,14 +1,18 @@
 // 필드 도트 (서바이버 방식, src/ui/art/fieldDot.ts): 시트 형식·출처, 칸 고르기, 공격·피격 신호, 배율
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { GameEvent, Who } from '../../src/core/index';
 import {
+  attackStrikeMs,
   cueFor,
   dotScale,
   FIELD_DOT,
   FIELD_DOT_FULL_HEIGHT,
   fieldDotHeightFrac,
   frameAt,
+  msToNextFrame,
 } from '../../src/ui/art/fieldDot';
+import { eventDuration } from '../../src/ui/playback';
 import { packableIds } from '../../src/ui/spritePack';
 
 /** PNG 머리에서 가로·세로 */
@@ -125,13 +129,66 @@ describe('cueFor', () => {
       attrMult: 1,
     }) as const;
 
+  const item = (event: GameEvent, windup?: { who: Who; leadMs: number }) => ({ event, windup });
+
   it('피해를 주면 공격, 받으면 피격, 상관없으면 없음', () => {
-    expect(cueFor(damage('player', 0), 'player')).toBe('attack');
-    expect(cueFor(damage('player', 0), 0)).toBe('hit');
-    expect(cueFor(damage(1, 'player'), 1)).toBe('attack');
-    expect(cueFor(damage(1, 'player'), 0)).toBeNull();
-    expect(cueFor({ type: 'healed', amount: 3 }, 'player')).toBeNull();
+    expect(cueFor(item(damage('player', 0)), 'player')).toEqual({ kind: 'attack' });
+    expect(cueFor(item(damage('player', 0)), 0)).toEqual({ kind: 'hit' });
+    expect(cueFor(item(damage(1, 'player')), 1)).toEqual({ kind: 'attack' });
+    expect(cueFor(item(damage(1, 'player')), 0)).toBeNull();
+    expect(cueFor(item({ type: 'healed', amount: 3 }), 'player')).toBeNull();
     expect(cueFor(null, 'player')).toBeNull();
+  });
+
+  it('곧 피해를 줄 쪽에는 미리 신호(windup)와 남은 시간, 다른 쪽에는 없음', () => {
+    const played = item(
+      { type: 'cardPlayed', cardUid: 3, targetIndex: 0 },
+      { who: 'player', leadMs: 420 },
+    );
+    expect(cueFor(played, 'player')).toEqual({ kind: 'windup', leadMs: 420 });
+    expect(cueFor(played, 0)).toBeNull();
+  });
+});
+
+describe('공격 박자 (타격 칸을 피해 숫자에 맞춤)', () => {
+  const sheet = {
+    frames: [{ ms: 100 }, { ms: 100 }, { ms: 170 }, { ms: 110 }, { ms: 100 }, { ms: 160 }],
+    tags: { idle: [0, 1] as [number, number], attack: [2, 5] as [number, number] },
+  };
+
+  it('타격 칸은 공격 동작의 셋째 칸: 앞 두 칸의 시간 뒤', () => {
+    expect(attackStrikeMs(sheet)).toBe(280);
+    expect(attackStrikeMs({ frames: sheet.frames, tags: { attack: [2, 3] } })).toBe(170); // 두 칸뿐이면 끝 칸
+    expect(attackStrikeMs({ frames: sheet.frames, tags: {} })).toBe(0);
+  });
+
+  it('모든 시트의 타격 칸이 보통 속도의 카드 내기·적 행동 시간 안에 옴 (미리 시작할 수 있음)', () => {
+    const lead = Math.min(
+      eventDuration({ type: 'cardPlayed', cardUid: 0 }, 'normal'),
+      eventDuration({ type: 'enemyMoved', enemyIndex: 0, moveId: 'x' }, 'normal'),
+    );
+    for (const [id, s] of Object.entries(FIELD_DOT)) {
+      expect(attackStrikeMs(s), id).toBeGreaterThan(0);
+      expect(attackStrikeMs(s), id).toBeLessThanOrEqual(lead);
+    }
+  });
+
+  it('msToNextFrame: 지금 칸이 바뀌기까지 남은 시간, 한 번 트는 동작이 끝나면 Infinity', () => {
+    expect(msToNextFrame(sheet, 'idle', 0, true)).toBe(100);
+    expect(msToNextFrame(sheet, 'idle', 130, true)).toBe(70);
+    expect(msToNextFrame(sheet, 'idle', 230, true)).toBe(70); // 반복
+    expect(msToNextFrame(sheet, 'attack', 200, false)).toBe(80);
+    expect(msToNextFrame(sheet, 'attack', 540, false)).toBe(Infinity);
+    // 칸을 고르는 frameAt과 같은 경계
+    for (let t = 0; t < 600; t += 7) {
+      const now = frameAt(sheet, 'attack', t, false);
+      const left = msToNextFrame(sheet, 'attack', t, false);
+      if (!Number.isFinite(left)) continue;
+      expect(frameAt(sheet, 'attack', t + left - 1, false).frame).toBe(now.frame);
+      // 경계에서 칸이 바뀌거나, 끝 칸이면 동작이 끝남
+      const next = frameAt(sheet, 'attack', t + left, false);
+      expect(next.frame !== now.frame || next.done).toBe(true);
+    }
   });
 });
 

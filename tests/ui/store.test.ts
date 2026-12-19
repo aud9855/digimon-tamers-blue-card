@@ -137,4 +137,22 @@ describe('재생 줄 (04 T1-4)', () => {
     expect(fast).toBeLessThan(normal);
     expect(fast).toBeGreaterThan(0);
   });
+
+  it('도트 공격 박자: 적 행동 뒤 그 적의 첫 피해가 뜨는 때를 windup.leadMs가 정확히 맞힘', () => {
+    useGame.getState().dispatch({ type: 'endTurn' });
+    let checked = 0;
+    let pending: { who: unknown; at: number } | null = null;
+    for (let i = 0; i < 200 && useGame.getState().view; i++) {
+      const cur = useGame.getState().current;
+      const now = Date.now(); // 가짜 시계: 재생 타이머만큼 흐름
+      if (cur?.windup) pending = { who: cur.windup.who, at: now + cur.windup.leadMs };
+      if (cur?.event.type === 'damage' && pending && cur.event.source === pending.who) {
+        expect(now).toBe(pending.at);
+        checked++;
+        pending = null;
+      }
+      vi.advanceTimersToNextTimer();
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
 });

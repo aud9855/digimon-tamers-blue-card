@@ -60,12 +60,13 @@ function useSpriteSource(id: string, scaled: boolean): SpriteSource | null {
     : null;
 }
 
-/** 그림 파일 또는 필드 도트. 필드 도트는 전투 칸(scaled)에서만 움직임 */
+/** 그림 파일 또는 필드 도트. 필드 도트는 전투 칸(scaled)과 큰 주인공 그림(breathe)에서만 움직임 */
 function SourceView({
   src,
   className,
   label,
   scaled,
+  breathe = false,
   who,
   face,
 }: {
@@ -73,6 +74,8 @@ function SourceView({
   className: string;
   label: string;
   scaled: boolean;
+  /** 필드 도트면 idle을 반복 (재생 신호는 받지 않음) */
+  breathe?: boolean;
   who?: Who;
   face: 1 | -1;
 }) {
@@ -86,7 +89,7 @@ function SourceView({
       heightFrac={src.heightFrac}
       className={className}
       label={label}
-      animate={scaled}
+      animate={scaled || breathe}
       who={who}
       face={face}
     />
@@ -116,9 +119,12 @@ export function FormSprite({
   className = 'h-16 w-16',
   scaled = false,
   decorative = false,
+  breathe = false,
   who,
 }: {
   formId: string;
+  /** 숨쉬기 (제목·막 클리어·엔딩 같은 큰 주인공 그림, 필드 도트만) */
+  breathe?: boolean;
   className?: string;
   /** 장식 그림(카드 그림 창 등): 화면 읽기 프로그램이 이름을 읽지 않게 */
   decorative?: boolean;
@@ -138,6 +144,7 @@ export function FormSprite({
         className={className}
         label={label}
         scaled={scaled}
+        breathe={breathe}
         who={who}
         face={1}
       />

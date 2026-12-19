@@ -18,6 +18,7 @@ import { EnemyView } from '../components/EnemyView';
 import { Hand } from '../components/Hand';
 import { MemoryGauge } from '../components/MemoryGauge';
 import { PartnerView } from '../components/PartnerView';
+import { startBattleIntro, stopBattleIntro, useBattleIntro } from '../battleIntro';
 import { Screen } from '../components/Screen';
 import { SettingsButton } from '../components/Settings';
 import { enemyIndexAt, useCardPointer } from '../input/drag';
@@ -153,6 +154,7 @@ export function BattleView({
     width: fieldWidth,
   } = useFieldSize(FIELD_DEFAULT_HEIGHT);
   const handRows = useHandRows(battle);
+  const introRunning = useBattleIntro((s) => s.running);
   if (!battle || !run) return null;
 
   const enemyCount = battle.enemies.length;
@@ -185,7 +187,12 @@ export function BattleView({
 
         {/* 무대: 적은 오른쪽 위(왼쪽 적일수록 조금 아래로, 대각선), 파트너는 왼쪽 아래 */}
         {/* 무대 높이는 남는 만큼. 낮은 화면(568px 등)에서도 턴 끝 버튼이 화면 안에 있게 최소 높이는 작게 */}
-        <div ref={fieldRef} className="relative min-h-[220px] flex-1" data-testid="field">
+        {/* 전투 시작에 적이 오른쪽 밖에서 달려 들어오는 동안만 가로 넘침을 자름 (평소엔 행동 표시가 넘쳐도 보이게) */}
+        <div
+          ref={fieldRef}
+          className={`relative min-h-[220px] flex-1 ${introRunning ? 'overflow-x-clip' : ''}`}
+          data-testid="field"
+        >
           {/* 적 칸 사이와 아래의 빈 곳은 누르기가 뒤(파트너 줄)로 통과함 */}
           <div
             className="pointer-events-none absolute top-1 right-1 left-[20%] z-10 flex items-start justify-end gap-1 [&_button]:pointer-events-auto"
@@ -379,6 +386,13 @@ export function BattleScreen() {
     },
   });
 
+  // 전투 시작 연출: 첫 턴에 이 화면이 열릴 때 한 번 (이어 하기로 중간 턴에 열면 하지 않음)
+  useEffect(() => {
+    const { state: real, speed: now } = useGame.getState();
+    if ((real.battle?.turn ?? 0) <= 1) startBattleIntro(now);
+    return stopBattleIntro;
+  }, []);
+
   const battle = state.battle;
   if (!battle) return null;
 
@@ -438,6 +452,8 @@ export function BattleScreen() {
   return (
     <div
       className="h-full"
+      // 어디든 누르면 달려 들어오기를 건너뜀 (누른 것은 그대로 처리)
+      onPointerDownCapture={stopBattleIntro}
       onPointerDown={(e) => {
         // 빈 곳을 누르면 고르기 취소
         if ((e.target as HTMLElement).closest('[data-card-uid],[data-enemy-index],button')) return;

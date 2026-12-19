@@ -12,9 +12,16 @@ import {
   type GameEvent,
   type GameState,
   type Profile,
+  type Who,
 } from '../core/index';
 import { getChip, getTamer } from '../data/index';
-import { applyEventToView, eventDuration, shouldPlay, type PlaybackSpeed } from './playback';
+import {
+  applyEventToView,
+  eventDuration,
+  shouldPlay,
+  windupFor,
+  type PlaybackSpeed,
+} from './playback';
 import type { PileKind } from './pile';
 import { playSound, setSoundEnabled, soundFor, soundsForBatch } from './sound';
 
@@ -32,6 +39,8 @@ export interface PlaybackItem {
   card?: { defId: string; upgraded: boolean };
   /** 같은 종류가 이어질 때도 연출을 다시 시작하도록 매기는 번호 */
   seq: number;
+  /** 이 일 다음에 피해를 줄 쪽과 첫 피해까지 남은 시간 (도트 공격 동작의 박자, playback.windupFor) */
+  windup?: { who: Who; leadMs: number };
 }
 
 export interface GameStore {
@@ -118,7 +127,8 @@ export const useGame = create<GameStore>((set, get) => {
       if (duration > 0) {
         const kind = soundFor(event);
         if (kind) playSound(kind);
-        set({ view, queue: rest, current: { event, card, seq: ++seq } });
+        const windup = windupFor(event, rest, speed) ?? undefined;
+        set({ view, queue: rest, current: { event, card, seq: ++seq, windup } });
         timer = setTimeout(step, duration);
         return;
       }

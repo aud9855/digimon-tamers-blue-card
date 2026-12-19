@@ -176,9 +176,34 @@ body {
 .spr-idle.spr-still {
   animation: none;
 }
+/* 전투 시작에 양옆에서 달려 들어옴 (src/ui/battleIntro.ts). 길이는 style의 animationDuration으로 */
+@keyframes bc-run-in-l {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes bc-run-in-r {
+  from {
+    transform: translateX(130%);
+  }
+  to {
+    transform: none;
+  }
+}
+.bc-run-in-l {
+  animation: bc-run-in-l 600ms linear both;
+}
+.bc-run-in-r {
+  animation: bc-run-in-r 600ms linear both;
+}
 @media (prefers-reduced-motion: reduce) {
   .fx-shake,
-  .spr-idle {
+  .spr-idle,
+  .bc-run-in-l,
+  .bc-run-in-r {
     animation: none;
   }
 }

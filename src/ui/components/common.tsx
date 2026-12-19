@@ -154,6 +154,7 @@ export function Hero({
       {formId && (
         <FormSprite
           formId={formId}
+          breathe={!dim}
           className={`relative h-full w-full ${dim ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:drop-shadow(0_0_2px_#fff)]'}`}
         />
       )}

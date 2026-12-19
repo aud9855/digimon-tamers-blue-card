@@ -9,6 +9,7 @@ import { usePress } from '../input/press';
 import { HpBar, StatusRow } from './Bars';
 import { ATTRIBUTE_LABEL, ATTRIBUTE_RING } from './labels';
 import { BattleSprite, EnemySprite, useFieldDot } from './Sprites';
+import { useBattleIntro } from '../battleIntro';
 
 const INTENT_ICON: Record<IntentView['kind'], string> = {
   attack: '⚔',
@@ -121,6 +122,8 @@ export function EnemyView({
   const enemy = state.battle?.enemies[index];
   // 훅은 일찍 돌아가기 전에 (없는 적이면 빈 id)
   const fieldDot = useFieldDot(enemy?.defId ?? '');
+  // 전투 시작: 오른쪽에서 달려 들어옴 (그림 칸만, 이름·행동 표시는 제자리)
+  const intro = useBattleIntro((s) => (s.running ? s.ms : 0));
   const tapInfo = (e: React.MouseEvent) => {
     if (!overPartnerButton(e)) onInfo?.();
   };
@@ -148,8 +151,12 @@ export function EnemyView({
     >
       <IntentBadge intent={intent} />
       <div
-        className="relative flex max-w-full items-end justify-center"
-        style={{ width: size, height: size }}
+        className={`relative flex max-w-full items-end justify-center ${intro ? 'bc-run-in-r' : ''}`}
+        style={{
+          width: size,
+          height: size,
+          ...(intro ? { animationDuration: `${intro}ms` } : {}),
+        }}
         data-enemy-sprite
       >
         {preview && <AttackPreviewBadge preview={preview} atTop={size <= 64} />}
