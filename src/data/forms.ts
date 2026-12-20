@@ -187,7 +187,7 @@ export const forms = [
     line: 'monodramon',
     stage: 'mega',
     attribute: 'data',
-    tempHp: 10,
+    tempHp: 3,
     power: 3,
     signatureCardId: 'justice_kick',
   },
