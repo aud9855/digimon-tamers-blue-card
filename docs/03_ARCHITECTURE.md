@@ -557,7 +557,7 @@ src/ui/
 ├─ playback.ts                GameEvent를 차례로 재생 (종류마다 걸리는 시간)
 ├─ save.ts                    IndexedDB 저장·불러오기 (게임 상태, 설정, 프로필은 따로)
 ├─ saveRenames.ts             옛 저장의 id 바꾸기 표 (데이터의 id를 바꾸거나 합칠 때 "옛 id → 새 id"를 적음)
-├─ sound.ts                   효과음 (Web Audio 합성, 소리 파일 없음, 02 13.7). 재생 줄이 일을 보여 줄 때 냄
+├─ sound.ts                   효과음 (Web Audio 합성, 소리 파일 없음)과 진동 (02 13.7). 재생 줄이 일을 보여 줄 때 냄
 ├─ spritePack.ts              도트 팩 (04 P1): 플레이어가 고른 그림 파일로 디지몬 도트를 바꿈. 이 기기의 IndexedDB에만 저장
 ├─ debug.ts                   개발 서버 전용 주소 옵션 (?debug=battle 등)
 ├─ index.css                  Tailwind와 공용 스타일

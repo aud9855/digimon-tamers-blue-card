@@ -23,7 +23,16 @@ import {
   type PlaybackSpeed,
 } from './playback';
 import type { PileKind } from './pile';
-import { playSound, setSoundEnabled, soundFor, soundsForBatch } from './sound';
+import {
+  endingSound,
+  playFeedback,
+  playFeedbackBatch,
+  setSoundLevel,
+  setVibrationEnabled,
+  soundFor,
+  soundsForBatch,
+  type SoundLevel,
+} from './sound';
 
 /** 열 수 있는 창. PileKind는 덱·카드 더미 보기, battleInfo는 전투의 적·파트너·동료 정보 */
 export type Panel = 'settings' | 'guide' | 'info' | 'codex' | 'battleInfo' | PileKind;
@@ -70,9 +79,12 @@ export interface GameStore {
   /** 남은 재생을 건너뜀 */
   skipPlayback: () => void;
   setSpeed: (speed: PlaybackSpeed) => void;
-  /** 효과음 켜기·끄기 (02 13.7) */
-  sound: boolean;
-  setSound: (on: boolean) => void;
+  /** 효과음 크기 (02 13.7) */
+  sound: SoundLevel;
+  setSound: (level: SoundLevel) => void;
+  /** 진동 켜기·끄기 (02 13.7) */
+  vibration: boolean;
+  setVibration: (on: boolean) => void;
   /** 새 시드로 처음부터 (프로필의 해금 정보로) */
   newGame: (seed?: number) => void;
 }
@@ -115,6 +127,8 @@ export const useGame = create<GameStore>((set, get) => {
     // 보여 줄 일이 나오면 그 복사본을 새 화면 상태로 넘김 (지난 화면 상태는 고치지 않음)
     const view = cloneState(start);
     const rest = queue.slice();
+    /** 시간이 걸리지 않아 소리 없이 지나간 일 (판의 끝, 칩·카드·비트 얻기) */
+    const passed: GameEvent[] = [];
     while (rest.length > 0) {
       const event = rest.shift() as GameEvent;
       let card: PlaybackItem['card'];
@@ -126,13 +140,16 @@ export const useGame = create<GameStore>((set, get) => {
       const duration = eventDuration(event, speed);
       if (duration > 0) {
         const kind = soundFor(event);
-        if (kind) playSound(kind);
+        if (kind) playFeedback(kind);
         const windup = windupFor(event, rest, speed) ?? undefined;
         set({ view, queue: rest, current: { event, card, seq: ++seq, windup } });
         timer = setTimeout(step, duration);
         return;
       }
+      passed.push(event);
     }
+    // 재생 줄이 끝남: 뒤에 보여 줄 일이 없으므로 지나간 일의 소리를 여기서 냄
+    playFeedbackBatch(soundsForBatch(passed, 2));
     set({ view: null, queue: [], current: null });
   };
 
@@ -173,19 +190,26 @@ export const useGame = create<GameStore>((set, get) => {
         });
         step();
       } else {
-        for (const kind of soundsForBatch(result.events)) playSound(kind);
+        playFeedbackBatch(soundsForBatch(result.events));
         set({ state: result.state, lastEvents: result.events });
       }
     },
     skipPlayback: () => {
       clearTimer();
+      const ending = endingSound(get().queue);
+      if (ending) playFeedback(ending);
       set({ view: null, queue: [], current: null });
     },
     setSpeed: (speed) => set({ speed }),
-    sound: true,
-    setSound: (on) => {
-      setSoundEnabled(on);
-      set({ sound: on });
+    sound: 'high',
+    setSound: (level) => {
+      setSoundLevel(level);
+      set({ sound: level });
+    },
+    vibration: true,
+    setVibration: (on) => {
+      setVibrationEnabled(on);
+      set({ vibration: on });
     },
     newGame: (seedValue) => {
       clearTimer();

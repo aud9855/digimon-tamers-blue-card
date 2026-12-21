@@ -32,6 +32,7 @@ try {
   const settings = await loadSettings();
   useGame.setState({ speed: settings.speed, seenGuide: settings.seenGuide });
   useGame.getState().setSound(settings.sound);
+  useGame.getState().setVibration(settings.vibration);
   // 프로필(해금·도감)을 먼저 불러와 제목 화면의 판이 해금 정보를 갖게 함 (02 13.5)
   useGame.setState({ profile: await loadProfile() });
   useGame.getState().newGame();
@@ -77,8 +78,18 @@ useGame.subscribe((s, prev) => {
   if (s.profile !== prev.profile) {
     saveProfile(s.profile).catch((e: unknown) => console.warn('기록 저장 실패', e));
   }
-  if (s.speed !== prev.speed || s.seenGuide !== prev.seenGuide || s.sound !== prev.sound) {
-    void saveSettings({ speed: s.speed, seenGuide: s.seenGuide, sound: s.sound });
+  if (
+    s.speed !== prev.speed ||
+    s.seenGuide !== prev.seenGuide ||
+    s.sound !== prev.sound ||
+    s.vibration !== prev.vibration
+  ) {
+    void saveSettings({
+      speed: s.speed,
+      seenGuide: s.seenGuide,
+      sound: s.sound,
+      vibration: s.vibration,
+    });
   }
   // 처음 전투에 들어가면 하는 법을 한 번 보여 줌
   if (s.state.phase === 'battle' && prev.state.phase !== 'battle' && !s.seenGuide && !devOverride) {
