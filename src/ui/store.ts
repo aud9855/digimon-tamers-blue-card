@@ -22,6 +22,7 @@ import {
   windupFor,
   type PlaybackSpeed,
 } from './playback';
+import { gainsFrom, NO_GAINS, type Gains } from './gains';
 import type { PileKind } from './pile';
 import {
   endingSound,
@@ -61,6 +62,8 @@ export interface GameStore {
   unlockNotice: string[];
   /** 마지막 행동에서 일어난 일 */
   lastEvents: GameEvent[];
+  /** 마지막 행동으로 얻은 것 (보상 화면에 보임) */
+  gains: Gains;
   /** 재생 중에 보이는 상태 (재생 중이 아니면 null) */
   view: GameState | null;
   queue: GameEvent[];
@@ -69,6 +72,10 @@ export interface GameStore {
   /** 열려 있는 창 (설정, 하는 법, 정보, 도감, 덱·더미 보기) */
   panel: Panel | null;
   setPanel: (panel: Panel | null) => void;
+  /** 카드를 크게 보는 중이면 그것을 닫는 함수 (CardZoom이 넣고 뺌) */
+  closeZoom: (() => void) | null;
+  /** 뒤로 가기: 맨 위에 열린 것 하나만 닫음 (크게 보기 → 창) */
+  closeTop: () => void;
   /** 전투 정보 창의 대상 (panel이 battleInfo일 때) */
   infoTarget: InfoTarget | null;
   openBattleInfo: (target: InfoTarget) => void;
@@ -158,12 +165,19 @@ export const useGame = create<GameStore>((set, get) => {
     profile: createProfile(),
     unlockNotice: [],
     lastEvents: [],
+    gains: NO_GAINS,
     view: null,
     queue: [],
     current: null,
     speed: 'normal',
     panel: null,
     setPanel: (panel) => set({ panel }),
+    closeZoom: null,
+    closeTop: () => {
+      const { closeZoom, panel } = get();
+      if (closeZoom) closeZoom();
+      else if (panel) set({ panel: null });
+    },
     infoTarget: null,
     openBattleInfo: (target) => set({ panel: 'battleInfo', infoTarget: target }),
     seenGuide: false,
@@ -179,10 +193,12 @@ export const useGame = create<GameStore>((set, get) => {
         : recordCodex(get().profile, result.events, result.state);
       if (ended) set({ unlockNotice: unlockNotice(get().profile, profile) });
       if (profile !== get().profile) set({ profile });
+      const gains = gainsFrom(before, result.events);
       if (shouldPlay(before, result.events, get().speed)) {
         set({
           state: result.state,
           lastEvents: result.events,
+          gains,
           // step()이 고치기 전에 복사하므로 그대로 넘겨도 before는 바뀌지 않음
           view: before,
           queue: result.events,
@@ -191,7 +207,7 @@ export const useGame = create<GameStore>((set, get) => {
         step();
       } else {
         playFeedbackBatch(soundsForBatch(result.events));
-        set({ state: result.state, lastEvents: result.events });
+        set({ state: result.state, lastEvents: result.events, gains });
       }
     },
     skipPlayback: () => {
@@ -216,6 +232,7 @@ export const useGame = create<GameStore>((set, get) => {
       set({
         state: createInitialState(seedValue ?? randomSeed(), get().profile.unlocks),
         lastEvents: [],
+        gains: NO_GAINS,
         unlockNotice: [],
         view: null,
         queue: [],

@@ -155,6 +155,15 @@ export async function launchBrowser({ width = 360, height = 640 } = {}) {
         clickCount: 1,
       });
     },
+    /** 요소 가운데를 손가락으로 ms 동안 누름 (마우스와 달리 뗄 때의 click이 그 자리의 새 요소에 감) */
+    async touch(selector, ms) {
+      const r = await api.rect(selector);
+      if (!r) throw new Error('없는 요소: ' + selector);
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [r] });
+      await sleep(ms);
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await sleep(120);
+    },
     /** 요소 가운데를 눌렀다 뗌 */
     async tap(selector) {
       const r = await api.rect(selector);

@@ -6,7 +6,8 @@ import { createServer } from 'vite';
 import { launchBrowser, sleep } from './browser.mjs';
 
 const WIDTH = 360;
-const HEIGHTS = [640, 568];
+// E2E_HEIGHT를 주면 그 높이만 (둘을 따로 띄워 동시에 돌릴 때)
+const HEIGHTS = process.env.E2E_HEIGHT ? [Number(process.env.E2E_HEIGHT)] : [640, 568];
 const SEEDS = [1, 7];
 const MAX_STEPS = 400;
 // 화면이 바뀐 직후 누르기를 잠깐 막는 시간(src/ui/inputGuard.ts의 INPUT_LOCK_MS)보다 조금 길게 기다림
@@ -62,6 +63,18 @@ const PREVIEW_CHECK = (cardUid) => `(async () => {
   if (boxes.some((r) => r.left < 0 || r.right > window.innerWidth)) return '화면 밖으로 나감';
   const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   if (boxes.some((a, i) => boxes.some((b, j) => i < j && hit(a, b)))) return '표시끼리 겹침';
+  return '';
+})()`;
+
+// 보상 화면: 카드 3장과 건너뛰기가 스크롤 없이 화면 안에 있는지
+const REWARD_CHECK = `(() => {
+  const offer = document.querySelector('[data-testid="offer"]');
+  const skip = document.querySelector('[data-testid="skip"]')?.getBoundingClientRect();
+  if (!offer || !skip) return '카드나 건너뛰기가 없음';
+  if (skip.bottom > window.innerHeight) return '건너뛰기가 화면 밖';
+  if (offer.getBoundingClientRect().bottom > offer.parentElement.getBoundingClientRect().bottom) return '카드가 잘림';
+  if (document.documentElement.scrollWidth > window.innerWidth) return '가로로 넘침';
+  if (!document.querySelector('[data-testid="gain-bits"]')) return '얻은 비트가 안 보임';
   return '';
 })()`;
 
@@ -237,6 +250,53 @@ for (const HEIGHT of HEIGHTS) {
         console.log(
           `시드 ${seed}, 높이 ${HEIGHT}: 전투 끝 (${phase}), 화면 조작 ${steps}번, 폭 ${overflow}px`,
         );
+      }
+      // 보상 화면: 길게 누르면 크게만 보이고, 짧게 누르면 덱에 들어감
+      if (phase === 'reward') {
+        await sleep(SETTLE_MS);
+        const bad = await browser.eval(REWARD_CHECK);
+        if (bad) fail(`${where} 보상: ${bad}`);
+        const deck = 'window.__game().run.deck.length';
+        const size = await browser.eval(deck);
+        const card = '[data-offer-index="0"]';
+        const zoomed = `!!document.querySelector('[data-testid="card-zoom"]')`;
+        const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' };
+        // 여는 방법과 닫는 방법: 닫은 뒤에도 카드가 골라지지 않아야 함
+        const WAYS = [
+          [
+            '터치, 누르기',
+            () => browser.touch(card, 700),
+            () => browser.tap('[data-testid="card-zoom"]'),
+          ],
+          [
+            '마우스, Enter',
+            () => longPress(browser, card),
+            async () => {
+              await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', ...enter });
+              await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', ...enter });
+            },
+          ],
+          ['터치, 뒤로 가기', () => browser.touch(card, 700), () => browser.eval('history.back()')],
+        ];
+        let okZoom = true;
+        for (const [name, open, close] of WAYS) {
+          await open();
+          await sleep(SETTLE_MS);
+          const opened = await browser.eval(zoomed);
+          await close();
+          await sleep(SETTLE_MS);
+          const left = await browser.eval(zoomed);
+          if (!opened || left || (await browser.eval(deck)) !== size) {
+            okZoom = false;
+            fail(`${where} 보상 크게 보기(${name}): 열림 ${opened}, 닫은 뒤 남음 ${left}`);
+            break;
+          }
+        }
+        if (okZoom) {
+          await browser.touch(card, 60);
+          if ((await browser.eval(deck)) !== size + 1) fail(`${where} 보상: 카드를 고를 수 없음`);
+          else if (!bad) console.log(`${where}: 보상 화면 확인`);
+        }
       }
     }
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임

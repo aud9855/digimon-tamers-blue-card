@@ -558,6 +558,7 @@ src/ui/
 ├─ save.ts                    IndexedDB 저장·불러오기 (게임 상태, 설정, 프로필은 따로)
 ├─ saveRenames.ts             옛 저장의 id 바꾸기 표 (데이터의 id를 바꾸거나 합칠 때 "옛 id → 새 id"를 적음)
 ├─ sound.ts                   효과음 (Web Audio 합성, 소리 파일 없음)과 진동 (02 13.7). 재생 줄이 일을 보여 줄 때 냄
+├─ gains.ts                   마지막 행동으로 얻은 것(비트·칩·저주 카드, 이긴 전투의 턴·HP). 이벤트의 값만 읽어 보상 화면에 보임
 ├─ spritePack.ts              도트 팩 (04 P1): 플레이어가 고른 그림 파일로 디지몬 도트를 바꿈. 이 기기의 IndexedDB에만 저장
 ├─ debug.ts                   개발 서버 전용 주소 옵션 (?debug=battle 등)
 ├─ index.css                  Tailwind와 공용 스타일
@@ -568,7 +569,7 @@ src/ui/
 │  ├─ PlaybackOverlay         재생 중인 일 연출, 누르면 건너뜀
 │  ├─ FxLayer  bodyMotion.ts  전투 도트 효과 층, 맞음·덤빔 몸 움직임 (04 V1, V2)
 │  ├─ Sprites  PixelArtView   이름으로 도트 꺼내 그리기, 도트를 SVG로 그리기
-│  ├─ common.tsx              여러 화면이 함께 쓰는 부품: PrimaryButton, DeckPicker, GainLine, ScreenTitle, Hero, PixelFire, displayFormId
+│  ├─ common.tsx              여러 화면이 함께 쓰는 부품: PrimaryButton, DeckPicker, CardZoom(카드 크게 보기), ScreenTitle, Hero, PixelFire, displayFormId
 │  ├─ Screen  labels.ts       화면 틀(막별 배경), 화면에 쓰는 이름표 (규칙 계산 없음)
 │  └─ Codex(도감)  Settings  Guide(하는 법)  Info(정보·저작권 고지)  ErrorBoundary
 ├─ input/drag.ts  press.ts    끌어서 내기, 짧게·길게 누르기 (Pointer Events)
@@ -602,7 +603,7 @@ pwa/sw.js                     서비스 워커 템플릿 (빌드 때 vite.config
 - 전투 화면 배치(위에서 아래로): 무대 → 메모리 게이지 → 손패 → 턴 끝 버튼과 더미 장수.
   - 무대에는 막별 배경을 깔고, 적(인텐트·HP)은 오른쪽 위, 파트너(HP·실드·임시 HP·단계)와 디아크 진화 버튼은 왼쪽 아래에 둡니다. 둘이 대각선으로 마주 봅니다 (2026-11-15 사용자 결정, 04 B1).
 - 카드 내기: 카드를 위로 끌어 올림. 대상이 필요하면 적 위에 놓음. **끌기 없이도 가능**해야 합니다: 카드를 누르면 선택되고, 적이나 "내기" 영역을 누르면 냅니다.
-- 카드를 길게 누르면 크게 보기.
+- 카드를 길게 누르면 크게 보기. 보상 화면의 카드도 같습니다(고르면 되돌릴 수 없으므로 손을 떼도 열려 있고, 누르면 닫힘).
 - 적을 길게 누르거나, 대상으로 고르는 중이 아닐 때 짧게 누르면 정보 창(다음 행동, 상성, 걸린 상태). 파트너 정보 판과 동료 이름도 누르면 열립니다. 그다음 순환 행동은 알려 주지 않습니다.
 - 공격 카드를 고르거나 끌면 적마다 예상 피해와 유리·불리, 쓰러지는지를 적 그림 위에 겹쳐 보여 줍니다. 턴 끝 버튼 옆에는 지금 턴을 끝내면 받을 피해가 보입니다(공격하는 적이 없으면 없음). 값은 core의 `previewAttack`·`previewIncoming`이 주고, 재생 중에는 숨깁니다(중간 상태로 계산하면 틀린 값이 되므로).
 - 메모리가 0 아래로 내려가는 행동은 내기 전에 "적 가속 +N"을 보여 줍니다.

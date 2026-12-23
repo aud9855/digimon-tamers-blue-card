@@ -4,6 +4,7 @@ import type { GameState } from '../../core/index';
 import { groupPile, pileCards, PILE_TYPE_LABEL, type PileEntry, type PileKind } from '../pile';
 import { useDisplayState } from '../store';
 import { CardView } from './CardView';
+import { CardZoom } from './common';
 
 export function PileContent({ kind }: { kind: PileKind }) {
   const state = useDisplayState();
@@ -48,14 +49,12 @@ export function PileList({ state, kind }: { state: GameState; kind: PileKind }) 
         </section>
       ))}
       {zoom && (
-        <button
-          type="button"
-          data-testid="pile-zoom"
-          onClick={() => setZoom(null)}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70"
-        >
-          <CardView defId={zoom.defId} upgraded={zoom.upgraded} size="large" />
-        </button>
+        <CardZoom
+          defId={zoom.defId}
+          upgraded={zoom.upgraded}
+          testId="pile-zoom"
+          onClose={() => setZoom(null)}
+        />
       )}
     </div>
   );

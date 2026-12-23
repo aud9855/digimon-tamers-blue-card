@@ -45,6 +45,23 @@ describe('화면 상태 (03 9.1)', () => {
   });
 });
 
+describe('뒤로 가기 (closeTop)', () => {
+  it('카드 크게 보기를 먼저, 그다음 창을 닫는다', () => {
+    let closed = 0;
+    const closeZoom = () => {
+      closed++;
+      useGame.setState({ closeZoom: null });
+    };
+    useGame.setState({ panel: 'deck', closeZoom });
+    useGame.getState().closeTop();
+    expect(closed).toBe(1);
+    expect(useGame.getState().panel).toBe('deck');
+    useGame.getState().closeTop();
+    expect(useGame.getState().panel).toBeNull();
+    expect(closed).toBe(1);
+  });
+});
+
 describe('재생 줄 (04 T1-4)', () => {
   beforeEach(() => {
     vi.useFakeTimers();

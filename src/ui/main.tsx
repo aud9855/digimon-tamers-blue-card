@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import type { Action } from '../core/index';
 import { App as GameApp } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { NO_GAINS } from './gains';
 import {
   isResumable,
   loadGame,
@@ -38,7 +39,8 @@ try {
   useGame.getState().newGame();
   if (!devOverride) {
     const saved = await loadGame();
-    if (saved && isResumable(saved)) useGame.setState({ state: saved, lastEvents: [] });
+    if (saved && isResumable(saved))
+      useGame.setState({ state: saved, lastEvents: [], gains: NO_GAINS });
   }
 } catch (error) {
   console.error('저장 불러오기 실패', error);
@@ -66,7 +68,7 @@ if (debugHooks) {
   const seed = params.get('seed');
   if (seed !== null && !params.has('debug')) useGame.getState().newGame(Number(seed));
   const debugState = debugStateFromUrl(location.search);
-  if (debugState) useGame.setState({ state: debugState, lastEvents: [] });
+  if (debugState) useGame.setState({ state: debugState, lastEvents: [], gains: NO_GAINS });
 }
 
 // 행동 하나가 끝날 때마다 저장 (재생 중인 화면이 아니라 진짜 상태를 저장)
@@ -105,7 +107,7 @@ if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in 
 // APK: 휴대폰 뒤로 버튼으로 앱이 닫히지 않게, 열린 창만 닫음 (03 9.2)
 if (Capacitor.isNativePlatform()) {
   void App.addListener('backButton', () => {
-    if (useGame.getState().panel) useGame.getState().setPanel(null);
+    useGame.getState().closeTop();
   });
 }
 

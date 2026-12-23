@@ -44,8 +44,7 @@ function useBackButtonGuard() {
     const onPop = () => {
       history.pushState({ guard: true }, '');
       // 열린 창(설정·도감 등)이 있으면 뒤로가기로 닫음 (APK 뒤로 버튼과 같게)
-      const { panel, setPanel } = useGame.getState();
-      if (panel) setPanel(null);
+      useGame.getState().closeTop();
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
