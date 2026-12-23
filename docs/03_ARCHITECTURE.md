@@ -575,6 +575,7 @@ src/ui/
 ├─ input/drag.ts  press.ts    끌어서 내기, 짧게·길게 누르기 (Pointer Events)
 ├─ art/                       도트 그림 (04 7절). index.ts가 id → 그림 표를 모음
 │  ├─ build.ts  v2/           2판 도트 조립기와 그것으로 만든 디지몬 도트 (직접 그림, 테이머 계열마다 한 파일: takato·rika·henry·ai_mako·ryo·jeri)
+│  ├─ fieldDot.ts  fielddot/  필드 도트 칸 시트와 재생 (디지몬 47종, 있으면 가장 먼저 씀. 출처는 fielddot/SOURCES.md)
 │  ├─ official.ts  official/  원작 도트 (원작 그림을 줄인 PNG, 출처는 official/SOURCES.md)
 │  ├─ spriteScale.ts          원작 도트의 화면 크기
 │  ├─ stage.ts  stage/        막별 전투 배경 (scripts/art/battle-bg.mjs로 그림)
