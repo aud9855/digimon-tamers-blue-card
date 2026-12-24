@@ -80,35 +80,42 @@ export function MapScreen() {
     ),
   ];
 
+  // 막 시작에는 막 소개 상자 안에, 그 뒤에는 따로 한 줄로 (지도를 덜 가리게)
+  const affixList =
+    affixIds.length > 0 ? (
+      <details className="text-xs" data-testid="map-affixes">
+        <summary className="cursor-pointer font-bold text-rose-200">
+          이번 막 강적·보스의 기세: {affixIds.map((id) => getAffix(id).name).join(', ')}
+        </summary>
+        <ul className="mt-1 space-y-0.5 text-slate-300">
+          {affixIds.map((id) => (
+            <li key={id}>
+              <b className="text-rose-200">{getAffix(id).name}</b> {describeAffix(id, run.act)}
+            </li>
+          ))}
+        </ul>
+      </details>
+    ) : null;
+
   return (
     <Screen backdrop={run.act}>
       <RunHeader state={state} />
       {run.nodeId === null ? (
         <div className="ui-panel mx-4 mt-2 px-3 py-2" data-testid="act-intro">
-          <p className="text-sm font-bold text-sky-200">
+          <p className="flex items-baseline justify-between gap-2 text-sm font-bold text-sky-200">
             {run.act}막 · {getAct(run.act).name}
+            <span className="text-xs font-normal text-slate-500">시작할 칸을 고르세요</span>
           </p>
           <p className="text-xs leading-snug text-slate-300">{getAct(run.act).intro}</p>
-          <p className="mt-1 text-xs text-slate-500">시작할 칸을 고르세요</p>
+          {affixList && <div className="mt-1 border-t border-white/10 pt-1">{affixList}</div>}
         </div>
       ) : (
-        <p className="px-4 pt-1 text-xs text-slate-400">
-          {run.act}막 · {getAct(run.act).name} — 다음 칸을 고르세요
-        </p>
-      )}
-      {affixIds.length > 0 && (
-        <details className="ui-panel mx-4 mt-1 px-3 py-1.5 text-xs" data-testid="map-affixes">
-          <summary className="cursor-pointer font-bold text-rose-200">
-            이번 막 강적·보스의 기세: {affixIds.map((id) => getAffix(id).name).join(', ')}
-          </summary>
-          <ul className="mt-1 space-y-0.5 text-slate-300">
-            {affixIds.map((id) => (
-              <li key={id}>
-                <b className="text-rose-200">{getAffix(id).name}</b> {describeAffix(id, run.act)}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <>
+          <p className="px-4 pt-1 text-xs text-slate-400">
+            {run.act}막 · {getAct(run.act).name} — 다음 칸을 고르세요
+          </p>
+          {affixList && <div className="ui-panel mx-4 mt-1 px-3 py-1.5">{affixList}</div>}
+        </>
       )}
       <div ref={scrollRef} className="flex-1 overflow-y-auto" data-testid="map">
         <div

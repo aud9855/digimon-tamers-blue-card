@@ -32,22 +32,38 @@ export function ActClearScreen() {
         <ScreenTitle kicker="ACT CLEAR" accent="#fbbf24" center>
           {run.act}막 클리어!
         </ScreenTitle>
-        <Hero formId={heroId} size={120} ray="252 211 77" />
-        <div className="grid w-full max-w-xs grid-cols-3 gap-2">
-          <div className="ui-stat">
-            HP<b>회복</b>
+        {bossChipIds?.length ? (
+          // 보스 칩 단계: 그림이 눌려 제목과 겹치지 않게 작게 고정. 낮은 화면(600px 미만)에서는 칩 셋이 보이게 숨김
+          <div className="shrink-0 [@media(max-height:600px)]:hidden">
+            <Hero formId={heroId} size={64} ray="252 211 77" />
           </div>
-          <div className="ui-stat">
-            진화<b>{STAGE_LABEL[run.maxStage]}</b>
-          </div>
-          <div className="ui-stat">
-            최대 메모리<b>{run.maxMemory}</b>
-          </div>
-        </div>
-        <p className="text-sm text-slate-300">
-          HP를 회복했고, {STAGE_LABEL[run.maxStage]}까지 진화할 수 있으며, 최대 메모리는{' '}
-          {run.maxMemory}입니다.
-        </p>
+        ) : (
+          <Hero formId={heroId} size={120} ray="252 211 77" />
+        )}
+        {bossChipIds?.length ? (
+          // 보스 칩 셋이 낮은 화면(360×568)에서도 한 번에 보이게 요약은 한 줄로
+          <p className="text-xs text-slate-300" data-testid="act-clear-summary">
+            HP 회복 · {STAGE_LABEL[run.maxStage]}까지 진화 · 최대 메모리 {run.maxMemory}
+          </p>
+        ) : (
+          <>
+            <div className="grid w-full max-w-xs grid-cols-3 gap-2">
+              <div className="ui-stat">
+                HP<b>회복</b>
+              </div>
+              <div className="ui-stat">
+                진화<b>{STAGE_LABEL[run.maxStage]}</b>
+              </div>
+              <div className="ui-stat">
+                최대 메모리<b>{run.maxMemory}</b>
+              </div>
+            </div>
+            <p className="text-sm text-slate-300">
+              HP를 회복했고, {STAGE_LABEL[run.maxStage]}까지 진화할 수 있으며, 최대 메모리는{' '}
+              {run.maxMemory}입니다.
+            </p>
+          </>
+        )}
         {form ? (
           <div className="w-full max-w-xs" data-testid="form-traits">
             <p className="mb-3 text-sm text-sky-200">
