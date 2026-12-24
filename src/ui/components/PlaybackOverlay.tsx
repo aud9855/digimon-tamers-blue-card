@@ -102,6 +102,16 @@ function Effect({ item, view, ms }: { item: PlaybackItem; view: GameState; ms: n
           ms={ms}
         />
       );
+    case 'enemyHealed':
+      return (
+        <Floating
+          who={e.enemyIndex}
+          text={`+${e.amount}`}
+          className="text-lime-300"
+          item={item}
+          ms={ms}
+        />
+      );
     case 'shieldGained':
       return (
         <Floating

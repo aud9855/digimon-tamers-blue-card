@@ -4,7 +4,14 @@ import { generateMap } from '../../src/core/run/map';
 import { createInitialState } from '../../src/core/state';
 import type { ActMap, GameState, MapNode } from '../../src/core/types';
 import { startedRun } from '../helpers/battle';
-import { constants, getCard, getEncounter, getEvents, getTamer } from '../../src/data/index';
+import {
+  constants,
+  getAffixes,
+  getCard,
+  getEncounter,
+  getEvents,
+  getTamer,
+} from '../../src/data/index';
 
 function mapFor(seed: number): ActMap {
   return generateMap(createInitialState(seed), 1);
@@ -57,29 +64,55 @@ describe('지도 생성 (02 6절), 시드 200개', () => {
     }
   });
 
-  it('행별 칸 종류: 1행 전투, 2행 전투·이벤트, 3·5행 전투·강적·이벤트, 6행 전투·이벤트·상점, 7행 휴식', () => {
+  it('행별 칸 종류 (02 17.3): 1행 전투, 4행은 고정 칸 없이 보물·상점·휴식·이벤트, 7행 휴식', () => {
     const allowed: Record<number, string[]> = {
       1: ['battle'],
-      2: ['battle', 'event'],
+      2: ['battle', 'event', 'treasure'],
       3: ['battle', 'elite', 'event'],
+      4: ['treasure', 'shop', 'rest', 'event'],
       5: ['battle', 'event', 'elite'],
-      6: ['battle', 'event', 'shop'],
+      6: ['battle', 'event', 'shop', 'treasure'],
       7: ['rest'],
     };
+    const seen = new Set<string>();
     for (const seed of SEEDS) {
       const map = mapFor(seed);
       for (const [r, types] of Object.entries(allowed)) {
-        for (const n of row(map, Number(r))) expect(types).toContain(n.type);
+        for (const n of row(map, Number(r))) {
+          expect(types).toContain(n.type);
+          seen.add(`${r}:${n.type}`);
+        }
+      }
+    }
+    // 고정 칸이 없어져 4행에 네 종류가 모두 나옴
+    for (const t of allowed[4] ?? []) expect(seen.has(`4:${t}`)).toBe(true);
+  });
+
+  it('2막부터 2행 전투는 보통 조우 (02 17.3)', () => {
+    for (const seed of SEEDS.slice(0, 50)) {
+      const map = generateMap(createInitialState(seed), 2);
+      for (const n of map.nodes.filter((x) => x.type === 'battle')) {
+        const tier = getEncounter(n.encounterId ?? '').tier;
+        expect(tier).toBe(n.row === 1 ? 'easy' : 'normal');
       }
     }
   });
 
-  it('4행: 첫 칸 보물, 둘째 칸 상점, 셋째 칸은 보물 또는 상점', () => {
+  it('기세 (02 17.1): 강적·보스 칸에만, 주머니 뽑기로', () => {
+    const ids = getAffixes().map((a) => a.id);
     for (const seed of SEEDS) {
-      const nodes = row(mapFor(seed), 4);
-      expect(nodes[0]?.type).toBe('treasure');
-      expect(nodes[1]?.type).toBe('shop');
-      if (nodes[2]) expect(['treasure', 'shop']).toContain(nodes[2].type);
+      const map = mapFor(seed);
+      for (const n of map.nodes) {
+        if (n.type === 'elite' || n.type === 'boss') expect(ids).toContain(n.affixId);
+        else expect(n.affixId).toBeUndefined();
+      }
+      const order = map.nodes
+        .filter((n) => n.type === 'elite')
+        .sort((a, b) => a.row - b.row || a.col - b.col)
+        .map((n) => n.affixId);
+      order.push(map.nodes.find((n) => n.type === 'boss')?.affixId);
+      const first = order.slice(0, ids.length);
+      expect(new Set(first).size).toBe(first.length);
     }
   });
 

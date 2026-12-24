@@ -1,5 +1,6 @@
 // 카드·칩·인텐트 설명 글 (03 5.3). 효과 op마다 문장 틀이 하나씩 있습니다.
 import {
+  getAffix,
   getCard,
   getChip,
   getEndingLines,
@@ -12,7 +13,7 @@ import { cardCost } from './battle/cards';
 import { canEvolve, evolveCost } from './battle/evolve';
 import { enemyHitDamage, playerHitDamage } from './battle/damage';
 import { getMove } from './battle/enemy';
-import { floorNonNegative, formPower, unreachable } from './helpers';
+import { affixValue, floorNonNegative, formPower, unreachable } from './helpers';
 import { constants } from '../data/index';
 import type {
   ChipDef,
@@ -265,6 +266,26 @@ export function describeChip(chipId: string): string {
     parts.push(`${TRIGGER_NAMES[chip.trigger]} ${joinEffects(chip.effects, undefined, ', ')}`);
   }
   if (chip.modifiers) parts.push(...describeModifiers(chip.modifiers));
+  return sentences(parts);
+}
+
+/** 기세 설명 글: 그 막의 수치로 (02 17.1) */
+export function describeAffix(affixId: string, act: number): string {
+  const affix = getAffix(affixId);
+  const v = (values: readonly number[] | undefined) => affixValue(values, act);
+  const parts: string[] = [];
+  if (v(affix.strength) > 0) parts.push(`전투 시작에 힘 +${v(affix.strength)}`);
+  if (v(affix.maxHpPct) > 0) parts.push(`최대 HP +${v(affix.maxHpPct)}%`);
+  if (v(affix.afterMoveShield) > 0) parts.push(`행동한 뒤 실드 ${v(affix.afterMoveShield)}`);
+  if (v(affix.afterMoveHeal) > 0) parts.push(`행동한 뒤 HP ${v(affix.afterMoveHeal)} 회복`);
+  if (affix.playerStatus && v(affix.playerStatus.amount) > 0) {
+    const name = STATUS_NAMES[affix.playerStatus.status];
+    parts.push(`전투 시작에 나에게 ${name} ${v(affix.playerStatus.amount)}`);
+  }
+  if (affix.addCards && v(affix.addCards.count) > 0) {
+    const name = getCard(affix.addCards.cardId).name;
+    parts.push(`전투 시작에 뽑을 더미에 ${name} ${v(affix.addCards.count)}장`);
+  }
   return sentences(parts);
 }
 

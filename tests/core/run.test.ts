@@ -387,9 +387,16 @@ describe('7.6 막 넘어가기 (ACT_COUNT 2로 줄여 확인)', () => {
     ]);
     const traited = applyAction(cleared, { type: 'chooseFormTrait', index: 1 }).state;
     expect(traited.run?.formTraits).toEqual({ ultimate: 'sharp' });
-    expect(getLegalActions(traited)).toEqual([{ type: 'proceed' }]);
+    // 그다음 보스 칩 셋 중 하나 (02 17.2). 건너뛸 수 없음
+    expect(getLegalActions(traited)).toEqual(
+      [0, 1, 2].map((index) => ({ type: 'chooseBossChip', index })),
+    );
+    const offered = traited.pending?.kind === 'actClear' ? (traited.pending.bossChipIds ?? []) : [];
+    const chipped = applyAction(traited, { type: 'chooseBossChip', index: 2 }).state;
+    expect(chipped.run?.chips).toContain(offered[2]);
+    expect(getLegalActions(chipped)).toEqual([{ type: 'proceed' }]);
 
-    const act2 = applyAction(traited, { type: 'proceed' }).state;
+    const act2 = applyAction(chipped, { type: 'proceed' }).state;
     expect(act2.phase).toBe('map');
     expect(act2.run?.act).toBe(2);
     expect(act2.run?.nodeId).toBeNull();

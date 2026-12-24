@@ -160,7 +160,13 @@ describe('0단계 칩 6개가 실제 전투에서 동작', () => {
       .map((c) => c.id)
       .filter((id) => {
         const chip = getChips().find((c) => c.id === id);
-        return !id.startsWith('test_') && !chip?.hidden && !chip?.start && !CONTENT2.includes(id);
+        return (
+          !id.startsWith('test_') &&
+          !chip?.hidden &&
+          !chip?.start &&
+          !chip?.boss &&
+          !CONTENT2.includes(id)
+        );
       });
     expect(realChips).toHaveLength(6);
 

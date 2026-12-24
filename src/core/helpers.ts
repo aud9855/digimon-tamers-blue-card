@@ -31,6 +31,12 @@ export function hazardOn(state: GameState, rule: keyof typeof constants.HAZARD_L
 }
 
 /** 퍼센트 정수로 곱하고 내림 */
+/** 기세 수치: 막마다 값, 막이 목록보다 크면 마지막 값. 목록이 없으면 0 (02 17.1) */
+export function affixValue(values: readonly number[] | undefined, act: number): number {
+  if (!values || values.length === 0) return 0;
+  return values[Math.min(act, values.length) - 1] ?? 0;
+}
+
 export function pctFloor(value: number, pct: number): number {
   return Math.floor((value * pct) / 100);
 }

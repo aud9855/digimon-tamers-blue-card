@@ -405,6 +405,18 @@ function battleAction(state: GameState, legal: Action[], ctx: PolicyContext): Ac
 
 // ── 전투 밖 ──
 
+// 보스 칩 하나만 가진 판의 봇 승률 평균이 높은 순서 (docs/balance/M2.md 확장 4차)
+const BOSS_CHIP_PRIORITY = [
+  'battle_analyzer',
+  'barrier_program',
+  'digisoul_amp',
+  'resonance_core',
+  'wide_reader',
+  'wild_instinct',
+  'evo_accelerator',
+  'overclock',
+];
+
 const MAP_PRIORITY_LOW_HP = ['rest', 'event', 'shop', 'treasure', 'battle', 'elite', 'boss'];
 const MAP_PRIORITY_HIGH_HP = ['elite', 'treasure', 'battle', 'event', 'shop', 'rest', 'boss'];
 const MAP_PRIORITY_MID_HP = ['treasure', 'battle', 'event', 'shop', 'rest', 'elite', 'boss'];
@@ -552,7 +564,22 @@ export const greedyPolicy: Policy = (state, legal, ctx) => {
       // 형태 특성: 날카로운 이빨(공격력 +1)을 먼저 고름 (03 7.1)
       const sharp = constants.FORM_TRAITS.indexOf('sharp');
       const choose = legal.find((a) => a.type === 'chooseFormTrait' && a.index === sharp);
-      return choose ?? legal[0] ?? { type: 'proceed' };
+      if (choose) return choose;
+      // 보스 칩: 정해 둔 순서로 고름 (02 17.2)
+      const pending = state.pending;
+      if (pending?.kind === 'actClear' && pending.bossChipIds?.length) {
+        const ids = pending.bossChipIds;
+        const rank = (id: string) => {
+          const r = BOSS_CHIP_PRIORITY.indexOf(id);
+          return r < 0 ? Infinity : r;
+        };
+        let best = 0;
+        ids.forEach((id, i) => {
+          if (rank(id) < rank(ids[best] ?? '')) best = i;
+        });
+        return { type: 'chooseBossChip', index: best };
+      }
+      return legal[0] ?? { type: 'proceed' };
     }
     default: {
       const first = legal[0];

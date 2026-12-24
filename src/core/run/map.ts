@@ -1,5 +1,5 @@
 // 02 6절 지도 생성·이동
-import { constants, getEncounters, getEvents } from '../../data/index';
+import { constants, getAffixes, getEncounters, getEvents } from '../../data/index';
 import { hazardOn } from '../helpers';
 import { nextInt, shuffle, weightedPick } from '../rng';
 import type { ActMap, EncounterDef, GameState, MapNode, NodeType } from '../types';
@@ -101,7 +101,8 @@ export function generateMap(state: GameState, act: number): ActMap {
     const rule = constants.MAP_ROW_RULES[r];
     for (const node of nodes) {
       if (node.type === 'battle') {
-        const tier = rule?.encounterTier;
+        // 2막부터 laterActTier (02 17.3)
+        const tier = (act >= 2 ? rule?.laterActTier : undefined) ?? rule?.encounterTier;
         if (!tier) throw new Error(`${r + 1}행에 전투 칸의 난이도가 없습니다`);
         node.encounterId = encounterBag(tier)().id;
       } else if (node.type === 'elite') {
@@ -115,6 +116,16 @@ export function generateMap(state: GameState, act: number): ActMap {
       }
     }
   });
+
+  // 6. 기세: 강적 칸을 행·열 순서로, 마지막에 보스 칸 (02 17.1)
+  const affixList = getAffixes();
+  if (affixList.length > 0) {
+    const affixBag = makeBag(state, affixList);
+    for (const node of rows.flat()) {
+      if (node.type === 'elite') node.affixId = affixBag().id;
+    }
+    bossNode.affixId = affixBag().id;
+  }
 
   return { nodes: [...rows.flat(), bossNode], bossNodeId: bossNode.id };
 }

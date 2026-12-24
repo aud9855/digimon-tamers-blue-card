@@ -2,13 +2,14 @@
 // 그 아래 메모리 → 손패 → 턴 끝·더미
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  describeAffix,
   getLegalActions,
   previewOverdraw,
   type Action,
   type CardInstance,
   type GameState,
 } from '../../core/index';
-import { getCard, getEnemy } from '../../data/index';
+import { getAffix, getCard, getEnemy } from '../../data/index';
 import { CardView } from '../components/CardView';
 import { EnemyView } from '../components/EnemyView';
 import { Hand } from '../components/Hand';
@@ -97,6 +98,8 @@ export function BattleView({
   if (!battle || !run) return null;
 
   const enemyCount = battle.enemies.length;
+  // 기세 (02 17.1): 조우의 모든 적이 같은 기세
+  const battleAffix = battle.enemies.find((e) => e.affixId)?.affixId;
   // 적 칸 한 변: 적 수·무대 크기로 정하고 보스는 더 크게 (../enemyBoxSize)
   const enemySizes = battle.enemies.map((e) =>
     enemyBoxSize(fieldWidth, fieldHeight, enemyCount, getEnemy(e.defId).tier === 'boss'),
@@ -123,6 +126,14 @@ export function BattleView({
             {headerRightExtra}
           </span>
         </div>
+        {battleAffix && (
+          <p
+            className="px-4 text-[11px] leading-tight text-rose-200 [text-shadow:0_1px_0_#000]"
+            data-testid="battle-affix"
+          >
+            기세 <b>{getAffix(battleAffix).name}</b>: {describeAffix(battleAffix, run.act)}
+          </p>
+        )}
 
         {/* 무대: 적은 오른쪽 위(왼쪽 적일수록 조금 아래로, 대각선), 파트너는 왼쪽 아래 */}
         {/* 무대 높이는 남는 만큼. 낮은 화면(568px 등)에서도 턴 끝 버튼이 화면 안에 있게 최소 높이는 작게 */}

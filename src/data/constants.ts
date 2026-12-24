@@ -11,6 +11,8 @@ export interface MapRowRule {
   fixed?: NodeType[];
   /** 전투 칸의 조우 난이도 */
   encounterTier?: EncounterTierForMap;
+  /** 2막부터 쓰는 조우 난이도 (없으면 encounterTier, 02 17.3) */
+  laterActTier?: EncounterTierForMap;
 }
 
 export const constants = {
@@ -57,6 +59,8 @@ export const constants = {
   ACT_COUNT: 3,
   ACT_CLEAR_HEAL_PCT: 0.5,
   ACT_CLEAR_MAX_MEMORY_GAIN: 1,
+  /** 막 보스 뒤 보스 칩 후보 수 (02 17.2) */
+  BOSS_CHIP_OFFER_SIZE: 3,
 
   // ── 보상 (02 7.1) ──
   CARD_OFFER_SIZE: 3,
@@ -93,12 +97,17 @@ export const constants = {
   ],
   /** 1행부터 7행까지 */
   MAP_ROW_RULES: [
+    // 02 17.3에서 바꿈 (2026-12-24): 4행 고정 칸을 없애고, 2행은 2막부터 보통
     { weights: { battle: 100 }, encounterTier: 'easy' },
-    { weights: { battle: 60, event: 40 }, encounterTier: 'easy' },
+    {
+      weights: { battle: 55, event: 35, treasure: 10 },
+      encounterTier: 'easy',
+      laterActTier: 'normal',
+    },
     { weights: { battle: 45, elite: 30, event: 25 }, encounterTier: 'normal' },
-    { weights: { treasure: 50, shop: 50 }, fixed: ['treasure', 'shop'] },
+    { weights: { treasure: 40, shop: 35, rest: 10, event: 15 } },
     { weights: { battle: 45, event: 30, elite: 25 }, encounterTier: 'normal' },
-    { weights: { battle: 50, event: 30, shop: 20 }, encounterTier: 'normal' },
+    { weights: { battle: 45, event: 25, shop: 20, treasure: 10 }, encounterTier: 'normal' },
     { weights: { rest: 100 } },
   ] as MapRowRule[],
   BOSS_ROW: 8,

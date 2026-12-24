@@ -20,6 +20,7 @@ export { applyAction, getLegalActions, IllegalActionError } from './engine';
 export { restHealPct } from './run/rest';
 export { totalNodesVisited } from './run/act';
 export {
+  describeAffix,
   describeCard,
   describeChip,
   describeEventChoice,

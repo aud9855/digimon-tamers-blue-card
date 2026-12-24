@@ -56,9 +56,9 @@ export const firstCardCostDelta = (state: GameState) => sumModifier(state, 'firs
 /** 턴 시작에 뽑는 묶음 수 (기본 1, 02 13.3) */
 export const handGroups = (state: GameState) => Math.max(1, sumModifier(state, 'handGroups'));
 
-/** 보상·상점·보물·이벤트로 얻을 수 있는 칩인지 (숨은 칩·시작 칩 제외, 02 12.3, 12.7) */
+/** 보상·상점·보물·이벤트로 얻을 수 있는 칩인지 (숨은 칩·시작 칩·보스 칩 제외, 02 12.3, 12.7, 17.2) */
 export function isRandomChip(chip: ChipDef): boolean {
-  return !chip.hidden && !chip.start;
+  return !chip.hidden && !chip.start && !chip.boss;
 }
 
 /** 칩 얻기. 같은 칩은 한 번만. maxHpBonus는 얻을 때 최대 HP와 지금 HP를 함께 올림 */
@@ -70,7 +70,8 @@ export function gainChip(state: GameState, events: GameEvent[], chipId: string):
   events.push({ type: 'chipGained', chipId });
   const bonus = chip.modifiers?.maxHpBonus ?? 0;
   if (bonus !== 0) {
-    run.maxHp += bonus;
-    run.hp += bonus;
+    // 음수(보스 칩의 대가)여도 1 아래로는 내려가지 않음 (02 17.2)
+    run.maxHp = Math.max(1, run.maxHp + bonus);
+    run.hp = Math.min(run.maxHp, Math.max(1, run.hp + bonus));
   }
 }

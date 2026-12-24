@@ -6,6 +6,7 @@ import {
   getCard,
   getCards,
   getChip,
+  getAffixes,
   getChips,
   getEnemies,
   getEnemy,
@@ -62,11 +63,13 @@ describe('콘텐츠 개수 (02 9절, 12절)', () => {
     expect(all.filter((c) => c.type === 'curse')).toHaveLength(2);
   });
 
-  it('형태 23 (폭주 1 포함), 적 24, 조우 39, 칩 24, 이벤트 20, 테이머 6', () => {
+  it('형태 23 (폭주 1 포함), 적 24, 조우 39, 칩 32 (보스 칩 8), 이벤트 20, 테이머 6, 기세 6', () => {
     expect(getForms()).toHaveLength(23);
     expect(getEnemies()).toHaveLength(24);
     expect(getAllEncounters()).toHaveLength(39);
-    expect(getChips()).toHaveLength(24);
+    expect(getChips()).toHaveLength(32);
+    expect(getChips().filter((c) => c.boss)).toHaveLength(8);
+    expect(getAffixes()).toHaveLength(6);
     expect(getEvents()).toHaveLength(20);
     expect(getTamers()).toHaveLength(6);
   });
