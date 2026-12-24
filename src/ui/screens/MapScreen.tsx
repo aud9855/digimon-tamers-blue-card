@@ -1,7 +1,15 @@
 // 지도 화면 (04 T1-5): 갈 수 있는 칸만 눌림. 지나온 길이 보임
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { getLegalActions, type MapNode, type NodeType } from '../../core/index';
-import { constants, getAct, getEncounter, getEnemy, getForm, getTamer } from '../../data/index';
+import { describeAffix, getLegalActions, type MapNode, type NodeType } from '../../core/index';
+import {
+  constants,
+  getAct,
+  getAffix,
+  getEncounter,
+  getEnemy,
+  getForm,
+  getTamer,
+} from '../../data/index';
 import { ATTRIBUTE_BG, ATTRIBUTE_LABEL } from '../components/labels';
 import { RunHeader } from '../components/RunHeader';
 import { Screen } from '../components/Screen';
@@ -65,22 +73,49 @@ export function MapScreen() {
   const path = new Set(run.path);
   const byId = new Map(run.map.nodes.map((n) => [n.id, n]));
   const pathEdges = new Set(run.path.slice(1).map((id, i) => `${run.path[i]}>${id}`));
+  // 이번 막 지도에 나온 기세 (02 17.1): 아직 안 간 칸 것만, 데이터 순서대로
+  const affixIds = [
+    ...new Set(
+      run.map.nodes.filter((n) => n.affixId && !path.has(n.id)).map((n) => n.affixId ?? ''),
+    ),
+  ];
+
+  // 막 시작에는 막 소개 상자 안에, 그 뒤에는 따로 한 줄로 (지도를 덜 가리게)
+  const affixList =
+    affixIds.length > 0 ? (
+      <details className="text-xs" data-testid="map-affixes">
+        <summary className="cursor-pointer font-bold text-rose-200">
+          이번 막 강적·보스의 기세: {affixIds.map((id) => getAffix(id).name).join(', ')}
+        </summary>
+        <ul className="mt-1 space-y-0.5 text-slate-300">
+          {affixIds.map((id) => (
+            <li key={id}>
+              <b className="text-rose-200">{getAffix(id).name}</b> {describeAffix(id, run.act)}
+            </li>
+          ))}
+        </ul>
+      </details>
+    ) : null;
 
   return (
     <Screen backdrop={run.act}>
       <RunHeader state={state} />
       {run.nodeId === null ? (
         <div className="ui-panel mx-4 mt-2 px-3 py-2" data-testid="act-intro">
-          <p className="text-sm font-bold text-sky-200">
+          <p className="flex items-baseline justify-between gap-2 text-sm font-bold text-sky-200">
             {run.act}막 · {getAct(run.act).name}
+            <span className="text-xs font-normal text-slate-500">시작할 칸을 고르세요</span>
           </p>
           <p className="text-xs leading-snug text-slate-300">{getAct(run.act).intro}</p>
-          <p className="mt-1 text-xs text-slate-500">시작할 칸을 고르세요</p>
+          {affixList && <div className="mt-1 border-t border-white/10 pt-1">{affixList}</div>}
         </div>
       ) : (
-        <p className="px-4 pt-1 text-xs text-slate-400">
-          {run.act}막 · {getAct(run.act).name} — 다음 칸을 고르세요
-        </p>
+        <>
+          <p className="px-4 pt-1 text-xs text-slate-400">
+            {run.act}막 · {getAct(run.act).name} — 다음 칸을 고르세요
+          </p>
+          {affixList && <div className="ui-panel mx-4 mt-1 px-3 py-1.5">{affixList}</div>}
+        </>
       )}
       <div ref={scrollRef} className="flex-1 overflow-y-auto" data-testid="map">
         <div
@@ -138,6 +173,7 @@ export function MapScreen() {
                   ? '지나옴'
                   : '아직 못 감';
             const attrText = eliteAttrs.map((a) => ATTRIBUTE_LABEL[a]).join('·');
+            const affixName = node.affixId ? getAffix(node.affixId).name : null;
             return (
               <button
                 key={node.id}
@@ -145,7 +181,7 @@ export function MapScreen() {
                 data-node-id={node.id}
                 data-reachable={canGo}
                 disabled={!canGo}
-                aria-label={`${label.name}${attrText ? ` (${attrText})` : ''}, ${status}`}
+                aria-label={`${label.name}${attrText ? ` (${attrText})` : ''}${affixName ? `, 기세 ${affixName}` : ''}, ${status}`}
                 onClick={() => dispatch({ type: 'chooseNode', nodeId: node.id })}
                 className={`absolute ${canGo ? 'map-open' : visited ? 'map-done' : 'map-far'}`}
                 style={
@@ -169,7 +205,10 @@ export function MapScreen() {
                     <NodeIcon type={node.type} className="h-7 w-7" />
                   )}
                 </span>
-                <span className="map-tag">{label.name}</span>
+                <span className="map-tag">
+                  {label.name}
+                  {affixName && <span className="text-rose-200">·{affixName}</span>}
+                </span>
                 {eliteAttrs.length > 0 && (
                   <span
                     className="absolute -top-2 left-1/2 flex -translate-x-1/2 gap-0.5"

@@ -1,5 +1,6 @@
 // 데이터를 찾는 길은 이 파일 하나입니다 (03 6절). core는 다른 data 파일을 직접 import하지 않습니다.
 import type {
+  AffixDef,
   CardDef,
   ChipDef,
   EncounterDef,
@@ -12,6 +13,7 @@ import type {
   TamerId,
 } from '../core/types';
 import { acts, type ActDef } from './acts';
+import { affixes } from './affixes';
 import { cards } from './cards';
 import { aiMakoCards } from './cards-ai-mako';
 import { henryCards } from './cards-henry';
@@ -41,6 +43,7 @@ interface Registry {
   events: EventDef[];
   tamers: TamerDef[];
   mutations: MutationDef[];
+  affixes: AffixDef[];
 }
 
 const registry: Registry = {
@@ -52,6 +55,7 @@ const registry: Registry = {
   events: [...events],
   tamers: [...tamers],
   mutations: [...mutations],
+  affixes: [...affixes],
 };
 
 // 자주 찾는 것은 id로 바로 찾도록 색인을 둡니다. registry가 바뀌면 다시 만듭니다.
@@ -62,6 +66,7 @@ let chipIndex = new Map<string, ChipDef>();
 let eventIndex = new Map<string, EventDef>();
 let tamerIndex = new Map<string, TamerDef>();
 let mutationIndex = new Map<string, MutationDef>();
+let affixIndex = new Map<string, AffixDef>();
 
 function byId<T extends { id: string }>(list: readonly T[]): Map<string, T> {
   return new Map(list.map((item) => [item.id, item]));
@@ -75,6 +80,7 @@ function rebuildIndexes(): void {
   eventIndex = byId(registry.events);
   tamerIndex = byId(registry.tamers);
   mutationIndex = byId(registry.mutations);
+  affixIndex = byId(registry.affixes);
 }
 rebuildIndexes();
 
@@ -166,6 +172,14 @@ export function getMutations(): readonly MutationDef[] {
   return registry.mutations;
 }
 
+/** 강적·보스의 기세 (02 17.1) */
+export function getAffix(id: string): AffixDef {
+  return must(affixIndex.get(id), '기세', id);
+}
+export function getAffixes(): readonly AffixDef[] {
+  return registry.affixes;
+}
+
 /** 테이머 엔딩 글 (02 13.10) */
 export function getEndingLines(id: TamerId): readonly string[] {
   return endings[id];
@@ -190,6 +204,7 @@ export interface RegistryOverride {
   events?: EventDef[];
   tamers?: TamerDef[];
   mutations?: MutationDef[];
+  affixes?: AffixDef[];
   constants?: Partial<Constants>;
 }
 
@@ -220,6 +235,7 @@ export function overrideRegistry(partial: RegistryOverride): () => void {
   registry.events = mergeById(registry.events, partial.events);
   registry.tamers = mergeById(registry.tamers, partial.tamers);
   registry.mutations = mergeById(registry.mutations, partial.mutations);
+  registry.affixes = mergeById(registry.affixes, partial.affixes);
   // constants는 밖에서 같은 객체를 들고 있으므로 자리에서 고칩니다.
   if (partial.constants) Object.assign(constants, partial.constants);
   rebuildIndexes();

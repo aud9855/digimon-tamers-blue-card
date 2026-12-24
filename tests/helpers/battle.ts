@@ -185,6 +185,6 @@ export function startedRun(
 /** 무작위로 얻을 수 있는 칩 (숨은 칩·시작 칩 제외) */
 export function randomChipIds(): string[] {
   return getChips()
-    .filter((c) => !c.hidden && !c.start)
+    .filter((c) => !c.hidden && !c.start && !c.boss)
     .map((c) => c.id);
 }

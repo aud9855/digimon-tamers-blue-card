@@ -47,6 +47,10 @@ export function vfxFor(event: GameEvent): VfxCue[] {
         : [];
     case 'healed':
       return event.amount > 0 ? [{ fx: 'collectBurst', who: 'player', palette: 'heal' }] : [];
+    case 'enemyHealed':
+      return event.amount > 0
+        ? [{ fx: 'collectBurst', who: event.enemyIndex, palette: 'heal' }]
+        : [];
     case 'shieldGained':
       return event.amount > 0 ? [{ fx: 'collectBurst', who: event.target, palette: 'ice' }] : [];
     case 'enemyDied':

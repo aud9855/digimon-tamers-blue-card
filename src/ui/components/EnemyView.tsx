@@ -1,5 +1,5 @@
-import { describeIntent, type GameState, type IntentView } from '../../core/index';
-import { getEnemy } from '../../data/index';
+import { describeAffix, describeIntent, type GameState, type IntentView } from '../../core/index';
+import { getAffix, getEnemy } from '../../data/index';
 import { HpBar, StatusRow } from './Bars';
 import { ATTRIBUTE_LABEL, ATTRIBUTE_RING } from './labels';
 import { BattleSprite, EnemySprite, useFieldDot } from './Sprites';
@@ -113,6 +113,16 @@ export function EnemyView({
           </span>
         )}
       </div>
+      {enemy.affixId && (
+        // 기세 (02 17.1): 이름만 보이고, 길게 누르거나 올리면 설명
+        <span
+          className="rounded bg-rose-900/80 px-1 text-[11px] leading-4 font-bold text-rose-100 ring-1 ring-rose-400/60"
+          title={describeAffix(enemy.affixId, state.run?.act ?? 1)}
+          data-affix={enemy.affixId}
+        >
+          {getAffix(enemy.affixId).name}
+        </span>
+      )}
       <HpBar hp={enemy.hp} maxHp={enemy.maxHp} shield={enemy.shield} />
       <StatusRow statuses={enemy.statuses} accel={enemy.accel} />
     </button>

@@ -5,7 +5,7 @@ import { canRampage, rampage } from './battle/rampage';
 import { cardNeedsTarget, isCardPlayable, playCard } from './battle/cards';
 import { chooseHandGroup, endTurn } from './battle/turn';
 import { isUpgradable, livingEnemyIndexes } from './helpers';
-import { chooseFormTrait, startNextAct } from './run/act';
+import { chooseBossChip, chooseFormTrait, startNextAct } from './run/act';
 import { reachableNodeIds } from './run/map';
 import { returnToMap } from './phase';
 import { restHeal, restUpgrade } from './run/rest';
@@ -143,6 +143,10 @@ export function getLegalActions(state: GameState): Action[] {
       if (state.pending?.kind === 'actClear' && state.pending.traitStage) {
         return constants.FORM_TRAITS.map((_, index) => ({ type: 'chooseFormTrait', index }));
       }
+      // 그다음 보스 칩 (02 17.2). 건너뛸 수 없음
+      if (state.pending?.kind === 'actClear' && state.pending.bossChipIds?.length) {
+        return state.pending.bossChipIds.map((_, index) => ({ type: 'chooseBossChip', index }));
+      }
       return [{ type: 'proceed' }];
 
     case 'treasure':
@@ -215,6 +219,8 @@ function dispatch(draft: GameState, events: GameEvent[], action: Action): void {
       return skipMutation(draft, events);
     case 'chooseFormTrait':
       return chooseFormTrait(draft, events, action.index);
+    case 'chooseBossChip':
+      return chooseBossChip(draft, events, action.index);
     case 'proceed':
       if (draft.phase === 'actClear') return startNextAct(draft, events);
       return returnToMap(draft, events);

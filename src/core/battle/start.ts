@@ -1,12 +1,14 @@
 // 02 3.2 전투 시작
-import { constants, getEncounter } from '../../data/index';
-import { emptyStatuses, hasKeyword, hazardOn, pctFloor, requireRun } from '../helpers';
+import { constants, getAffix, getEncounter } from '../../data/index';
+import { affixValue, emptyStatuses, hasKeyword, hazardOn, pctFloor, requireRun } from '../helpers';
 import { triggerChips } from '../chips';
 import { applyMutationPct } from '../mutation';
 import { shuffle } from '../rng';
 import { winIfCleared } from './outcome';
 import type { BattleState, EnemyState, GameEvent, GameState } from '../types';
 import { createEnemy } from './enemy';
+import { applyStatus } from './effects';
+import { createTempCards } from './piles';
 import { setPhase } from '../phase';
 import { startPlayerTurn } from './turn';
 
@@ -28,11 +30,41 @@ function mutationEnemy(state: GameState, enemy: EnemyState): EnemyState {
   return maxHp === enemy.maxHp ? enemy : { ...enemy, maxHp, hp: maxHp };
 }
 
+/** 기세 거대: 해저드·변이 뒤에 최대 HP (02 17.1) */
+function affixEnemy(enemy: EnemyState, affixId: string | undefined, act: number): EnemyState {
+  if (!affixId) return enemy;
+  const pct = affixValue(getAffix(affixId).maxHpPct, act);
+  const maxHp = pct === 0 ? enemy.maxHp : pctFloor(enemy.maxHp, 100 + pct);
+  return { ...enemy, maxHp, hp: maxHp, affixId };
+}
+
+/** 기세의 전투 시작 효과: 힘, 플레이어 상태, 임시 카드 (02 17.1) */
+function applyAffixStart(state: GameState, events: GameEvent[]): void {
+  const battle = state.battle;
+  const act = requireRun(state).act;
+  if (!battle) return;
+  battle.enemies.forEach((enemy, enemyIndex) => {
+    if (!enemy.affixId) return;
+    const affix = getAffix(enemy.affixId);
+    const strength = affixValue(affix.strength, act);
+    if (strength > 0) applyStatus(state, events, enemyIndex, 'strength', strength);
+    if (affix.playerStatus) {
+      const amount = affixValue(affix.playerStatus.amount, act);
+      if (amount > 0) applyStatus(state, events, 'player', affix.playerStatus.status, amount);
+    }
+    if (affix.addCards) {
+      const count = affixValue(affix.addCards.count, act);
+      if (count > 0) createTempCards(state, events, affix.addCards.cardId, 'draw', count);
+    }
+  });
+}
+
 export function startBattle(
   state: GameState,
   events: GameEvent[],
   encounterId: string,
   kind: BattleState['kind'],
+  affixId?: string,
 ): void {
   const run = requireRun(state);
   const encounter = getEncounter(encounterId);
@@ -73,7 +105,7 @@ export function startBattle(
     exhaustPile: [],
     companions: [],
     enemies: encounter.enemies.map((id) =>
-      mutationEnemy(state, hazardEnemy(state, createEnemy(id), kind)),
+      affixEnemy(mutationEnemy(state, hazardEnemy(state, createEnemy(id), kind)), affixId, run.act),
     ),
   };
   state.pending = null;
@@ -83,6 +115,8 @@ export function startBattle(
     events.push({ type: 'enemyIntent', enemyIndex, moveId: enemy.intentMoveId }),
   );
 
+  // 3 다음: 기세 (02 17.1)
+  applyAffixStart(state, events);
   // 4.
   triggerChips(state, events, 'onBattleStart');
   if (winIfCleared(state, events)) return;

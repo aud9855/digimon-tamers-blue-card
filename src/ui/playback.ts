@@ -12,6 +12,7 @@ const DURATION: Partial<Record<GameEvent['type'], number>> = {
   damage: 380,
   hpLost: 300,
   healed: 300,
+  enemyHealed: 300,
   shieldGained: 220,
   statusApplied: 220,
   evolved: 1100,
@@ -67,6 +68,11 @@ export function applyEventToView(view: GameState, event: GameEvent): void {
     case 'healed':
       run.hp += event.amount;
       return;
+    case 'enemyHealed': {
+      const enemy = battle.enemies[event.enemyIndex];
+      if (enemy) enemy.hp += event.amount;
+      return;
+    }
     case 'shieldGained':
       if (event.target === 'player') battle.shield += event.amount;
       else {

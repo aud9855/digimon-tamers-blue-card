@@ -1,6 +1,7 @@
 // 02 3.10 적 행동, 3.10.1 적의 행동 고르기
-import { getEnemy } from '../../data/index';
+import { getAffix, getEnemy } from '../../data/index';
 import {
+  affixValue,
   emptyStatuses,
   livingEnemyIndexes,
   requireBattle,
@@ -85,6 +86,23 @@ export function enemyTakeTurn(state: GameState, events: GameEvent[], enemyIndex:
     }
   }
   if (battleStopped(state)) return;
+
+  // 2와 3 사이: 기세 철벽·재생 (02 17.1)
+  if (enemy.affixId) {
+    const affix = getAffix(enemy.affixId);
+    const act = requireRun(state).act;
+    const shield = affixValue(affix.afterMoveShield, act);
+    if (shield > 0) {
+      enemy.shield += shield;
+      events.push({ type: 'shieldGained', target: enemyIndex, amount: shield });
+    }
+    const heal = affixValue(affix.afterMoveHeal, act);
+    if (heal > 0) {
+      const healed = Math.max(0, Math.min(heal, enemy.maxHp - enemy.hp));
+      enemy.hp += healed;
+      events.push({ type: 'enemyHealed', enemyIndex, amount: healed });
+    }
+  }
 
   // 3. 공격이 들어 있는 행동을 했으면 가속이 사라짐
   if (move.effects.some((e) => e.op === 'attack') && enemy.accel > 0) {

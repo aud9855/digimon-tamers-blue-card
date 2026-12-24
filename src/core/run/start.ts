@@ -150,7 +150,7 @@ export function chooseNode(state: GameState, events: GameEvent[], nodeId: string
     case 'boss': {
       if (!node.encounterId) throw new Error(`조우가 없는 칸: ${node.id}`);
       const kind = node.type === 'battle' ? 'normal' : node.type;
-      startBattle(state, events, node.encounterId, kind);
+      startBattle(state, events, node.encounterId, kind, node.affixId);
       return;
     }
     case 'event':

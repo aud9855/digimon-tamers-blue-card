@@ -109,6 +109,26 @@ export interface EnemyDef {
   /** 반응 목록 (02 14.1). 없으면 빈 목록 */
   reactions?: EnemyReaction[];
 }
+/**
+ * 강적·보스의 기세 (02 17.1). 값이 없는 칸은 하지 않음.
+ * 수치는 막마다 [1막, 2막, 3막]. 막이 목록보다 크면 마지막 값.
+ */
+export interface AffixDef {
+  id: string;
+  name: string;
+  /** 전투 시작에 얻는 힘 */
+  strength?: number[];
+  /** 최대 HP에 더하는 퍼센트 (20이면 +20%) */
+  maxHpPct?: number[];
+  /** 자기 행동을 마친 뒤 얻는 실드 */
+  afterMoveShield?: number[];
+  /** 자기 행동을 마친 뒤 회복하는 HP */
+  afterMoveHeal?: number[];
+  /** 전투 시작에 플레이어에게 거는 상태 */
+  playerStatus?: { status: StatusId; amount: number[] };
+  /** 전투 시작에 플레이어 뽑을 더미에 넣는 임시 카드 */
+  addCards?: { cardId: string; count: number[] };
+}
 export interface EncounterDef {
   id: string;
   act: number;
@@ -126,6 +146,8 @@ export interface ChipDef {
   hidden?: boolean;
   /** 시작 칩: 판 시작에만 고름 (02 12.7) */
   start?: boolean;
+  /** 보스 칩: 막 보스 뒤에만 고름 (02 17.2) */
+  boss?: boolean;
   modifiers?: {
     evolveCostDelta?: number;
     /** 기다린 턴 할인에서 한 턴마다 더 깎는 양 (02 3.7) */
@@ -227,6 +249,8 @@ export interface EnemyState {
   usedReactions: number[];
   /** 지금 인텐트가 반응으로 고른 것인지 (표시용, 02 14.1) */
   reacting: boolean;
+  /** 기세 id (02 17.1). 없으면 기세 없음 */
+  affixId?: string;
 }
 export interface BattleState {
   kind: 'normal' | 'elite' | 'boss';
@@ -264,6 +288,7 @@ export interface MapNode {
   next: string[]; // 이어진 다음 칸 id
   encounterId?: string; // battle·elite·boss 칸
   eventId?: string; // event 칸
+  affixId?: string; // elite·boss 칸의 기세 (02 17.1)
 } // 보스 칸은 row 8, col 1 (02 6절)
 export interface ActMap {
   nodes: MapNode[];
@@ -314,7 +339,12 @@ export type Pending =
   /** 변이 고르기 (02 15.1) */
   | { kind: 'mutation'; mutationIds: string[] }
   /** traitStage: 특성을 고를 단계 (고르면 null) */
-  | { kind: 'actClear'; traitStage: Stage | null };
+  | {
+      kind: 'actClear';
+      traitStage: Stage | null;
+      /** 보스 칩 후보 (02 17.2). 고르면 null. 옛 저장에는 없음 */
+      bossChipIds?: string[] | null;
+    };
 export type Phase =
   | 'title'
   | 'startChip'
@@ -379,6 +409,7 @@ export type Action =
   | { type: 'chooseMutation'; index: number }
   | { type: 'skipMutation' }
   | { type: 'chooseFormTrait'; index: number }
+  | { type: 'chooseBossChip'; index: number }
   | { type: 'rampage' }
   | { type: 'chooseHandGroup'; index: number };
 
@@ -417,6 +448,8 @@ export type GameEvent =
   | { type: 'hpLost'; amount: number } // loseHp
   | { type: 'maxHpChanged'; maxHp: number; hp: number } // 02 14.2 changeMaxHp
   | { type: 'healed'; amount: number }
+  /** 기세 재생으로 적이 회복 (02 17.1) */
+  | { type: 'enemyHealed'; enemyIndex: number; amount: number }
   | { type: 'shieldGained'; target: Who; amount: number }
   | { type: 'statusApplied'; target: Who; status: StatusId; amount: number }
   | { type: 'accelChanged'; enemyIndex: number; accel: number } // 얻었을 때와 0이 됐을 때

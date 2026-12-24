@@ -1,5 +1,7 @@
 // 02 7.6 막 보스 뒤
-import { constants } from '../../data/index';
+import { constants, getChips } from '../../data/index';
+import { gainChip } from '../chips';
+import { shuffle } from '../rng';
 import { setPhase } from '../phase';
 import { heal } from '../battle/damage';
 import { hazardOn, nextStage, requireRun } from '../helpers';
@@ -19,8 +21,16 @@ export function enterActClear(state: GameState, events: GameEvent[]): void {
     events.push({ type: 'stageUnlocked', stage: unlocked });
   }
   run.maxMemory += constants.ACT_CLEAR_MAX_MEMORY_GAIN;
-  // 새로 열린 단계의 형태 특성을 고름 (02 12.5)
-  state.pending = { kind: 'actClear', traitStage: unlocked };
+  // 새로 열린 단계의 형태 특성을 고름 (02 12.5), 보스 칩 후보 (02 17.2)
+  const bossChips = getChips()
+    .filter((c) => c.boss && !run.chips.includes(c.id))
+    .map((c) => c.id);
+  const bossChipIds = shuffle(state, 'reward', bossChips).slice(0, constants.BOSS_CHIP_OFFER_SIZE);
+  state.pending = {
+    kind: 'actClear',
+    traitStage: unlocked,
+    bossChipIds: bossChipIds.length > 0 ? bossChipIds : null,
+  };
   setPhase(state, events, 'actClear');
 }
 
@@ -35,6 +45,15 @@ export function chooseFormTrait(state: GameState, events: GameEvent[], index: nu
   run.formTraits[pending.traitStage] = traitId;
   events.push({ type: 'formTraitChosen', stage: pending.traitStage, traitId });
   pending.traitStage = null;
+}
+
+/** 보스 칩 고르기 (02 17.2) */
+export function chooseBossChip(state: GameState, events: GameEvent[], index: number): void {
+  const pending = state.pending;
+  const chipId = pending?.kind === 'actClear' ? pending.bossChipIds?.[index] : undefined;
+  if (pending?.kind !== 'actClear' || !chipId) throw new Error('보스 칩을 고를 수 없습니다');
+  gainChip(state, events, chipId);
+  pending.bossChipIds = null;
 }
 
 /** 판 전체에서 지나온 칸 수 (지금 칸 포함). 결과 화면용 */
