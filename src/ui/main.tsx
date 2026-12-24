@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import type { Action } from '../core/index';
 import { App as GameApp } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { NO_GAINS } from './gains';
 import {
   isResumable,
   loadGame,
@@ -32,12 +33,14 @@ try {
   const settings = await loadSettings();
   useGame.setState({ speed: settings.speed, seenGuide: settings.seenGuide });
   useGame.getState().setSound(settings.sound);
+  useGame.getState().setVibration(settings.vibration);
   // 프로필(해금·도감)을 먼저 불러와 제목 화면의 판이 해금 정보를 갖게 함 (02 13.5)
   useGame.setState({ profile: await loadProfile() });
   useGame.getState().newGame();
   if (!devOverride) {
     const saved = await loadGame();
-    if (saved && isResumable(saved)) useGame.setState({ state: saved, lastEvents: [] });
+    if (saved && isResumable(saved))
+      useGame.setState({ state: saved, lastEvents: [], gains: NO_GAINS });
   }
 } catch (error) {
   console.error('저장 불러오기 실패', error);
@@ -65,7 +68,7 @@ if (debugHooks) {
   const seed = params.get('seed');
   if (seed !== null && !params.has('debug')) useGame.getState().newGame(Number(seed));
   const debugState = debugStateFromUrl(location.search);
-  if (debugState) useGame.setState({ state: debugState, lastEvents: [] });
+  if (debugState) useGame.setState({ state: debugState, lastEvents: [], gains: NO_GAINS });
 }
 
 // 행동 하나가 끝날 때마다 저장 (재생 중인 화면이 아니라 진짜 상태를 저장)
@@ -77,8 +80,18 @@ useGame.subscribe((s, prev) => {
   if (s.profile !== prev.profile) {
     saveProfile(s.profile).catch((e: unknown) => console.warn('기록 저장 실패', e));
   }
-  if (s.speed !== prev.speed || s.seenGuide !== prev.seenGuide || s.sound !== prev.sound) {
-    void saveSettings({ speed: s.speed, seenGuide: s.seenGuide, sound: s.sound });
+  if (
+    s.speed !== prev.speed ||
+    s.seenGuide !== prev.seenGuide ||
+    s.sound !== prev.sound ||
+    s.vibration !== prev.vibration
+  ) {
+    void saveSettings({
+      speed: s.speed,
+      seenGuide: s.seenGuide,
+      sound: s.sound,
+      vibration: s.vibration,
+    });
   }
   // 처음 전투에 들어가면 하는 법을 한 번 보여 줌
   if (s.state.phase === 'battle' && prev.state.phase !== 'battle' && !s.seenGuide && !devOverride) {
@@ -94,7 +107,7 @@ if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in 
 // APK: 휴대폰 뒤로 버튼으로 앱이 닫히지 않게, 열린 창만 닫음 (03 9.2)
 if (Capacitor.isNativePlatform()) {
   void App.addListener('backButton', () => {
-    if (useGame.getState().panel) useGame.getState().setPanel(null);
+    useGame.getState().closeTop();
   });
 }
 

@@ -90,11 +90,67 @@ export function frameAt(
   return { frame: to, done: !loop };
 }
 
-/** 재생 중인 일 → 이 디지몬(who)이 할 동작: 피해를 주면 attack, 받으면 hit (02 이벤트 'damage'의 source·target) */
-export function cueFor(event: GameEvent | null | undefined, who: Who): 'attack' | 'hit' | null {
-  if (!event || event.type !== 'damage') return null;
-  if (event.target === who) return 'hit';
-  if (event.source === who) return 'attack';
+/**
+ * 동작 tag를 시작하고 t(ms) 지났을 때, 지금 칸이 바뀌기까지 남은 시간 (ms).
+ * 한 번 트는 동작이 끝났으면 Infinity (더 바뀌지 않음). 그리기 고리가 이때만 깨어나게 씀.
+ */
+export function msToNextFrame(
+  sheet: Pick<FieldDotSheet, 'frames' | 'tags'>,
+  tag: FieldDotTag,
+  t: number,
+  loop: boolean,
+): number {
+  const range = sheet.tags[tag] ?? sheet.tags.idle;
+  if (!range) return Infinity;
+  const [from, to] = range;
+  let total = 0;
+  for (let i = from; i <= to; i++) total += Math.max(1, sheet.frames[i]?.ms ?? 100);
+  let rest = Math.max(0, t);
+  if (loop) rest %= total;
+  else if (rest >= total) return Infinity;
+  for (let i = from; i <= to; i++) {
+    rest -= Math.max(1, sheet.frames[i]?.ms ?? 100);
+    if (rest < 0) return -rest;
+  }
+  return Infinity;
+}
+
+/**
+ * 공격 동작을 시작하고 타격 칸(공격 동작의 셋째 칸: 예비 동작 둘 뒤 효과가 가장 큰 칸)이 나오기까지의 시간 (ms).
+ * 이 순간이 피해 숫자가 뜨는 순간과 맞도록 공격 동작을 미리 시작함.
+ */
+export function attackStrikeMs(sheet: Pick<FieldDotSheet, 'frames' | 'tags'>): number {
+  const range = sheet.tags.attack;
+  if (!range) return 0;
+  const [from, to] = range;
+  const strike = Math.min(from + 2, to);
+  let ms = 0;
+  for (let i = from; i < strike; i++) ms += Math.max(1, sheet.frames[i]?.ms ?? 100);
+  return ms;
+}
+
+/** 재생 중인 일 (store의 PlaybackItem 중 동작 신호에 필요한 것) */
+export interface DotCueSource {
+  event: GameEvent;
+  /** 이 일 다음에 피해를 줄 쪽과, 그 첫 피해가 뜨기까지 남은 시간 (playback.windupFor) */
+  windup?: { who: Who; leadMs: number };
+}
+
+/** 필드 도트 동작 신호: 곧 때림(타격 칸을 leadMs 뒤에 맞춤), 때리는 중, 맞음 */
+export type DotCue = { kind: 'windup'; leadMs: number } | { kind: 'attack' } | { kind: 'hit' };
+
+/**
+ * 재생 중인 일 → 이 디지몬(who)이 할 동작.
+ * 카드를 내거나 적이 행동하는 일에서 곧 피해를 줄 쪽이면 windup, 피해를 주면 attack, 받으면 hit
+ * (02 이벤트 'damage'의 source·target).
+ */
+export function cueFor(item: DotCueSource | null | undefined, who: Who): DotCue | null {
+  if (!item) return null;
+  if (item.windup && item.windup.who === who) return { kind: 'windup', leadMs: item.windup.leadMs };
+  const event = item.event;
+  if (event.type !== 'damage') return null;
+  if (event.target === who) return { kind: 'hit' };
+  if (event.source === who) return { kind: 'attack' };
   return null;
 }
 

@@ -109,10 +109,11 @@ export const encounters = [
   },
   { id: 'a3_normal_unimon_creeper', act: 3, tier: 'normal', enemies: ['unimon', 'reaper_creeper'] },
   {
+    // 셋이던 것을 둘로 줄였다 (2026-12 밸런스). id는 저장된 지도 칸이 가리키므로 그대로 둔다.
     id: 'a3_normal_searcher_gotsumon_kuwagamon',
     act: 3,
     tier: 'normal',
-    enemies: ['reaper_searcher', 'gotsumon', 'kuwagamon'],
+    enemies: ['reaper_searcher', 'gotsumon'],
   },
   { id: 'a3_elite_horn_striker', act: 3, tier: 'elite', enemies: ['reaper_horn_striker'] },
   { id: 'a3_elite_optimizer', act: 3, tier: 'elite', enemies: ['reaper_optimizer'] },

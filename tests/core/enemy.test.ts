@@ -53,7 +53,7 @@ describe('페이즈 (미히라몬)', () => {
       hp: 999,
       maxHp: 999,
       drawPile: DRAW,
-      enemyOverrides: [{ hp: 75 }], // 150의 50%
+      enemyOverrides: [{ hp: 81 }], // 162의 50%
     });
     const r1 = act(state, { type: 'endTurn' });
     // 페이즈 1 첫 행동(덮치기)을 먼저 하고, 다음 인텐트를 정할 때 바뀜
@@ -92,7 +92,8 @@ describe('페이즈 (미히라몬)', () => {
       hp: 999,
       maxHp: 999,
       drawPile: DRAW,
-      enemyOverrides: [{ hp: 76 }],
+      // 최대 HP 162의 절반(81)보다 1 큼
+      enemyOverrides: [{ hp: 82 }],
     });
     const { moves, state: next } = endTurns(state, 4);
     expect(moves).toEqual(['pounce', 'claw_flurry', 'crouch', 'pounce']);
@@ -106,9 +107,9 @@ describe('페이즈 (미히라몬)', () => {
       maxHp: 999,
       hand: ['heavy_strike'],
       drawPile: DRAW,
-      enemyOverrides: [{ hp: 80 }],
+      enemyOverrides: [{ hp: 90 }],
     });
-    // 강타 14 → 66 (50% 이하). 인텐트는 그대로 덮치기
+    // 강타 14 → 76 (최대 HP 162의 50% 이하). 인텐트는 그대로 덮치기
     const hit = act(state, {
       type: 'playCard',
       cardUid: battleOf(state).hand[0]?.uid ?? -1,

@@ -2,12 +2,14 @@
 import { useState } from 'react';
 import { describeChip, describeMutation, describeTamer, type GameState } from '../../core/index';
 import { getChip, getMutation, getTamer } from '../../data/index';
+import { useGame } from '../store';
 import { SettingsButton } from './Settings';
 import { ChipIcon } from './Sprites';
 
 export function RunHeader({ state }: { state: GameState }) {
   const run = state.run;
   const [open, setOpen] = useState(false);
+  const setPanel = useGame((s) => s.setPanel);
   if (!run) return null;
   const chips = run.chips.filter((id) => !getChip(id).hidden);
   const mutation = run.mutation ? getMutation(run.mutation) : null;
@@ -28,7 +30,15 @@ export function RunHeader({ state }: { state: GameState }) {
           HP {Math.max(0, run.hp)}/{run.maxHp}
         </span>
         <span className="text-amber-300">{run.bits} 비트</span>
-        <span className="text-slate-300">덱 {run.deck.length}</span>
+        <button
+          type="button"
+          data-testid="open-deck"
+          aria-label={`덱 ${run.deck.length}장 보기`}
+          onClick={() => setPanel('deck')}
+          className="-my-2 min-h-11 rounded-lg px-1.5 text-slate-300 underline decoration-slate-500 underline-offset-4 active:bg-slate-800"
+        >
+          덱 {run.deck.length}
+        </button>
         <span className="text-slate-400">{run.act}막</span>
         <SettingsButton />
       </div>

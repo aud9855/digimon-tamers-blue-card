@@ -43,15 +43,35 @@ describe('저장 형식 (04 T1-7)', () => {
     expect(parseSettings({ speed: 'fast', seenGuide: true, sound: false })).toEqual({
       speed: 'fast',
       seenGuide: true,
-      sound: false,
+      sound: 'off',
+      vibration: false,
     });
     // 효과음은 처음에 켜져 있음 (예전 설정에는 sound가 없음)
     expect(parseSettings({ speed: 'warp' })).toEqual({
       speed: 'normal',
       seenGuide: false,
-      sound: true,
+      sound: 'high',
+      vibration: true,
     });
-    expect(parseSettings(undefined)).toEqual({ speed: 'normal', seenGuide: false, sound: true });
+    expect(parseSettings(undefined)).toEqual({
+      speed: 'normal',
+      seenGuide: false,
+      sound: 'high',
+      vibration: true,
+    });
+  });
+
+  it('설정: 예전의 소리 켜기·끄기를 살리고, 새 값은 그대로 읽음', () => {
+    // 켜 둔 사람은 전과 같은 크기, 꺼 둔 사람은 소리도 진동도 없이
+    expect(parseSettings({ sound: true })).toMatchObject({ sound: 'high', vibration: true });
+    expect(parseSettings({ sound: false })).toMatchObject({ sound: 'off', vibration: false });
+    expect(parseSettings({ sound: 'loud' })).toMatchObject({ sound: 'high' });
+    for (const sound of ['off', 'low', 'high'] as const) {
+      for (const vibration of [true, false]) {
+        const saved = { speed: 'normal' as const, seenGuide: true, sound, vibration };
+        expect(parseSettings(saved)).toEqual(saved);
+      }
+    }
   });
 });
 

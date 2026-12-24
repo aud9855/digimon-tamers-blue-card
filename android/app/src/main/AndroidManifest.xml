@@ -39,4 +39,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 타격·진화 때 짧은 진동 (02 13.7) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

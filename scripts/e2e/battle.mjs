@@ -6,7 +6,8 @@ import { createServer } from 'vite';
 import { launchBrowser, sleep } from './browser.mjs';
 
 const WIDTH = 360;
-const HEIGHTS = [640, 568];
+// E2E_HEIGHT를 주면 그 높이만 (둘을 따로 띄워 동시에 돌릴 때)
+const HEIGHTS = process.env.E2E_HEIGHT ? [Number(process.env.E2E_HEIGHT)] : [640, 568];
 const SEEDS = [1, 7];
 const MAX_STEPS = 400;
 // 화면이 바뀐 직후 누르기를 잠깐 막는 시간(src/ui/inputGuard.ts의 INPUT_LOCK_MS)보다 조금 길게 기다림
@@ -38,6 +39,68 @@ const HIT_CHECK = `(() => {
   return bad;
 })()`;
 
+// 덱·더미 보기 창: 화면 안에 들어오고, 가로로 넘치지 않고, 닫기가 화면 안에 있는지
+const PANEL_CHECK = (testId, contentId = 'pile-list') => `(() => {
+  const panel = document.querySelector('[data-testid="${testId}"]');
+  if (!panel) return '창이 열리지 않음';
+  const close = document.querySelector('[data-testid="panel-close"]')?.getBoundingClientRect();
+  if (!close || close.bottom > window.innerHeight || close.height < 44) return '닫기 단추가 화면 밖이거나 작음';
+  if (document.documentElement.scrollWidth > window.innerWidth) return '가로로 넘침';
+  if (!panel.querySelector('[data-testid="${contentId}"]')) return '내용이 없음';
+  return '';
+})()`;
+
+// 카드를 고른 화면: core가 알려 준 적마다 예상 피해가 보이고, 모든 표시가 화면 안에 있고
+// 서로 겹치거나 내기 영역에 덮이지 않는지. 피해가 없는 카드면 표시도 없어야 함
+const PREVIEW_CHECK = (cardUid) => `(async () => {
+  const { previewAttack } = await import('/src/core/index.ts');
+  const want = previewAttack(window.__game(), ${cardUid}).map((p) => p.enemyIndex).join();
+  const shown = [...document.querySelectorAll('[data-testid="attack-preview"]')]
+    .map((el) => el.closest('[data-enemy-index]').dataset.enemyIndex).join();
+  if (want !== shown) return '표시한 적이 다름 (' + want + ' / ' + shown + ')';
+  const boxes = [...document.querySelectorAll('[data-testid="attack-preview"] > span, [data-testid="middle"]:has(*), [data-testid="incoming"], [data-pile], [data-testid="end-turn"]')]
+    .map((el) => el.getBoundingClientRect());
+  if (boxes.some((r) => r.left < 0 || r.right > window.innerWidth)) return '화면 밖으로 나감';
+  const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  if (boxes.some((a, i) => boxes.some((b, j) => i < j && hit(a, b)))) return '표시끼리 겹침';
+  return '';
+})()`;
+
+// 보상 화면: 카드 3장과 건너뛰기가 스크롤 없이 화면 안에 있는지
+const REWARD_CHECK = `(() => {
+  const offer = document.querySelector('[data-testid="offer"]');
+  const skip = document.querySelector('[data-testid="skip"]')?.getBoundingClientRect();
+  if (!offer || !skip) return '카드나 건너뛰기가 없음';
+  if (skip.bottom > window.innerHeight) return '건너뛰기가 화면 밖';
+  if (offer.getBoundingClientRect().bottom > offer.parentElement.getBoundingClientRect().bottom) return '카드가 잘림';
+  if (document.documentElement.scrollWidth > window.innerWidth) return '가로로 넘침';
+  if (!document.querySelector('[data-testid="gain-bits"]')) return '얻은 비트가 안 보임';
+  return '';
+})()`;
+
+/** 요소를 길게 누름 (src/ui/input/drag.ts의 LONG_PRESS_MS보다 길게) */
+async function longPress(browser, selector) {
+  const r = await browser.rect(selector);
+  if (!r) throw new Error('없는 요소: ' + selector);
+  await browser.mouse('mousePressed', r.x, r.y);
+  await sleep(600);
+  await browser.mouse('mouseReleased', r.x, r.y);
+}
+
+async function checkPanel(browser, openSelector, testId, label, { contentId, long = false } = {}) {
+  if (long) await longPress(browser, openSelector);
+  else await browser.tap(openSelector);
+  await sleep(SETTLE_MS);
+  const bad = await browser.eval(PANEL_CHECK(testId, contentId));
+  if (bad) fail(`${label}: ${bad}`);
+  await browser.tap('[data-testid="panel-close"]');
+  await sleep(SETTLE_MS);
+  if (await browser.eval(`!!document.querySelector('[data-testid="${testId}"]')`)) {
+    fail(`${label}: 닫기로 닫히지 않음`);
+  }
+  return !bad;
+}
+
 for (const HEIGHT of HEIGHTS) {
   const browser = await launchBrowser({ width: WIDTH, height: HEIGHT });
 
@@ -51,7 +114,66 @@ for (const HEIGHT of HEIGHTS) {
       await sleep(SETTLE_MS);
       // 연출은 빠르게
       await browser.tap('[data-testid="speed"]');
+      // 뽑을·버림 더미 창 (턴 끝 버튼이 밀려나지 않았는지는 아래 HIT_CHECK가 봄)
+      const okDraw = await checkPanel(
+        browser,
+        '[data-pile="draw"]',
+        'draw-panel',
+        `시드 ${seed}, 높이 ${HEIGHT} 뽑을 더미`,
+      );
+      const okDiscard = await checkPanel(
+        browser,
+        '[data-pile="discard"]',
+        'discard-panel',
+        `시드 ${seed}, 높이 ${HEIGHT} 버림 더미`,
+      );
+      if (okDraw && okDiscard) console.log(`시드 ${seed}, 높이 ${HEIGHT}: 더미 창 확인`);
 
+      // 정보 창: 적을 짧게 누르기, 파트너 판
+      const where = `시드 ${seed}, 높이 ${HEIGHT}`;
+      const info = { contentId: 'battle-info' };
+      const enemySel = 'button[data-enemy-index]';
+      let okInfo = await checkPanel(
+        browser,
+        enemySel,
+        'battleInfo-panel',
+        `${where} 적 정보`,
+        info,
+      );
+      okInfo =
+        (await checkPanel(
+          browser,
+          '[data-testid="partner-info"]',
+          'battleInfo-panel',
+          `${where} 파트너 정보`,
+          info,
+        )) && okInfo;
+      const evolve = await browser.eval(`(() => {
+        const r = document.querySelector('[data-testid="evolve"]').getBoundingClientRect();
+        const x = r.x + r.width / 2;
+        const y = r.y + 6;
+        return { x, y, covered: !!document.elementFromPoint(x, y)?.closest('[data-enemy-index]') };
+      })()`);
+      if (evolve.covered) {
+        await browser.mouse('mousePressed', evolve.x, evolve.y);
+        await sleep(40);
+        await browser.mouse('mouseReleased', evolve.x, evolve.y);
+        await sleep(SETTLE_MS);
+        if (await browser.eval(`!!document.querySelector('[data-testid="battleInfo-panel"]')`)) {
+          fail(`${where}: 진화 버튼 윗부분을 눌렀는데 적 정보 창이 열림`);
+          okInfo = false;
+          await browser.tap('[data-testid="panel-close"]');
+          await sleep(SETTLE_MS);
+        }
+      }
+      if (okInfo) {
+        console.log(
+          `${where}: 정보 창 확인${evolve.covered ? ' (진화 버튼과 겹친 자리 포함)' : ''}`,
+        );
+      }
+
+      let longPressChecked = false;
+      let previewsChecked = 0;
       let steps = 0;
       let overflow = 0;
       while (steps < MAX_STEPS) {
@@ -74,6 +196,25 @@ for (const HEIGHT of HEIGHTS) {
         const before = await browser.eval('JSON.stringify(window.__game())');
         if (action.type === 'playCard') {
           await browser.tap(`[data-card-uid="${action.cardUid}"]`);
+          const preview = await browser.eval(PREVIEW_CHECK(action.cardUid));
+          if (preview) fail(`${where} 예상 피해: ${preview}`);
+          else previewsChecked++;
+          // 첫 공격 카드: 고른 채 적을 길게 누르면 정보 창만 열리고 카드는 나가지 않아야 함
+          if (action.targetIndex !== undefined && !longPressChecked) {
+            longPressChecked = true;
+            const ok = await checkPanel(
+              browser,
+              `button[data-enemy-index="${action.targetIndex}"]`,
+              'battleInfo-panel',
+              `${where} 길게 눌러 적 정보`,
+              { ...info, long: true },
+            );
+            if ((await browser.eval('JSON.stringify(window.__game())')) !== before) {
+              fail(`${where}: 적을 길게 눌렀는데 카드가 나감`);
+              break;
+            }
+            if (ok) console.log(`${where}: 카드를 고른 채 길게 누르기 확인`);
+          }
           if (action.targetIndex === undefined) await browser.tap('[data-testid="play-zone"]');
           else await browser.tap(`button[data-enemy-index="${action.targetIndex}"]`);
         } else if (action.type === 'evolve') {
@@ -98,6 +239,8 @@ for (const HEIGHT of HEIGHTS) {
         steps++;
       }
 
+      console.log(`${where}: 예상 피해 표시 확인 (카드 ${previewsChecked}번)`);
+      if (!longPressChecked) fail(`${where}: 공격 카드를 낼 일이 없어 길게 누르기를 확인하지 못함`);
       const phase = await browser.eval('window.__game().phase');
       if (!['reward', 'runWon', 'runLost'].includes(phase)) {
         fail(`시드 ${seed}: 전투가 끝나지 않음 (국면 ${phase}, 조작 ${steps}번)`);
@@ -107,6 +250,53 @@ for (const HEIGHT of HEIGHTS) {
         console.log(
           `시드 ${seed}, 높이 ${HEIGHT}: 전투 끝 (${phase}), 화면 조작 ${steps}번, 폭 ${overflow}px`,
         );
+      }
+      // 보상 화면: 길게 누르면 크게만 보이고, 짧게 누르면 덱에 들어감
+      if (phase === 'reward') {
+        await sleep(SETTLE_MS);
+        const bad = await browser.eval(REWARD_CHECK);
+        if (bad) fail(`${where} 보상: ${bad}`);
+        const deck = 'window.__game().run.deck.length';
+        const size = await browser.eval(deck);
+        const card = '[data-offer-index="0"]';
+        const zoomed = `!!document.querySelector('[data-testid="card-zoom"]')`;
+        const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' };
+        // 여는 방법과 닫는 방법: 닫은 뒤에도 카드가 골라지지 않아야 함
+        const WAYS = [
+          [
+            '터치, 누르기',
+            () => browser.touch(card, 700),
+            () => browser.tap('[data-testid="card-zoom"]'),
+          ],
+          [
+            '마우스, Enter',
+            () => longPress(browser, card),
+            async () => {
+              await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', ...enter });
+              await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', ...enter });
+            },
+          ],
+          ['터치, 뒤로 가기', () => browser.touch(card, 700), () => browser.eval('history.back()')],
+        ];
+        let okZoom = true;
+        for (const [name, open, close] of WAYS) {
+          await open();
+          await sleep(SETTLE_MS);
+          const opened = await browser.eval(zoomed);
+          await close();
+          await sleep(SETTLE_MS);
+          const left = await browser.eval(zoomed);
+          if (!opened || left || (await browser.eval(deck)) !== size) {
+            okZoom = false;
+            fail(`${where} 보상 크게 보기(${name}): 열림 ${opened}, 닫은 뒤 남음 ${left}`);
+            break;
+          }
+        }
+        if (okZoom) {
+          await browser.touch(card, 60);
+          if ((await browser.eval(deck)) !== size + 1) fail(`${where} 보상: 카드를 고를 수 없음`);
+          else if (!bad) console.log(`${where}: 보상 화면 확인`);
+        }
       }
     }
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임
@@ -130,6 +320,20 @@ for (const HEIGHT of HEIGHTS) {
       const shown = await browser.eval(`!!document.querySelector('[data-testid="run-mutation"]')`);
       if (!chosen || !shown) fail(`변이를 고른 뒤 상태·표시가 맞지 않음 (${chosen}, ${shown})`);
       else console.log(`높이 ${HEIGHT}: 변이 화면 확인 (${chosen}), 폭 ${width}px`);
+      // 고른 뒤 화면의 머리줄에서 덱 보기
+      if (await browser.eval(`!!document.querySelector('[data-testid="open-deck"]')`)) {
+        if (
+          await checkPanel(browser, '[data-testid="open-deck"]', 'deck-panel', `높이 ${HEIGHT} 덱`)
+        ) {
+          console.log(
+            `높이 ${HEIGHT}: 덱 창 확인 (${await browser.eval('window.__game().phase')})`,
+          );
+        }
+      } else {
+        fail(
+          `높이 ${HEIGHT}: 변이 뒤 화면에 덱 단추가 없음 (${await browser.eval('window.__game().phase')})`,
+        );
+      }
     }
     if (browser.errors.length > 0) fail(`페이지 오류: ${browser.errors.join(' / ')}`);
   } finally {

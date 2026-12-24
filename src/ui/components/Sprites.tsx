@@ -60,12 +60,13 @@ function useSpriteSource(id: string, scaled: boolean): SpriteSource | null {
     : null;
 }
 
-/** 그림 파일 또는 필드 도트. 필드 도트는 전투 칸(scaled)에서만 움직임 */
+/** 그림 파일 또는 필드 도트. 필드 도트는 전투 칸(scaled)과 큰 주인공 그림(breathe)에서만 움직임 */
 function SourceView({
   src,
   className,
   label,
   scaled,
+  breathe = false,
   who,
   face,
 }: {
@@ -73,6 +74,8 @@ function SourceView({
   className: string;
   label: string;
   scaled: boolean;
+  /** 필드 도트면 idle을 반복 (재생 신호는 받지 않음) */
+  breathe?: boolean;
   who?: Who;
   face: 1 | -1;
 }) {
@@ -86,7 +89,7 @@ function SourceView({
       heightFrac={src.heightFrac}
       className={className}
       label={label}
-      animate={scaled}
+      animate={scaled || breathe}
       who={who}
       face={face}
     />
@@ -116,9 +119,12 @@ export function FormSprite({
   className = 'h-16 w-16',
   scaled = false,
   decorative = false,
+  breathe = false,
   who,
 }: {
   formId: string;
+  /** 숨쉬기 (제목·막 클리어·엔딩 같은 큰 주인공 그림, 필드 도트만) */
+  breathe?: boolean;
   className?: string;
   /** 장식 그림(카드 그림 창 등): 화면 읽기 프로그램이 이름을 읽지 않게 */
   decorative?: boolean;
@@ -138,6 +144,7 @@ export function FormSprite({
         className={className}
         label={label}
         scaled={scaled}
+        breathe={breathe}
         who={who}
         face={1}
       />
@@ -157,10 +164,13 @@ export function EnemySprite({
   enemyId,
   className = 'h-16 w-16',
   scaled = false,
+  decorative = false,
   who,
 }: {
   enemyId: string;
   className?: string;
+  /** 이름을 숨길 그림(도감의 안 만난 적): 화면 읽기 프로그램이 이름을 읽지 않게 */
+  decorative?: boolean;
   /** 디지몬별 크기로 그림 (전투 화면). 도감은 칸을 채움 */
   scaled?: boolean;
   /** 전투에서 공격·피격 동작 신호를 받을 쪽 (적 위치 번호, 필드 도트만) */
@@ -168,6 +178,7 @@ export function EnemySprite({
 }) {
   const art = ENEMY_ART[enemyId];
   const enemy = getEnemy(enemyId);
+  const label = decorative ? '' : enemy.name;
   const src = useSpriteSource(enemyId, scaled);
   // 필드 도트 시트는 오른쪽을 보므로 적은 뒤집어 파트너 쪽(왼쪽)을 보게
   if (src)
@@ -175,7 +186,7 @@ export function EnemySprite({
       <SourceView
         src={src}
         className={className}
-        label={enemy.name}
+        label={label}
         scaled={scaled}
         who={who}
         face={-1}
@@ -195,12 +206,12 @@ export function EnemySprite({
     return (
       <div className={`flex items-end justify-center ${className}`}>
         <div className="w-full" style={{ height: `${frac * 100}%` }}>
-          <PixelArtView art={art} className="h-full w-full" label={enemy.name} />
+          <PixelArtView art={art} className="h-full w-full" label={label} />
         </div>
       </div>
     );
   }
-  return <PixelArtView art={art} className={className} label={enemy.name} />;
+  return <PixelArtView art={art} className={className} label={label} />;
 }
 
 export function TamerFace({

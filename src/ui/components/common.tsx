@@ -1,7 +1,8 @@
 // 여러 화면이 함께 쓰는 작은 부품
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { CardInstance, Stage, TamerId } from '../../core/index';
-import { constants, getForm, getTamer, hasForm } from '../../data/index';
+import { constants, getCard, getForm, getTamer, hasForm } from '../../data/index';
+import { useGame } from '../store';
 import { CardView } from './CardView';
 import { FormSprite } from './Sprites';
 
@@ -93,13 +94,57 @@ export function DeckPicker({
   );
 }
 
-/** 이번에 얻은 것 (비트, 칩) 한 줄 */
-export function GainLine({ children }: { children: ReactNode }) {
+/** 카드 한 장을 화면 가득 크게. 아무 곳이나 누르거나 Enter·Esc·뒤로 가기로 닫힘 */
+export function CardZoom({
+  defId,
+  upgraded,
+  testId = 'card-zoom',
+  onClose,
+}: {
+  defId: string;
+  upgraded: boolean;
+  testId?: string;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  /** 이 창 위에서 누르기 시작했는지. 터치로 길게 눌러 열면 손을 뗄 때의 click이 새로 뜬 이 창에 떨어지므로 구분함 */
+  const pressed = useRef(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    // 열려 있는 동안 Enter가 뒤의 카드에 닿지 않게 초점을 옮기고, 닫으면 되돌림
+    const last = document.activeElement;
+    ref.current?.focus();
+    const closeZoom = () => close.current();
+    useGame.setState({ closeZoom });
+    return () => {
+      if (useGame.getState().closeZoom === closeZoom) useGame.setState({ closeZoom: null });
+      if (last instanceof HTMLElement) last.focus();
+    };
+  }, []);
   return (
-    <div className="ui-panel flex items-center gap-2 px-3 py-2 text-sm text-amber-200">
-      <span className="text-amber-300">✦</span>
-      {children}
-    </div>
+    <button
+      ref={ref}
+      type="button"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${getCard(defId).name} 크게 보기. 누르면 닫힘`}
+      data-testid={testId}
+      onPointerDown={() => {
+        pressed.current = true;
+      }}
+      onClick={(e) => {
+        // detail 0은 키보드
+        if (pressed.current || e.detail === 0) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+        else if (e.key === 'Tab') e.preventDefault();
+      }}
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 outline-none"
+    >
+      <CardView defId={defId} upgraded={upgraded} size="large" />
+    </button>
   );
 }
 
@@ -154,6 +199,7 @@ export function Hero({
       {formId && (
         <FormSprite
           formId={formId}
+          breathe={!dim}
           className={`relative h-full w-full ${dim ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:drop-shadow(0_0_2px_#fff)]'}`}
         />
       )}

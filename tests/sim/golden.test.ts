@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { runOne } from '../../src/sim/runner';
 
 // 골든 값: 규칙이나 수치를 일부러 바꿨을 때만, 이유를 커밋 메시지에 적고 갱신합니다 (03 8.1).
-// 마지막 갱신: 2026-12-24 확장 4차 (02 17절: 기세·보스 칩·지도 행 규칙·테이머 HP를 바꿔 이 시드는 3막까지 이김)
+// 마지막 갱신: 2026-12-24 자동작업 브랜치(밸런스 2026-12)와 확장 4차를 합치고 테이머 HP를 다시 맞춤
 const GOLDEN_SEED_12345 = {
   won: true,
-  battles: 13,
+  battles: 14,
   finalHp: 82,
   deck: [
     'attack_plugin',
-    'attack_plugin',
+    'attack_plugin+',
+    'attack_plugin+',
     'bite',
     'bite',
     'blue_card+',
     'blue_card+',
-    'calumon+',
     'charge',
     'evo_resonance+',
     'fire_ball',
@@ -22,15 +22,16 @@ const GOLDEN_SEED_12345 = {
     'guard',
     'guard',
     'guard',
-    'heavy_strike',
-    'heavy_strike',
+    'heavy_strike+',
+    'hyper_wing+',
     'kenta',
     'rock_breaker',
     'rock_breaker+',
     'speed_plugin+',
     'strike',
+    'strike',
     'sweep',
-    'sweep',
+    'tackle',
   ],
 };
 
