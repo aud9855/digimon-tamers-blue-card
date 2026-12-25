@@ -110,12 +110,10 @@ export interface EnemyDef {
   reactions?: EnemyReaction[];
 }
 /**
- * 강적·보스의 기세 (02 17.1). 값이 없는 칸은 하지 않음.
+ * 기세의 수치 (02 17.1). 값이 없는 칸은 하지 않음.
  * 수치는 막마다 [1막, 2막, 3막]. 막이 목록보다 크면 마지막 값.
  */
-export interface AffixDef {
-  id: string;
-  name: string;
+export interface AffixValues {
   /** 전투 시작에 얻는 힘 */
   strength?: number[];
   /** 최대 HP에 더하는 퍼센트 (20이면 +20%) */
@@ -128,6 +126,12 @@ export interface AffixDef {
   playerStatus?: { status: StatusId; amount: number[] };
   /** 전투 시작에 플레이어 뽑을 더미에 넣는 임시 카드 */
   addCards?: { cardId: string; count: number[] };
+}
+/** 기세: 바로 적힌 수치는 강적·보스용, normal은 일반 전투용 (02 17.1, 17.5) */
+export interface AffixDef extends AffixValues {
+  id: string;
+  name: string;
+  normal: AffixValues;
 }
 export interface EncounterDef {
   id: string;
@@ -288,7 +292,7 @@ export interface MapNode {
   next: string[]; // 이어진 다음 칸 id
   encounterId?: string; // battle·elite·boss 칸
   eventId?: string; // event 칸
-  affixId?: string; // elite·boss 칸의 기세 (02 17.1)
+  affixId?: string; // elite·boss 칸과 2막부터 battle 칸의 기세 (02 17.1, 17.5)
 } // 보스 칸은 row 8, col 1 (02 6절)
 export interface ActMap {
   nodes: MapNode[];

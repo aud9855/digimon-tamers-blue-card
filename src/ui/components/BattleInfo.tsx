@@ -74,7 +74,7 @@ function EnemyInfo({ state, index }: { state: GameState; index: number }) {
         <Section title="기세">
           <p data-testid="info-affix">
             <b className="text-rose-200">{getAffix(enemy.affixId).name}</b>{' '}
-            {describeAffix(enemy.affixId, state.run?.act ?? 1)}
+            {describeAffix(enemy.affixId, state.run?.act ?? 1, state.battle?.kind ?? 'normal')}
           </p>
         </Section>
       )}

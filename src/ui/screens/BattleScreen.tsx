@@ -192,7 +192,8 @@ export function BattleView({
             className="px-4 text-[11px] leading-tight text-rose-200 [text-shadow:0_1px_0_#000]"
             data-testid="battle-affix"
           >
-            기세 <b>{getAffix(battleAffix).name}</b>: {describeAffix(battleAffix, run.act)}
+            기세 <b>{getAffix(battleAffix).name}</b>:{' '}
+            {describeAffix(battleAffix, run.act, battle.kind)}
           </p>
         )}
 

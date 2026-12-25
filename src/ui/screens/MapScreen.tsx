@@ -74,26 +74,39 @@ export function MapScreen() {
   const byId = new Map(run.map.nodes.map((n) => [n.id, n]));
   const pathEdges = new Set(run.path.slice(1).map((id, i) => `${run.path[i]}>${id}`));
   // 이번 막 지도에 나온 기세 (02 17.1): 아직 안 간 칸 것만, 데이터 순서대로
-  const affixIds = [
+  const aheadAffixes = (normal: boolean) => [
     ...new Set(
-      run.map.nodes.filter((n) => n.affixId && !path.has(n.id)).map((n) => n.affixId ?? ''),
+      run.map.nodes
+        .filter((n) => (n.type === 'battle') === normal && !path.has(n.id))
+        .flatMap((n) => n.affixId ?? []),
     ),
   ];
+  // 일반 전투는 수치가 약해 따로 보여 줌 (02 17.5)
+  const affixGroups = [
+    { title: '강적·보스', kind: 'elite' as const, ids: aheadAffixes(false) },
+    { title: '전투', kind: 'normal' as const, ids: aheadAffixes(true) },
+  ].filter((g) => g.ids.length > 0);
 
   // 막 시작에는 막 소개 상자 안에, 그 뒤에는 따로 한 줄로 (지도를 덜 가리게)
   const affixList =
-    affixIds.length > 0 ? (
+    affixGroups.length > 0 ? (
       <details className="text-xs" data-testid="map-affixes">
         <summary className="cursor-pointer font-bold text-rose-200">
-          이번 막 강적·보스의 기세: {affixIds.map((id) => getAffix(id).name).join(', ')}
+          이번 막 {affixGroups.map((g) => g.title).join('·')}의 기세 보기
         </summary>
-        <ul className="mt-1 space-y-0.5 text-slate-300">
-          {affixIds.map((id) => (
-            <li key={id}>
-              <b className="text-rose-200">{getAffix(id).name}</b> {describeAffix(id, run.act)}
-            </li>
-          ))}
-        </ul>
+        {affixGroups.map((g) => (
+          <div key={g.kind} className="mt-1 text-slate-300">
+            <p className="font-bold text-slate-400">{g.title}</p>
+            <ul className="space-y-0.5">
+              {g.ids.map((id) => (
+                <li key={id}>
+                  <b className="text-rose-200">{getAffix(id).name}</b>{' '}
+                  {describeAffix(id, run.act, g.kind)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </details>
     ) : null;
 
