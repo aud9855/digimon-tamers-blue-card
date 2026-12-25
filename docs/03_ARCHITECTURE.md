@@ -292,6 +292,7 @@ export interface Profile {        // 판 밖의 기록 (02 13.5). GameState와 �
   codex: { forms: string[]; enemies: string[] };
   achievements: string[];         // 달성한 업적 id (02 20절)
   battleGuards: number;           // 이번 전투에서 수호와 단련이 발동한 횟수 (02 20.2)
+  tracking: Tracking;             // 업적에 필요한 이번 턴·전투·판의 셈 (02 20.2)
 }
 export interface GameState {
   version: number;                 // 저장 형식 버전 (SAVE_VERSION)

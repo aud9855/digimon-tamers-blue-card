@@ -424,6 +424,24 @@ export function describeAchievement(id: string): string {
   if (c.kind === 'codex') {
     return c.list === 'forms' ? '도감의 모든 형태로 진화해 보기' : '도감의 모든 적 만나기';
   }
+  switch (c.kind) {
+    case 'bossTurns':
+      return `보스를 ${c.turns}턴 안에 이기기`;
+    case 'unhurt':
+      return `${c.act}막 ${c.battle === 'elite' ? '강적을' : '보스를'} HP를 잃지 않고 이기기`;
+    case 'runGoals':
+      return `한 판에서 전투 목표 ${c.count}번 해내기`;
+    case 'turnKills':
+      return `한 턴에 적 ${c.count}마리 쓰러뜨리기`;
+    case 'smallDeck':
+      return `덱 ${c.max}장 이하로 3막 깨기`;
+    case 'shopNoSpend':
+      return '상점에 들르고도 비트를 한 번도 쓰지 않고 3막 깨기';
+    case 'runElites':
+      return `강적을 ${c.count}번 이상 이기고 3막 깨기`;
+    case 'mutantWin':
+      return '변이를 고른 판에서 3막 깨기';
+  }
   const who = getTamer(c.tamerId).name;
   switch (c.kind) {
     case 'win':

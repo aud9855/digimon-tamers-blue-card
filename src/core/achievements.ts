@@ -1,7 +1,7 @@
 // 업적 (02 20절): 프로필과 방금 일어난 일을 보고 달성을 적음. 게임 상태는 읽기만 하는 순수 함수
 import { getAchievements, getAchievement, getEnemies, getFormById, getForms } from '../data/index';
 import { isWeakened } from './passive';
-import type { AchievementCondition, GameEvent, GameState, Profile } from './types';
+import type { AchievementCondition, GameEvent, GameState, Profile, Tracking } from './types';
 
 /** 수집 업적의 모은 수. 다른 업적이면 null */
 export function achievementProgress(
@@ -64,7 +64,112 @@ function biggestHit(
   return best;
 }
 
-/** 방금 일어난 일로 달성인지 */
+/** 이긴 전투 하나 */
+interface Win {
+  kind: 'normal' | 'elite' | 'boss';
+  act: number;
+  turns: number;
+  hurt: boolean | null;
+}
+
+/** 이번 행동까지의 셈과, 이번 행동에서 이긴 전투·한 턴에 쓰러뜨린 최대 수 */
+interface Tracked {
+  tracking: Tracking;
+  wins: Win[];
+  maxTurnKills: number;
+}
+
+function track(
+  prev: Tracking,
+  before: GameState,
+  after: GameState,
+  events: readonly GameEvent[],
+): Tracked {
+  let { battleHurt, turnKills } = prev;
+  let run = prev.run && { ...prev.run };
+  if (before.phase === 'title' && after.phase !== 'title') {
+    run = { goals: 0, elites: 0, shops: 0, shopSpent: false };
+  }
+  if (run && before.phase !== 'shop' && after.phase === 'shop') run.shops += 1;
+  if (run && before.phase === 'shop' && (after.run?.bits ?? 0) < (before.run?.bits ?? 0)) {
+    run.shopSpent = true;
+  }
+  const wins: Win[] = [];
+  let maxTurnKills = 0;
+  for (const e of events) {
+    switch (e.type) {
+      case 'battleStarted':
+        battleHurt = false;
+        turnKills = 0;
+        break;
+      case 'turnStarted':
+        turnKills = 0;
+        break;
+      case 'enemyDied':
+        turnKills += 1;
+        maxTurnKills = Math.max(maxTurnKills, turnKills);
+        break;
+      case 'hpLost':
+        if (battleHurt === false) battleHurt = true;
+        break;
+      case 'damage':
+        if (battleHurt === false && e.target === 'player' && e.hpLost > 0) battleHurt = true;
+        break;
+      case 'goalEnded':
+        if (run && e.achieved) run.goals += 1;
+        break;
+      case 'battleEnded':
+        if (!e.won) break;
+        if (run && e.kind === 'elite') run.elites += 1;
+        wins.push({ kind: e.kind, act: before.run?.act ?? 0, turns: e.turns, hurt: battleHurt });
+        break;
+    }
+  }
+  return { tracking: { battleHurt, turnKills, run }, wins, maxTurnKills };
+}
+
+function sameTracking(a: Tracking, b: Tracking): boolean {
+  return (
+    a.battleHurt === b.battleHurt &&
+    a.turnKills === b.turnKills &&
+    a.run?.goals === b.run?.goals &&
+    a.run?.elites === b.run?.elites &&
+    a.run?.shops === b.run?.shops &&
+    a.run?.shopSpent === b.run?.shopSpent
+  );
+}
+
+/** 전투 솜씨·특별한 판 (02 20.2). 다른 묶음이면 false */
+function metByTracking(c: AchievementCondition, after: GameState, t: Tracked): boolean {
+  const run = after.run;
+  const log = t.tracking.run;
+  if (!run) return false;
+  switch (c.kind) {
+    case 'bossTurns':
+      return t.wins.some((w) => w.kind === 'boss' && w.turns <= c.turns);
+    case 'unhurt':
+      return t.wins.some((w) => w.kind === c.battle && w.act === c.act && w.hurt === false);
+    case 'turnKills':
+      return t.maxTurnKills >= c.count;
+    case 'runGoals':
+      return (log?.goals ?? 0) >= c.count;
+  }
+  if (after.phase !== 'runWon') return false;
+  switch (c.kind) {
+    case 'smallDeck':
+      return run.deck.length <= c.max;
+    case 'shopNoSpend':
+      return !!log && log.shops > 0 && !log.shopSpent;
+    case 'runElites':
+      return (log?.elites ?? 0) >= c.count;
+    case 'mutantWin':
+      return run.mutation !== null;
+    default:
+      return false;
+  }
+}
+
+/** 방금 일어난 일로 달성인지 (패시브 달인, 난이도) */
 function metByEvents(
   profile: Profile,
   c: AchievementCondition,
@@ -75,7 +180,7 @@ function metByEvents(
   const run = after.run;
   if (!run) return false;
   if (c.kind === 'hazard') return after.phase === 'runWon' && run.hazard >= c.level;
-  if (c.kind === 'win' || c.kind === 'codex' || c.tamerId !== run.tamerId) return false;
+  if (!('tamerId' in c) || c.kind === 'win' || c.tamerId !== run.tamerId) return false;
   switch (c.kind) {
     case 'heat':
       return events.some((e) => e.type === 'gaugeChanged' && e.gauge >= c.value);
@@ -126,9 +231,15 @@ export function recordAchievements(
   events: readonly GameEvent[],
 ): Profile {
   const battleGuards = countGuards(profile.battleGuards, events);
-  const counted = battleGuards === profile.battleGuards ? profile : { ...profile, battleGuards };
+  const tracked = track(profile.tracking, before, after, events);
+  const same =
+    battleGuards === profile.battleGuards && sameTracking(profile.tracking, tracked.tracking);
+  const counted = same ? profile : { ...profile, battleGuards, tracking: tracked.tracking };
   return grant(
     counted,
-    (c) => metByRecords(counted, c) || metByEvents(counted, c, before, after, events),
+    (c) =>
+      metByRecords(counted, c) ||
+      metByEvents(counted, c, before, after, events) ||
+      metByTracking(c, after, tracked),
   );
 }

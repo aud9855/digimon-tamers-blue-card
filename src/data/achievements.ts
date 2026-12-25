@@ -43,4 +43,21 @@ export const achievements = [
   { id: 'hazard_10', name: '해저드의 끝', condition: { kind: 'hazard', level: 10 } },
   { id: 'codex_forms', name: '진화의 모든 길', condition: { kind: 'codex', list: 'forms' } },
   { id: 'codex_enemies', name: '모두 만난 테이머', condition: { kind: 'codex', list: 'enemies' } },
+  { id: 'swift_boss', name: '번개 같은 승부', condition: { kind: 'bossTurns', turns: 4 } },
+  {
+    id: 'unhurt_elite',
+    name: '강적 앞의 여유',
+    condition: { kind: 'unhurt', battle: 'elite', act: 3 },
+  },
+  {
+    id: 'unhurt_boss',
+    name: '완벽한 마무리',
+    condition: { kind: 'unhurt', battle: 'boss', act: 3 },
+  },
+  { id: 'goal_hunter', name: '목표 사냥꾼', condition: { kind: 'runGoals', count: 5 } },
+  { id: 'triple_kill', name: '한 턴에 셋', condition: { kind: 'turnKills', count: 3 } },
+  { id: 'small_deck', name: '얇은 덱의 힘', condition: { kind: 'smallDeck', max: 13 } },
+  { id: 'shop_no_spend', name: '구경만 할게요', condition: { kind: 'shopNoSpend' } },
+  { id: 'elite_hunter', name: '강적만 골라서', condition: { kind: 'runElites', count: 4 } },
+  { id: 'mutant_win', name: '변이를 안고', condition: { kind: 'mutantWin' } },
 ] satisfies AchievementDef[];

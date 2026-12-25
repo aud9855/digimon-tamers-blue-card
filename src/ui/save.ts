@@ -242,6 +242,8 @@ export function parseProfile(raw: unknown): Profile {
       codex,
       achievements: Array.isArray(value.achievements) ? value.achievements : [],
       battleGuards: typeof value.battleGuards === 'number' ? value.battleGuards : 0,
+      // 셈이 없던 프로필: 진행 중인 판은 처음부터 본 것이 아니므로 null로 시작 (02 20.2)
+      tracking: value.tracking ?? fresh.tracking,
     });
   } catch {
     return fresh;
