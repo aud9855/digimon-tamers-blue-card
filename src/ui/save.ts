@@ -1,5 +1,6 @@
 // IndexedDB 저장·불러오기 (03 9.1). 라이브러리 없이 브라우저 기본 API만 씀.
 import {
+  backfillAchievements,
   createProfile,
   defaultUnlocks,
   initialRngState,
@@ -233,7 +234,15 @@ export function parseProfile(raw: unknown): Profile {
     const codex = { ...fresh.codex, ...(value.codex ?? {}) };
     if (!Array.isArray(unlocks.tamers) || !Array.isArray(unlocks.startChips)) return fresh;
     if (!Array.isArray(codex.forms) || !Array.isArray(codex.enemies)) return fresh;
-    return { version: PROFILE_VERSION, runs: value.runs ?? {}, unlocks, codex };
+    // 업적이 생기기 전의 프로필: 남은 기록으로 인정되는 것은 바로 적음 (02 20.1)
+    return backfillAchievements({
+      version: PROFILE_VERSION,
+      runs: value.runs ?? {},
+      unlocks,
+      codex,
+      achievements: Array.isArray(value.achievements) ? value.achievements : [],
+      battleGuards: typeof value.battleGuards === 'number' ? value.battleGuards : 0,
+    });
   } catch {
     return fresh;
   }

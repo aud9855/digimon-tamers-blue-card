@@ -13,6 +13,7 @@ export {
   tamerUnlockWins,
   totalWins,
 } from './meta';
+export { achievementProgress, backfillAchievements, recordAchievements } from './achievements';
 /** 지금 형태 (폭주 중이면 폭주 형태)와 매트릭스 여부: 화면 표시용 */
 export { currentForm, formPower, isMatrix } from './helpers';
 export { applyAction, getLegalActions, IllegalActionError } from './engine';
@@ -20,6 +21,7 @@ export { applyAction, getLegalActions, IllegalActionError } from './engine';
 export { restHealPct } from './run/rest';
 export { totalNodesVisited } from './run/act';
 export {
+  describeAchievement,
   describeAffix,
   describeGoal,
   describeCard,

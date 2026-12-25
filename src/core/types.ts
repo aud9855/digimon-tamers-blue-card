@@ -462,6 +462,34 @@ export interface Profile {
   runs: Partial<Record<TamerId, { played: number; won: number }>>;
   unlocks: Unlocks;
   codex: { forms: string[]; enemies: string[] };
+  /** 달성한 업적 id (02 20절) */
+  achievements: string[];
+  /** 이번 전투에서 수호와 단련이 발동한 횟수 (02 20.2) */
+  battleGuards: number;
+}
+
+/** 업적의 조건 (02 20.2) */
+export type AchievementCondition =
+  | { kind: 'win'; tamerId: TamerId }
+  /** 열기 */
+  | { kind: 'heat'; tamerId: TamerId; value: number }
+  /** 한 턴의 연계 장수 */
+  | { kind: 'chain'; tamerId: TamerId; value: number }
+  /** 행동이 끝났을 때의 실드 */
+  | { kind: 'shield'; tamerId: TamerId; value: number }
+  /** 약점인 적에게 hit 하나의 피해 */
+  | { kind: 'weakHit'; tamerId: TamerId; value: number }
+  /** 빚이 debt 이상일 때 hit 하나의 피해 */
+  | { kind: 'debtHit'; tamerId: TamerId; value: number; debt: number }
+  /** 한 전투에서 수호와 단련이 발동한 횟수 */
+  | { kind: 'guards'; tamerId: TamerId; value: number }
+  | { kind: 'hazard'; level: number }
+  | { kind: 'codex'; list: 'forms' | 'enemies' };
+
+export interface AchievementDef {
+  id: string;
+  name: string;
+  condition: AchievementCondition;
 }
 
 export interface GameState {

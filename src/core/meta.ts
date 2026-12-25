@@ -32,6 +32,8 @@ export function createProfile(): Profile {
     runs: {},
     unlocks: defaultUnlocks(),
     codex: { forms: [], enemies: [] },
+    achievements: [],
+    battleGuards: 0,
   };
 }
 

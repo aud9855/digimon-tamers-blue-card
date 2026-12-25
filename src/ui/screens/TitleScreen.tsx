@@ -174,7 +174,7 @@ export function TitleScreen() {
               </button>
             );
           })}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               data-testid="title-codex"
@@ -182,6 +182,14 @@ export function TitleScreen() {
               className="ui-btn ui-btn-slate min-h-11 text-sm"
             >
               도감
+            </button>
+            <button
+              type="button"
+              data-testid="title-achievements"
+              onClick={() => setPanel('achievements')}
+              className="ui-btn ui-btn-slate min-h-11 text-sm"
+            >
+              업적
             </button>
             <button
               type="button"

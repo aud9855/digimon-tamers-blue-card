@@ -11,6 +11,7 @@ import type { PlaybackSpeed } from '../playback';
 import { canVibrate, playSound, vibrate, type SoundLevel } from '../sound';
 import { useGame, type Panel } from '../store';
 import { BattleInfoContent } from './BattleInfo';
+import { AchievementsContent } from './Achievements';
 import { CodexContent } from './Codex';
 import { GuideContent } from './Guide';
 import { InfoContent } from './Info';
@@ -160,7 +161,7 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
 
       <SpritePackSection />
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2">
         <button
           type="button"
           data-testid="open-codex"
@@ -168,6 +169,14 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
           className="min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
         >
           도감
+        </button>
+        <button
+          type="button"
+          data-testid="open-achievements"
+          onClick={() => open('achievements')}
+          className="min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
+        >
+          업적
         </button>
         <button
           type="button"
@@ -283,6 +292,7 @@ const TITLES: Record<Panel, string> = {
   guide: '하는 법',
   info: '정보',
   codex: '도감',
+  achievements: '업적',
   battleInfo: '전투 정보',
   ...PILE_TITLE,
 };
@@ -302,6 +312,7 @@ export function PanelHost() {
       {panel === 'guide' && <GuideContent />}
       {panel === 'info' && <InfoContent />}
       {panel === 'codex' && <CodexContent />}
+      {panel === 'achievements' && <AchievementsContent />}
       {panel === 'battleInfo' && <BattleInfoContent />}
       {isPilePanel(panel) && <PileContent kind={panel} />}
     </Modal>

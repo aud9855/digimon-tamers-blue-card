@@ -7,6 +7,7 @@ import {
   defaultUnlocks,
   getLegalActions,
   type GameState,
+  type Profile,
   SAVE_VERSION,
 } from '../../src/core/index';
 import { botBattleState } from '../../src/ui/debug';
@@ -79,6 +80,17 @@ describe('프로필 저장 (02 13.5)', () => {
   it('JSON으로 저장했다 되살리면 같다', () => {
     const p = applyRunResult(createProfile(), { ...createInitialState(1), phase: 'title' }, []);
     expect(parseProfile(JSON.stringify(p))).toEqual(p);
+  });
+
+  it('업적이 생기기 전의 프로필은 남은 기록으로 채움 (02 20.1)', () => {
+    const old: Partial<Profile> = createProfile();
+    delete old.achievements;
+    delete old.battleGuards;
+    const saved = { ...old, runs: { rika: { played: 2, won: 1 } } };
+    const p = parseProfile(JSON.stringify(saved));
+    expect(p.achievements).toEqual(['win_rika']);
+    expect(p.battleGuards).toBe(0);
+    expect(p.runs).toEqual(saved.runs);
   });
 
   it('없거나 깨졌거나 버전이 다르면 새 프로필', () => {

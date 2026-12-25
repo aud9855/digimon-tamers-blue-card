@@ -1,5 +1,6 @@
 // 카드·칩·인텐트 설명 글 (03 5.3). 효과 op마다 문장 틀이 하나씩 있습니다.
 import {
+  getAchievement,
   getCard,
   getChip,
   getEndingLines,
@@ -414,6 +415,32 @@ export function describeChip(chipId: string): string {
   }
   if (chip.modifiers) parts.push(...describeModifiers(chip.modifiers));
   return sentences(parts);
+}
+
+/** 업적의 조건 (02 20.2) */
+export function describeAchievement(id: string): string {
+  const { condition: c } = getAchievement(id);
+  if (c.kind === 'hazard') return `디지털 해저드 ${c.level}단계 이상으로 이기기`;
+  if (c.kind === 'codex') {
+    return c.list === 'forms' ? '도감의 모든 형태로 진화해 보기' : '도감의 모든 적 만나기';
+  }
+  const who = getTamer(c.tamerId).name;
+  switch (c.kind) {
+    case 'win':
+      return `${who}: 3막을 깨고 이기기`;
+    case 'heat':
+      return `${who}: 열기를 ${c.value}까지 올리기`;
+    case 'chain':
+      return `${who}: 한 턴에 공격과 스킬을 번갈아 ${c.value}장 잇기`;
+    case 'shield':
+      return `${who}: 실드를 ${c.value}까지 쌓기`;
+    case 'weakHit':
+      return `${who}: 약화나 취약에 걸린 적에게 한 번에 피해 ${c.value} 주기`;
+    case 'debtHit':
+      return `${who}: 메모리를 ${c.debt} 당겨쓴 힘으로 한 번에 피해 ${c.value} 주기`;
+    case 'guards':
+      return `${who}: 한 전투에서 적의 공격을 실드로 ${c.value}번 다 막아 힘 얻기`;
+  }
 }
 
 /** 전투 목표의 조건 (02 19.1) */

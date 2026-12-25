@@ -7,6 +7,7 @@ import {
   cloneState,
   createInitialState,
   createProfile,
+  recordAchievements,
   recordCodex,
   type Action,
   type GameEvent,
@@ -36,7 +37,8 @@ import {
 } from './sound';
 
 /** 열 수 있는 창. PileKind는 덱·카드 더미 보기, battleInfo는 전투의 적·파트너·동료 정보 */
-export type Panel = 'settings' | 'guide' | 'info' | 'codex' | 'battleInfo' | PileKind;
+export type Panel =
+  'settings' | 'guide' | 'info' | 'codex' | 'achievements' | 'battleInfo' | PileKind;
 
 /** 전투 정보 창이 보여 줄 것 */
 export type InfoTarget =
@@ -60,6 +62,10 @@ export interface GameStore {
   profile: Profile;
   /** 이번 판이 끝나며 새로 열린 것 (결과 화면에 보임) */
   unlockNotice: string[];
+  /** 알림을 기다리는 새 업적 id (앞에서부터 하나씩 보임, 02 20.3) */
+  newAchievements: string[];
+  /** 맨 앞 업적 알림을 치움 */
+  dismissAchievement: () => void;
   /** 마지막 행동에서 일어난 일 */
   lastEvents: GameEvent[];
   /** 마지막 행동으로 얻은 것 (보상 화면에 보임) */
@@ -164,6 +170,8 @@ export const useGame = create<GameStore>((set, get) => {
     state: createInitialState(randomSeed()),
     profile: createProfile(),
     unlockNotice: [],
+    newAchievements: [],
+    dismissAchievement: () => set({ newAchievements: get().newAchievements.slice(1) }),
     lastEvents: [],
     gains: NO_GAINS,
     view: null,
@@ -188,9 +196,13 @@ export const useGame = create<GameStore>((set, get) => {
       const result = applyAction(before, action);
       // 프로필: 판이 끝나면 결과를, 아니면 도감만 (02 13.5)
       const ended = result.events.some((e) => e.type === 'runEnded');
-      const profile = ended
+      const recorded = ended
         ? applyRunResult(get().profile, result.state, result.events)
         : recordCodex(get().profile, result.events, result.state);
+      const profile = recordAchievements(recorded, before, result.state, result.events);
+      const had = get().profile.achievements;
+      const added = profile.achievements.filter((id) => !had.includes(id));
+      if (added.length > 0) set({ newAchievements: [...get().newAchievements, ...added] });
       if (ended) set({ unlockNotice: unlockNotice(get().profile, profile) });
       if (profile !== get().profile) set({ profile });
       const gains = gainsFrom(before, result.events);
