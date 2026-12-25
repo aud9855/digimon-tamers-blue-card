@@ -4,6 +4,7 @@
 // 실행: npm run e2e
 import { createServer } from 'vite';
 import { launchBrowser, sleep } from './browser.mjs';
+import { checkOverlap } from './overlap.mjs';
 
 const WIDTH = 360;
 // E2E_HEIGHT를 주면 그 높이만 (둘을 따로 띄워 동시에 돌릴 때)
@@ -298,6 +299,14 @@ for (const HEIGHT of HEIGHTS) {
           else if (!bad) console.log(`${where}: 보상 화면 확인`);
         }
       }
+    }
+    // 모든 조우의 적 칸이 파트너 줄을 덮지 않는지 (게이지가 있는 테이머로: 파트너 줄이 가장 높음)
+    await browser.goto(`${origin}/?debug=battle&seed=1&steps=0&tamer=rika`);
+    await sleep(SETTLE_MS);
+    const overlap = await checkOverlap(browser);
+    for (const line of overlap.bad) fail(`높이 ${HEIGHT} 겹침: ${line}`);
+    if (overlap.bad.length === 0) {
+      console.log(`높이 ${HEIGHT}: 적 칸 겹침 없음 (${overlap.seen}가지)`);
     }
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임
     await browser.goto(`${origin}/?debug=bot&seed=1&actions=0&phase=mutation`);

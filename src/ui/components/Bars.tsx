@@ -7,13 +7,27 @@ export function HpBar({
   maxHp,
   shield = 0,
   tempHp = 0,
+  compact = false,
 }: {
   hp: number;
   maxHp: number;
   shield?: number;
   tempHp?: number;
+  /** 숫자를 막대 안에 넣어 한 줄로 */
+  compact?: boolean;
 }) {
   const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+  if (compact) {
+    return (
+      <div className="relative h-3.5 w-full overflow-hidden rounded-full bg-slate-700">
+        <div className="h-full bg-rose-600" style={{ width: `${pct}%` }} />
+        <span className="absolute inset-0 flex items-center justify-center gap-1 text-[11px] leading-none font-bold whitespace-nowrap text-white [text-shadow:0_1px_1px_#000,0_0_2px_#000]">
+          {Math.max(0, hp)}/{maxHp}
+          {shield > 0 && <span className="text-shield">🛡{shield}</span>}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="w-full">
       <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-700">
@@ -33,14 +47,31 @@ export function HpBar({
 }
 
 /** 상태 효과 표시 (0인 것은 숨김). accel은 적만 */
-export function StatusRow({ statuses, accel = 0 }: { statuses: Statuses; accel?: number }) {
+export function StatusRow({
+  statuses,
+  accel = 0,
+  compact = false,
+}: {
+  statuses: Statuses;
+  accel?: number;
+  /** 이름을 첫 글자로 줄여 한 줄에 (뜻은 정보 창에) */
+  compact?: boolean;
+}) {
+  const label = (name: string, n: number) => (compact ? `${name[0]}${n}` : `${name} ${n}`);
   const items = (Object.keys(statuses) as (keyof Statuses)[])
     .filter((k) => statuses[k] !== 0)
-    .map((k) => `${STATUS_LABEL[k]} ${statuses[k]}`);
-  if (accel > 0) items.push(`가속 ${accel}`);
-  if (items.length === 0) return <div className="h-4" />;
+    .map((k) => label(STATUS_LABEL[k], statuses[k]));
+  if (accel > 0) items.push(label('가속', accel));
+  const height = compact ? 'h-3.5' : 'h-4';
+  if (items.length === 0) return <div className={height} />;
   return (
-    <div className="flex h-4 flex-wrap justify-center gap-1 text-xs leading-4 text-amber-200">
+    <div
+      className={`flex justify-center gap-1 text-amber-200 ${height} ${
+        compact
+          ? 'text-[11px] leading-[14px] whitespace-nowrap [text-shadow:0_1px_0_#000]'
+          : 'flex-wrap text-xs leading-4'
+      }`}
+    >
       {items.map((t) => (
         <span key={t}>{t}</span>
       ))}

@@ -90,7 +90,7 @@ function AttackPreviewBadge({ preview, atTop }: { preview: AttackPreview; atTop:
   );
 }
 
-/** 낮은 화면에서는 적 칸 아래쪽이 파트너 줄의 버튼(진화 등)과 겹침. 그 버튼을 누르려다 정보 창이 열리지 않게 */
+/** 적 칸이 파트너 줄의 버튼(진화 등)과 겹쳐도 그 버튼을 누르려다 정보 창이 열리지 않게 (겹침은 enemyLayout이 막지만 아주 낮은 화면 대비) */
 function overPartnerButton(e: React.MouseEvent): boolean {
   return document
     .elementsFromPoint(e.clientX, e.clientY)
@@ -105,6 +105,7 @@ export function EnemyView({
   onSelect,
   onInfo,
   size = 80,
+  compact = false,
   preview,
 }: {
   state: GameState;
@@ -116,10 +117,11 @@ export function EnemyView({
   onInfo?: () => void;
   /** 그림 칸 한 변 (px). 적이 적을수록 크게 (04 B1 배치) */
   size?: number;
+  /** 낮은 무대: 이름 한 줄, HP 숫자는 막대 안, 기세는 화면 위 줄에만, 상태는 짧게 (../enemyBoxSize) */
+  compact?: boolean;
   /** 고른 카드를 냈을 때 이 적이 받을 피해 */
   preview?: AttackPreview;
 }) {
-  const compact = size <= 80;
   const enemy = state.battle?.enemies[index];
   // 훅은 일찍 돌아가기 전에 (없는 적이면 빈 id)
   const fieldDot = useFieldDot(enemy?.defId ?? '');
@@ -142,7 +144,7 @@ export function EnemyView({
       data-enemy-index={index}
       disabled={!onSelect && !onInfo}
       {...press}
-      className={`flex w-full min-w-0 flex-col items-center gap-0.5 rounded-xl p-0.5 ${
+      className={`flex w-full min-w-0 flex-col items-center rounded-xl p-0.5 ${compact ? '' : 'gap-0.5'} ${
         selected
           ? 'bg-amber-300/10 ring-2 ring-amber-300'
           : targetable
@@ -150,7 +152,10 @@ export function EnemyView({
             : ''
       }`}
     >
-      <IntentBadge intent={intent} />
+      {/* 압축 배치: 행동 표시를 그림 위쪽에 조금 걸침 */}
+      <div className={compact ? 'z-10 -mb-1.5' : undefined}>
+        <IntentBadge intent={intent} />
+      </div>
       <div
         className={`relative flex max-w-full items-end justify-center ${intro ? 'bc-run-in-r' : ''}`}
         style={{
@@ -176,11 +181,14 @@ export function EnemyView({
           />
         </BattleSprite>
       </div>
-      <div className="line-clamp-2 max-w-full text-center text-xs leading-tight break-keep text-slate-100 [text-shadow:0_1px_0_#000]">
-        {def.name}{' '}
-        {def.attribute === 'none' ? null : compact ? (
+      <div
+        className={`max-w-full text-center text-xs leading-tight ${compact ? 'flex items-center px-0.5' : 'line-clamp-2'} break-keep text-slate-100 [text-shadow:0_1px_0_#000]`}
+      >
+        {/* 압축 배치: 이름이 길면 이름만 자르고 속성 표시는 남김 */}
+        {compact ? <span className="min-w-0 truncate">{def.name}</span> : `${def.name} `}
+        {def.attribute === 'none' ? null : compact || size <= 80 ? (
           <span
-            className={`ml-0.5 inline-block h-2 w-2 rounded-full ring-2 ${ATTRIBUTE_RING[def.attribute]}`}
+            className={`${compact ? 'ml-1.5 shrink-0' : 'ml-0.5'} inline-block h-2 w-2 rounded-full ring-2 ${ATTRIBUTE_RING[def.attribute]}`}
             title={ATTRIBUTE_LABEL[def.attribute]}
             aria-label={ATTRIBUTE_LABEL[def.attribute]}
           />
@@ -190,7 +198,7 @@ export function EnemyView({
           </span>
         )}
       </div>
-      {enemy.affixId && (
+      {enemy.affixId && !compact && (
         // 기세 (02 17.1): 이름만 보이고, 길게 누르거나 올리면 설명
         <span
           className="rounded bg-rose-900/80 px-1 text-[11px] leading-4 font-bold text-rose-100 ring-1 ring-rose-400/60"
@@ -200,8 +208,8 @@ export function EnemyView({
           {getAffix(enemy.affixId).name}
         </span>
       )}
-      <HpBar hp={enemy.hp} maxHp={enemy.maxHp} shield={enemy.shield} />
-      <StatusRow statuses={enemy.statuses} accel={enemy.accel} />
+      <HpBar hp={enemy.hp} maxHp={enemy.maxHp} shield={enemy.shield} compact={compact} />
+      <StatusRow statuses={enemy.statuses} accel={enemy.accel} compact={compact} />
     </button>
   );
 }
