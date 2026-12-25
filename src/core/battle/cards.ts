@@ -1,7 +1,7 @@
 // 02 3.5 카드 내기
 import { constants, getCard } from '../../data/index';
 import { cardFace, currentForm, hasKeyword, requireBattle } from '../helpers';
-import { currentPassive, gaugeOf, setGauge } from '../passive';
+import { currentPassive, gaugeOf, nextChain, setGauge } from '../passive';
 import { firstCardCostDelta, triggerChips } from '../chips';
 import type { CardInstance, Effect, GameEvent, GameState } from '../types';
 import { runEffects, shootFoxfire } from './effects';
@@ -55,7 +55,7 @@ export function isCardPlayable(state: GameState, card: CardInstance): boolean {
   return canSpendMemory(state, cardCost(state, card));
 }
 
-/** 과열은 공격 카드마다 열기, 연계는 every장째마다 여우불 */
+/** 과열은 공격 카드마다 열기, 연계는 번갈아 every장째부터 이을 때마다 여우불 */
 function passiveOnCardPlayed(state: GameState, events: GameEvent[], card: CardInstance): void {
   const battle = requireBattle(state);
   const passive = currentPassive(state);
@@ -64,7 +64,10 @@ function passiveOnCardPlayed(state: GameState, events: GameEvent[], card: CardIn
     setGauge(state, events, gaugeOf(state) + passive.heat.perAttack);
   }
   const combo = passive?.combo;
-  if (combo && battle.cardsPlayedThisTurn % combo.every === 0 && !allEnemiesDead(state)) {
+  if (!combo) return;
+  battle.chain = nextChain(battle.chain, type);
+  events.push({ type: 'chainChanged', chain: { ...battle.chain } });
+  if (battle.chain.length >= combo.every && !allEnemiesDead(state)) {
     events.push({ type: 'passiveTriggered', formId: currentForm(state).id });
     if (combo.shield) {
       battle.shield += combo.shield;

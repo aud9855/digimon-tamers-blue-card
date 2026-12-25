@@ -73,7 +73,7 @@ export interface FormPassive {
     /** limit을 넘긴 턴 끝에 열기가 이 값이 됨. 없으면 식지 않음 */
     coolTo?: number;
   };
-  /** 연계: 한 턴에 every장째마다 여우불 */
+  /** 연계: 공격과 스킬을 번갈아 every장째부터 이을 때마다 여우불 */
   combo?: { every: number; damage: number; shots: number; shield?: number };
   /** 요새 사격: 턴 시작에 남는 실드 퍼센트 */
   shieldKeepPct?: number;
@@ -306,6 +306,13 @@ export interface EnemyState {
   /** 기세 id (02 17.1). 없으면 기세 없음 */
   affixId?: string;
 }
+
+/** 연계로 이은 장수와 마지막 카드가 공격(공격 카드·필살기)인지 (02 18.3) */
+export interface ComboChain {
+  length: number;
+  attack: boolean;
+}
+
 export interface BattleState {
   kind: 'normal' | 'elite' | 'boss';
   encounterId: string;
@@ -325,6 +332,8 @@ export interface BattleState {
   handChoice: CardInstance[][] | null;
   /** 이번 턴에 낸 카드 수. 카드를 옮긴 뒤 올림 (02 12.3) */
   cardsPlayedThisTurn: number;
+  /** 연계: 이번 턴에 번갈아 이은 장수와 마지막 카드의 종류 (02 18.3). 아직 안 냈으면 없음 */
+  chain?: ComboChain;
   /** 패시브 게이지 (02 18.1). 0이거나 옛 저장이면 없을 수 있음 */
   gauge?: number;
   drawPile: CardInstance[];
@@ -504,6 +513,8 @@ export type GameEvent =
       foxfire?: true;
     }
   | { type: 'gaugeChanged'; gauge: number }
+  /** 연계로 이은 장수가 바뀜 (02 18.3) */
+  | { type: 'chainChanged'; chain: ComboChain }
   | { type: 'passiveTriggered'; formId: string }
   | { type: 'hpLost'; amount: number } // loseHp
   | { type: 'maxHpChanged'; maxHp: number; hp: number } // 02 14.2 changeMaxHp

@@ -36,6 +36,7 @@ export function startPlayerTurn(state: GameState, events: GameEvent[]): void {
   battle.evolvedThisTurn = false;
   battle.freeEvolve = false;
   battle.cardsPlayedThisTurn = 0;
+  delete battle.chain;
   // 5. 두 사람의 카드면 두 묶음을 뽑고 고를 때까지 멈춤 (02 13.3)
   if (handGroups(state) >= 2) {
     const count = turnDrawCount(state);
