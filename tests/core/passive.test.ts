@@ -199,23 +199,24 @@ describe('약점 사냥 (02 18.5)', () => {
 });
 
 describe('한계 돌파 (02 18.6)', () => {
-  it('당겨쓴 만큼 피해가 늘고, 다음 턴까지 이어지며 그 턴 메모리로 갚음', () => {
+  it('당겨쓴 만큼 피해가 늘고, 다음 턴까지 이어짐. 메모리는 가득 참', () => {
     const { damage } = part('monodramon', 'rookie', 'debt');
     const { power } = getForm('monodramon', 'rookie');
     const s = makeBattle({ tamerId: 'ryo', memory: -2 });
     expect(playerHitDamage(s, 6, 0).damage).toBe(6 + power + 2 * damage);
     const next = endTurn(s).state;
-    expect(battleOf(next).memory).toBe(next.run!.maxMemory - 2);
+    expect(battleOf(next).memory).toBe(next.run!.maxMemory);
     expect(playerHitDamage(next, 6, 0).damage).toBe(6 + power + 2 * damage);
     // 빚을 새로 지지 않고 턴을 끝내면 사라짐
     const later = endTurn(next).state;
-    expect(battleOf(later).memory).toBe(later.run!.maxMemory);
     expect(describeGauge(later)?.value).toBe(0);
   });
 
-  it('다른 테이머는 당겨써도 메모리를 갚지 않음', () => {
-    const next = endTurn(makeBattle({ memory: -2 })).state;
-    expect(battleOf(next).memory).toBe(next.run!.maxMemory);
+  it('대가는 다른 테이머와 같은 적의 가속', () => {
+    for (const tamerId of ['ryo', 'takato'] as const) {
+      const { events } = endTurn(makeBattle({ tamerId, memory: -2 }));
+      expect(eventsOf(events, 'accelChanged')[0]?.accel, tamerId).toBe(2);
+    }
   });
 
   it('ifDebt는 지금 메모리가 0보다 작을 때만', () => {

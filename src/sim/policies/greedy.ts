@@ -456,16 +456,17 @@ function battleAction(state: GameState, legal: Action[], ctx: PolicyContext): Ac
   return { type: 'endTurn' };
 }
 
-/** 당겨쓴 뒤 받을 피해가 HP의 이 비율 아래면 당겨쓰기를 감수 */
-const DEBT_HP_RATIO = 0.1;
+/** 당겨쓴 뒤 받을 피해가 HP의 이 비율 아래면 당겨쓰기를 감수.
+ *  음수: 실드로 다 막고도 남을 때만 (가속은 적이 공격할 때까지 남으므로 여유를 둠) */
+const DEBT_HP_RATIO = -0.1;
 
-/** 이재익: 빚을 갚는 카드 먼저, 없으면 당겨써서 가장 센 공격 */
+/** 이재익: 메모리를 되돌리는 카드 먼저, 없으면 당겨써서 가장 센 공격 */
 function debtAction(state: GameState, byCard: Map<number, PlayAction[]>): PlayAction | null {
   const battle = state.battle;
   const run = state.run;
   if (!battle || !run || !currentPassive(state)?.debt) return null;
-  // 지난 턴의 빚을 갚는 턴에는 적을 쓰러뜨릴 때(6번)가 아니면 새로 지지 않음
-  const repaying = gaugeOf(state) > 0;
+  // 지난 턴의 빚 보너스가 남은 턴에는 적을 쓰러뜨릴 때(6번)가 아니면 새로 지지 않음
+  const carried = gaugeOf(state) > 0;
   let best: PlayAction | null = null;
   let bestValue = 0;
   for (const [uid, options] of byCard) {
@@ -475,7 +476,7 @@ function debtAction(state: GameState, byCard: Map<number, PlayAction[]>): PlayAc
     const effects = effectsOf(state, card);
     const repay = effects.reduce((s, e) => s + (e.op === 'gainMemory' ? e.amount : 0), 0);
     if (repay > cost) return chooseTarget(state, card, options);
-    if (repaying || !isAttackCard(card)) continue;
+    if (carried || !isAttackCard(card)) continue;
     const debt = Math.max(0, cost - battle.memory);
     if (incomingWithAccel(state, debt) > run.hp * DEBT_HP_RATIO) continue;
     const action = chooseTarget(state, card, options);

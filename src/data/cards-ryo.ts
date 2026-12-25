@@ -286,12 +286,12 @@ export const ryoCards = [
     pool: 'none',
     base: {
       cost: 1,
-      effects: [dmg(3, 2), { op: 'ifDebt', then: [memory(1)] }],
+      effects: [dmg(2, 2), { op: 'ifDebt', then: [memory(1)] }],
       keywords: ['retain'],
     },
     upgraded: {
       cost: 1,
-      effects: [dmg(3, 2), { op: 'ifDebt', then: [memory(1)] }],
+      effects: [dmg(2, 2), { op: 'ifDebt', then: [memory(1)] }],
       keywords: ['retain'],
     },
   },
@@ -306,7 +306,7 @@ export const ryoCards = [
       effects: [
         {
           op: 'damage',
-          amount: 8,
+          amount: 4,
           target: 'enemy',
           hits: 2,
           amountPer: { source: 'debt', times: 1 },
@@ -319,7 +319,7 @@ export const ryoCards = [
       effects: [
         {
           op: 'damage',
-          amount: 8,
+          amount: 4,
           target: 'enemy',
           hits: 2,
           amountPer: { source: 'debt', times: 1 },
@@ -337,7 +337,7 @@ export const ryoCards = [
     base: {
       cost: 2,
       effects: [
-        { op: 'damage', amount: 20, target: 'enemy', amountPer: { source: 'debt', times: 4 } },
+        { op: 'damage', amount: 12, target: 'enemy', amountPer: { source: 'debt', times: 3 } },
         { op: 'shield', amount: 8 },
       ],
       keywords: ['retain'],
@@ -345,7 +345,7 @@ export const ryoCards = [
     upgraded: {
       cost: 2,
       effects: [
-        { op: 'damage', amount: 20, target: 'enemy', amountPer: { source: 'debt', times: 4 } },
+        { op: 'damage', amount: 12, target: 'enemy', amountPer: { source: 'debt', times: 3 } },
         { op: 'shield', amount: 8 },
       ],
       keywords: ['retain'],

@@ -30,9 +30,7 @@ export function startPlayerTurn(state: GameState, events: GameEvent[]): void {
   }
   // 3.
   // 매트릭스 에볼루션 중이면 메모리 +1 (02 13.1)
-  // 한계 돌파면 지난 턴에 당겨쓴 만큼 갚음 (02 18.6)
-  const repay = currentPassive(state)?.debt ? gaugeOf(state) : 0;
-  battle.memory = run.maxMemory + (isMatrix(state) ? constants.MATRIX_MEMORY_BONUS : 0) - repay;
+  battle.memory = run.maxMemory + (isMatrix(state) ? constants.MATRIX_MEMORY_BONUS : 0);
   events.push({ type: 'memoryChanged', memory: battle.memory });
   // 4.
   battle.evolvedThisTurn = false;
@@ -86,7 +84,7 @@ export function chooseHandGroup(state: GameState, events: GameEvent[], index: nu
   finishTurnStart(state, events);
 }
 
-/** 과열: 열기가 한도를 넘으면 HP를 잃고 한도로 식음. 한계 돌파: 당겨쓴 양을 다음 턴으로 */
+/** 과열: 열기가 한도를 넘으면 HP를 잃고 한도로 식음. 한계 돌파: 당겨쓴 양을 다음 턴까지 기억 */
 function passiveOnTurnEnd(state: GameState, events: GameEvent[]): void {
   const passive = currentPassive(state);
   if (passive?.debt) setGauge(state, events, Math.max(0, -requireBattle(state).memory));
