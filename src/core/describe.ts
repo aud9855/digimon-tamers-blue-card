@@ -1,6 +1,5 @@
 // 카드·칩·인텐트 설명 글 (03 5.3). 효과 op마다 문장 틀이 하나씩 있습니다.
 import {
-  getAffix,
   getCard,
   getChip,
   getEndingLines,
@@ -16,6 +15,7 @@ import { getMove } from './battle/enemy';
 import { endTurn } from './battle/turn';
 import { cloneState } from './clone';
 import {
+  affixFor,
   affixValue,
   currentForm,
   floorNonNegative,
@@ -25,6 +25,7 @@ import {
 } from './helpers';
 import { constants } from '../data/index';
 import type {
+  BattleState,
   ChipDef,
   ChipTrigger,
   Effect,
@@ -280,9 +281,9 @@ export function describeChip(chipId: string): string {
   return sentences(parts);
 }
 
-/** 기세 설명 글: 그 막의 수치로 (02 17.1) */
-export function describeAffix(affixId: string, act: number): string {
-  const affix = getAffix(affixId);
+/** 기세 설명 글: 그 막과 전투 종류의 수치로 (02 17.1, 17.5) */
+export function describeAffix(affixId: string, act: number, kind: BattleState['kind']): string {
+  const affix = affixFor(affixId, kind);
   const v = (values: readonly number[] | undefined) => affixValue(values, act);
   const parts: string[] = [];
   if (v(affix.strength) > 0) parts.push(`전투 시작에 힘 +${v(affix.strength)}`);

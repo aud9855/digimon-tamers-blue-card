@@ -36,6 +36,7 @@ describe('전투 정보 창', () => {
       enemies: ['musyamon'],
       act: 2,
       enemyOverrides: [{ affixId: 'fury' }],
+      kind: 'elite',
     });
     const out = html(<BattleInfo state={state} target={{ kind: 'enemy', index: 0 }} />);
     expect(out).toContain('>분노</b> 전투 시작에 힘 +3.');

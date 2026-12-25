@@ -10,12 +10,12 @@ import { act, battleOf, eventsOf, makeBattle } from '../helpers/battle';
 import { baseFixtures } from '../helpers/fixtures';
 
 const testAffixes: AffixDef[] = [
-  { id: 'test_fury', name: '시험 분노', strength: [1, 3] },
-  { id: 'test_giant', name: '시험 거대', maxHpPct: [20] },
-  { id: 'test_wall', name: '시험 철벽', afterMoveShield: [5] },
-  { id: 'test_regen', name: '시험 재생', afterMoveHeal: [4] },
-  { id: 'test_hex', name: '시험 저주', addCards: { cardId: 'bug_data', count: [2] } },
-  { id: 'test_weak', name: '시험 위압', playerStatus: { status: 'weak', amount: [2] } },
+  { id: 'test_fury', name: '시험 분노', strength: [1, 3], normal: { strength: [0, 1, 2] } },
+  { id: 'test_giant', name: '시험 거대', maxHpPct: [20], normal: {} },
+  { id: 'test_wall', name: '시험 철벽', afterMoveShield: [5], normal: {} },
+  { id: 'test_regen', name: '시험 재생', afterMoveHeal: [4], normal: {} },
+  { id: 'test_hex', name: '시험 저주', addCards: { cardId: 'bug_data', count: [2] }, normal: {} },
+  { id: 'test_weak', name: '시험 위압', playerStatus: { status: 'weak', amount: [2] }, normal: {} },
 ];
 
 let restore: () => void;
@@ -82,8 +82,49 @@ describe('기세 (02 17.1)', () => {
   });
 
   it('기세 설명 글', () => {
-    expect(describeAffix('test_fury', 2)).toBe('전투 시작에 힘 +3.');
-    expect(describeAffix('test_regen', 1)).toBe('행동한 뒤 HP 4 회복.');
+    expect(describeAffix('test_fury', 2, 'elite')).toBe('전투 시작에 힘 +3.');
+    expect(describeAffix('test_regen', 1, 'boss')).toBe('행동한 뒤 HP 4 회복.');
+    expect(describeAffix('test_fury', 2, 'normal')).toBe('전투 시작에 힘 +1.');
+  });
+});
+
+describe('일반 전투의 약한 기세와 행동 엇갈림 (02 17.5, 17.6)', () => {
+  function start(kind: 'normal' | 'elite', actNo: number, ids: string[], affixId?: string) {
+    const undo = overrideRegistry({
+      encounters: [{ id: 'test_group', act: 99, tier: 'normal', enemies: ids }],
+    });
+    const state = makeBattle({ deck: Array.from({ length: 10 }, () => 'guard'), act: actNo });
+    startBattle(state, [], 'test_group', kind, affixId);
+    undo();
+    return state;
+  }
+
+  it('일반 전투는 약한 수치를 씀', () => {
+    const strength = (kind: 'normal' | 'elite', a: number) =>
+      battleOf(start(kind, a, ['test_dummy'], 'test_fury')).enemies[0]?.statuses.strength;
+    expect(strength('normal', 2)).toBe(1);
+    expect(strength('normal', 3)).toBe(2);
+    expect(strength('elite', 2)).toBe(3);
+  });
+
+  it('같은 적의 n번째는 순환 위치 n에서 시작하고 길이를 넘으면 처음으로', () => {
+    const ids = ['test_attacker', 'test_dummy', 'test_attacker', 'test_attacker'];
+    const enemies = battleOf(start('normal', 2, ids)).enemies;
+    expect(enemies.map((e) => e.cycleIndex)).toEqual([0, 0, 1, 0]);
+    expect(enemies[2]?.intentMoveId).toBe('guard');
+  });
+
+  it('엇갈린 적도 다음 행동은 순환을 이어 감', () => {
+    const state = start('normal', 2, ['test_attacker', 'test_attacker']);
+    const next = battleOf(act(state, { type: 'endTurn' }).state).enemies;
+    expect(next.map((e) => e.intentMoveId)).toEqual(['guard', 'hit']);
+  });
+
+  it('1막과 강적은 엇갈리지 않음', () => {
+    const ids = ['test_attacker', 'test_attacker'];
+    for (const state of [start('normal', 1, ids), start('elite', 2, ids)]) {
+      expect(battleOf(state).enemies.map((e) => e.cycleIndex)).toEqual([0, 0]);
+    }
   });
 });
 
@@ -91,7 +132,11 @@ describe('기세 데이터', () => {
   it('실제 기세 6개, 수치는 막 3개까지', () => {
     restore();
     expect(getAffixes()).toHaveLength(6);
-    for (const affix of getAffixes()) expect(describeAffix(affix.id, 1)).not.toBe('');
+    for (const affix of getAffixes()) {
+      expect(describeAffix(affix.id, 1, 'elite')).not.toBe('');
+      // 일반 전투용은 2막부터 (02 17.5)
+      for (const a of [2, 3]) expect(describeAffix(affix.id, a, 'normal')).not.toBe('');
+    }
     restore = overrideRegistry({});
   });
 });

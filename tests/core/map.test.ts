@@ -98,7 +98,7 @@ describe('지도 생성 (02 6절), 시드 200개', () => {
     }
   });
 
-  it('기세 (02 17.1): 강적·보스 칸에만, 주머니 뽑기로', () => {
+  it('기세 (02 17.1): 1막은 강적·보스 칸에만, 주머니 뽑기로', () => {
     const ids = getAffixes().map((a) => a.id);
     for (const seed of SEEDS) {
       const map = mapFor(seed);
@@ -113,6 +113,25 @@ describe('지도 생성 (02 6절), 시드 200개', () => {
       order.push(map.nodes.find((n) => n.type === 'boss')?.affixId);
       const first = order.slice(0, ids.length);
       expect(new Set(first).size).toBe(first.length);
+    }
+  });
+
+  it('2막부터 전투 칸에도 기세, 따로 만든 주머니로 (02 17.5)', () => {
+    const count = getAffixes().length;
+    for (const seed of SEEDS.slice(0, 50)) {
+      for (const act of [2, 3]) {
+        const map = generateMap(createInitialState(seed), act);
+        const order = map.nodes
+          .filter((n) => n.type === 'battle')
+          .sort((a, b) => a.row - b.row || a.col - b.col)
+          .map((n) => n.affixId);
+        expect(order).not.toContain(undefined);
+        const first = order.slice(0, count);
+        expect(new Set(first).size).toBe(first.length);
+        for (const n of map.nodes) {
+          if (!['battle', 'elite', 'boss'].includes(n.type)) expect(n.affixId).toBeUndefined();
+        }
+      }
     }
   });
 

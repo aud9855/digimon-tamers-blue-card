@@ -111,6 +111,10 @@ export const constants = {
     { weights: { rest: 100 } },
   ] as MapRowRule[],
   BOSS_ROW: 8,
+  /** 일반 전투 칸에 약한 기세가 붙기 시작하는 막 (02 17.5) */
+  NORMAL_AFFIX_FROM_ACT: 2,
+  /** 일반 전투에서 같은 적의 행동이 엇갈리기 시작하는 막 (02 17.6) */
+  STAGGER_FROM_ACT: 2,
 
   // ── 디지털 해저드 (02 13.6): 규칙마다 켜지는 단계와 수치 ──
   HAZARD_LEVEL: {

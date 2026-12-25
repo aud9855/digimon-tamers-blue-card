@@ -194,7 +194,7 @@ export function EnemyView({
         // 기세 (02 17.1): 이름만 보이고, 길게 누르거나 올리면 설명
         <span
           className="rounded bg-rose-900/80 px-1 text-[11px] leading-4 font-bold text-rose-100 ring-1 ring-rose-400/60"
-          title={describeAffix(enemy.affixId, state.run?.act ?? 1)}
+          title={describeAffix(enemy.affixId, state.run?.act ?? 1, state.battle?.kind ?? 'normal')}
           data-affix={enemy.affixId}
         >
           {getAffix(enemy.affixId).name}

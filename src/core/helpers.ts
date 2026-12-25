@@ -1,6 +1,7 @@
 // 여러 모듈이 함께 쓰는 작은 도우미
-import { constants, getCard, getForm, getRampageForm, getTamer } from '../data/index';
+import { constants, getAffix, getCard, getForm, getRampageForm, getTamer } from '../data/index';
 import type {
+  AffixValues,
   BattleState,
   CardFace,
   CardInstance,
@@ -30,13 +31,19 @@ export function hazardOn(state: GameState, rule: keyof typeof constants.HAZARD_L
   return (state.run?.hazard ?? 0) >= constants.HAZARD_LEVEL[rule];
 }
 
-/** 퍼센트 정수로 곱하고 내림 */
+/** 전투 종류에 맞는 기세 수치 묶음: 일반 전투는 약한 쪽 (02 17.5) */
+export function affixFor(affixId: string, kind: BattleState['kind']): AffixValues {
+  const affix = getAffix(affixId);
+  return kind === 'normal' ? affix.normal : affix;
+}
+
 /** 기세 수치: 막마다 값, 막이 목록보다 크면 마지막 값. 목록이 없으면 0 (02 17.1) */
 export function affixValue(values: readonly number[] | undefined, act: number): number {
   if (!values || values.length === 0) return 0;
   return values[Math.min(act, values.length) - 1] ?? 0;
 }
 
+/** 퍼센트 정수로 곱하고 내림 */
 export function pctFloor(value: number, pct: number): number {
   return Math.floor((value * pct) / 100);
 }

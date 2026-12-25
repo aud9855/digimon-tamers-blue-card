@@ -125,6 +125,14 @@ export function generateMap(state: GameState, act: number): ActMap {
       if (node.type === 'elite') node.affixId = affixBag().id;
     }
     bossNode.affixId = affixBag().id;
+
+    // 그다음 전투 칸의 약한 기세: 따로 만든 주머니에서 (02 17.5)
+    if (act >= constants.NORMAL_AFFIX_FROM_ACT) {
+      const normalBag = makeBag(state, affixList);
+      for (const node of rows.flat()) {
+        if (node.type === 'battle') node.affixId = normalBag().id;
+      }
+    }
   }
 
   return { nodes: [...rows.flat(), bossNode], bossNodeId: bossNode.id };

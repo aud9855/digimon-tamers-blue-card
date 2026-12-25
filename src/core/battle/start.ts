@@ -1,6 +1,14 @@
 // 02 3.2 전투 시작
-import { constants, getAffix, getEncounter } from '../../data/index';
-import { affixValue, emptyStatuses, hasKeyword, hazardOn, pctFloor, requireRun } from '../helpers';
+import { constants, getEncounter } from '../../data/index';
+import {
+  affixFor,
+  affixValue,
+  emptyStatuses,
+  hasKeyword,
+  hazardOn,
+  pctFloor,
+  requireRun,
+} from '../helpers';
 import { triggerChips } from '../chips';
 import { applyMutationPct } from '../mutation';
 import { shuffle } from '../rng';
@@ -31,9 +39,14 @@ function mutationEnemy(state: GameState, enemy: EnemyState): EnemyState {
 }
 
 /** 기세 거대: 해저드·변이 뒤에 최대 HP (02 17.1) */
-function affixEnemy(enemy: EnemyState, affixId: string | undefined, act: number): EnemyState {
+function affixEnemy(
+  enemy: EnemyState,
+  affixId: string | undefined,
+  kind: BattleState['kind'],
+  act: number,
+): EnemyState {
   if (!affixId) return enemy;
-  const pct = affixValue(getAffix(affixId).maxHpPct, act);
+  const pct = affixValue(affixFor(affixId, kind).maxHpPct, act);
   const maxHp = pct === 0 ? enemy.maxHp : pctFloor(enemy.maxHp, 100 + pct);
   return { ...enemy, maxHp, hp: maxHp, affixId };
 }
@@ -45,7 +58,7 @@ function applyAffixStart(state: GameState, events: GameEvent[]): void {
   if (!battle) return;
   battle.enemies.forEach((enemy, enemyIndex) => {
     if (!enemy.affixId) return;
-    const affix = getAffix(enemy.affixId);
+    const affix = affixFor(enemy.affixId, battle.kind);
     const strength = affixValue(affix.strength, act);
     if (strength > 0) applyStatus(state, events, enemyIndex, 'strength', strength);
     if (affix.playerStatus) {
@@ -56,6 +69,22 @@ function applyAffixStart(state: GameState, events: GameEvent[]): void {
       const count = affixValue(affix.addCards.count, act);
       if (count > 0) createTempCards(state, events, affix.addCards.cardId, 'draw', count);
     }
+  });
+}
+
+/** 조우의 적 만들기. 2막부터 일반 전투의 같은 적은 순환 위치를 엇갈리게 (02 17.6) */
+function createEnemies(
+  state: GameState,
+  ids: readonly string[],
+  kind: BattleState['kind'],
+  affixId: string | undefined,
+): EnemyState[] {
+  const { act } = requireRun(state);
+  const stagger = kind === 'normal' && act >= constants.STAGGER_FROM_ACT;
+  return ids.map((id, i) => {
+    const order = stagger ? ids.slice(0, i).filter((other) => other === id).length : 0;
+    const enemy = mutationEnemy(state, hazardEnemy(state, createEnemy(id, order), kind));
+    return affixEnemy(enemy, affixId, kind, act);
   });
 }
 
@@ -104,9 +133,7 @@ export function startBattle(
     discardPile: [],
     exhaustPile: [],
     companions: [],
-    enemies: encounter.enemies.map((id) =>
-      affixEnemy(mutationEnemy(state, hazardEnemy(state, createEnemy(id), kind)), affixId, run.act),
-    ),
+    enemies: createEnemies(state, encounter.enemies, kind, affixId),
   };
   state.pending = null;
   setPhase(state, events, 'battle');
