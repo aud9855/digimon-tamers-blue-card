@@ -32,6 +32,40 @@ export function eventDuration(event: GameEvent, speed: PlaybackSpeed): number {
   return Math.round((DURATION[event.type] ?? 0) * SPEED_FACTOR[speed]);
 }
 
+/** 보통 속도에 견준 재생 빠르기 (빠르게 = 2.5배). 도트 동작·효과가 재생 시간과 박자를 맞출 때 씀 */
+export function playbackRate(speed: PlaybackSpeed): number {
+  return SPEED_FACTOR[speed] > 0 ? 1 / SPEED_FACTOR[speed] : 1;
+}
+
+/**
+ * 카드를 냈거나(파트너) 적이 행동한 일 다음에, 그 쪽이 피해를 주는지와 첫 피해가 뜨기까지 남은 시간 (ms).
+ * 도트의 공격 동작을 미리 시작해 타격 칸이 피해 숫자와 같은 순간에 나오게 함.
+ * 다음 카드·다음 적 행동·턴 시작·전투 끝을 넘어서는 보지 않음. rest는 이 일 뒤에 남은 재생 줄.
+ */
+export function windupFor(
+  event: GameEvent,
+  rest: readonly GameEvent[],
+  speed: PlaybackSpeed,
+): { who: Who; leadMs: number } | null {
+  let who: Who;
+  if (event.type === 'cardPlayed') who = 'player';
+  else if (event.type === 'enemyMoved') who = event.enemyIndex;
+  else return null;
+  let lead = eventDuration(event, speed);
+  for (const e of rest) {
+    if (e.type === 'damage' && e.source === who) return { who, leadMs: lead };
+    if (
+      e.type === 'cardPlayed' ||
+      e.type === 'enemyMoved' ||
+      e.type === 'turnStarted' ||
+      e.type === 'battleEnded'
+    )
+      return null;
+    lead += eventDuration(e, speed);
+  }
+  return null;
+}
+
 /** 연출할 가치가 있는 행동인지 (전투 안에서 일어난 일만 재생) */
 export function shouldPlay(before: GameState, events: GameEvent[], speed: PlaybackSpeed): boolean {
   return speed !== 'off' && before.phase === 'battle' && events.some((e) => DURATION[e.type]);

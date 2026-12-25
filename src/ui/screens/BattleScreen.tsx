@@ -4,10 +4,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   describeAffix,
   getLegalActions,
+  previewAttack,
+  previewIncoming,
   previewOverdraw,
   type Action,
+  type AttackPreview,
   type CardInstance,
   type GameState,
+  type IncomingPreview,
 } from '../../core/index';
 import { getAffix, getCard, getEnemy } from '../../data/index';
 import { CardView } from '../components/CardView';
@@ -15,13 +19,15 @@ import { EnemyView } from '../components/EnemyView';
 import { Hand } from '../components/Hand';
 import { MemoryGauge } from '../components/MemoryGauge';
 import { PartnerView } from '../components/PartnerView';
+import { startBattleIntro, stopBattleIntro, useBattleIntro } from '../battleIntro';
 import { Screen } from '../components/Screen';
 import { SettingsButton } from '../components/Settings';
 import { enemyIndexAt, useCardPointer } from '../input/drag';
-import { useDisplayState, useGame } from '../store';
+import { useDisplayState, useGame, useIsPlaying, type InfoTarget } from '../store';
 import { battleBackground } from '../art/stage';
 import { ENEMY_STAGGER, enemyBoxSize } from '../enemyBoxSize';
 import type { PlaybackSpeed } from '../playback';
+import type { PileKind } from '../pile';
 
 type PlayAction = Extract<Action, { type: 'playCard' }>;
 
@@ -45,6 +51,56 @@ export interface BattleViewProps {
   headerRight?: ReactNode;
   headerRightExtra?: ReactNode;
   handRef?: React.Ref<HTMLDivElement>;
+  /** 뽑을·버림·소멸 더미를 눌렀을 때 */
+  onOpenPile?: (kind: PileKind) => void;
+  /** 적·파트너·동료의 정보 창 열기 */
+  onOpenInfo?: (target: InfoTarget) => void;
+  /** 고른 카드를 냈을 때 적마다 받을 피해 */
+  attackPreviews?: readonly AttackPreview[];
+  /** 지금 턴을 끝내면 받을 피해 */
+  incoming?: IncomingPreview | null;
+}
+
+function PileButton({
+  kind,
+  onOpen,
+  children,
+}: {
+  kind: PileKind;
+  onOpen?: (kind: PileKind) => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      data-pile={kind}
+      onClick={() => onOpen?.(kind)}
+      className="-my-2 min-h-11 rounded-lg px-1.5 underline decoration-slate-600 underline-offset-4 active:bg-slate-800"
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * 지금 턴을 끝내면 받을 피해 (실드·임시 HP를 뺀 값). 턴 끝 버튼 바로 옆에 둠:
+ * 파트너 위에 두면 적이 셋일 때 적의 HP를 가리고, 카드를 고르면 내기 영역에 덮임
+ */
+function IncomingBadge({ incoming }: { incoming: IncomingPreview }) {
+  const { hpLost, lethal } = incoming;
+  return (
+    <span
+      data-testid="incoming"
+      className={`flex flex-col items-center rounded-lg px-1.5 py-0.5 leading-tight whitespace-nowrap ${
+        lethal ? 'bg-rose-600 text-white ring-1 ring-rose-200' : 'text-slate-300'
+      }`}
+    >
+      <span>받을 피해</span>
+      <b className={lethal ? '' : hpLost > 0 ? 'text-rose-300' : 'text-shield'}>
+        {hpLost === 0 ? '모두 막음' : `${hpLost}${lethal ? ' 위험!' : ''}`}
+      </b>
+    </span>
+  );
 }
 
 /** 무대 높이를 아직 모를 때(서버 렌더·첫 그림) 쓰는 값 (360×640 기준) */
@@ -86,6 +142,10 @@ export function BattleView({
   headerRight,
   headerRightExtra,
   handRef,
+  onOpenPile,
+  onOpenInfo,
+  attackPreviews,
+  incoming,
 }: BattleViewProps) {
   const battle = state.battle;
   const run = state.run;
@@ -95,6 +155,7 @@ export function BattleView({
     width: fieldWidth,
   } = useFieldSize(FIELD_DEFAULT_HEIGHT);
   const handRows = useHandRows(battle);
+  const introRunning = useBattleIntro((s) => s.running);
   if (!battle || !run) return null;
 
   const enemyCount = battle.enemies.length;
@@ -137,9 +198,15 @@ export function BattleView({
 
         {/* 무대: 적은 오른쪽 위(왼쪽 적일수록 조금 아래로, 대각선), 파트너는 왼쪽 아래 */}
         {/* 무대 높이는 남는 만큼. 낮은 화면(568px 등)에서도 턴 끝 버튼이 화면 안에 있게 최소 높이는 작게 */}
-        <div ref={fieldRef} className="relative min-h-[220px] flex-1" data-testid="field">
+        {/* 전투 시작에 적이 오른쪽 밖에서 달려 들어오는 동안만 가로 넘침을 자름 (평소엔 행동 표시가 넘쳐도 보이게) */}
+        <div
+          ref={fieldRef}
+          className={`relative min-h-[220px] flex-1 ${introRunning ? 'overflow-x-clip' : ''}`}
+          data-testid="field"
+        >
+          {/* 적 칸 사이와 아래의 빈 곳은 누르기가 뒤(파트너 줄)로 통과함 */}
           <div
-            className="absolute top-1 right-1 left-[20%] z-10 flex items-start justify-end gap-1"
+            className="pointer-events-none absolute top-1 right-1 left-[20%] z-10 flex items-start justify-end gap-1 [&_button]:pointer-events-auto"
             data-testid="enemies"
           >
             {battle.enemies.map((_, i) => (
@@ -159,15 +226,20 @@ export function BattleView({
                   onSelect={
                     targetable?.has(i) && onEnemySelect ? () => onEnemySelect(i) : undefined
                   }
+                  onInfo={onOpenInfo && (() => onOpenInfo({ kind: 'enemy', index: i }))}
+                  preview={attackPreviews?.find((p) => p.enemyIndex === i)}
                 />
               </div>
             ))}
           </div>
           {/* 동료: 무대 왼쪽 위 빈 곳 (따로 줄을 두면 낮은 화면에서 턴 끝 버튼이 밀려남) */}
           {battle.companions.length > 0 && (
-            <div
-              className="absolute top-1 left-2 z-10 flex max-w-[22%] flex-col items-start gap-1"
+            <button
+              type="button"
+              className="absolute top-1 left-2 z-10 flex min-h-11 max-w-[22%] min-w-11 flex-col items-start gap-1"
               data-testid="companions"
+              disabled={!onOpenInfo}
+              onClick={() => onOpenInfo?.({ kind: 'companions' })}
             >
               <span className="text-xs text-lime-300">동료</span>
               {battle.companions.map((c) => (
@@ -178,14 +250,22 @@ export function BattleView({
                   {getCard(c.defId).name}
                 </span>
               ))}
-            </div>
+            </button>
           )}
           {/* 파트너 줄의 빈 곳은 누르기가 뒤(적)로 통과함 */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 [&_[data-testid=partner]>*]:pointer-events-auto">
-            <PartnerView state={state} onEvolve={onEvolve} onRampage={onRampage} />
+            <PartnerView
+              state={state}
+              onEvolve={onEvolve}
+              onRampage={onRampage}
+              onInfo={onOpenInfo && (() => onOpenInfo({ kind: 'partner' }))}
+            />
           </div>
           {/* 내기 영역·경고: 적 HP를 가리지 않게 무대 아래쪽(파트너 줄 위)에 겹쳐 뜸 */}
-          <div className="pointer-events-none absolute inset-x-3 bottom-2 z-20 flex flex-col items-center rounded-xl [&:has(*)]:bg-slate-950/80 [&:has(*)]:p-2 [&_button]:pointer-events-auto">
+          <div
+            className="pointer-events-none absolute inset-x-3 bottom-2 z-20 flex flex-col items-center rounded-xl [&:has(*)]:bg-slate-950/80 [&:has(*)]:p-2 [&_button]:pointer-events-auto"
+            data-testid="middle"
+          >
             {middle}
           </div>
         </div>
@@ -203,10 +283,21 @@ export function BattleView({
             />
           </div>
           <div className="flex items-center justify-between gap-2 px-4 pb-3 text-xs text-slate-400">
-            <span data-testid="piles">
-              뽑을 {battle.drawPile.length} · 버림 {battle.discardPile.length}
-              {battle.exhaustPile.length > 0 ? ` · 소멸 ${battle.exhaustPile.length}` : ''}
+            {/* 누르면 그 더미가 열림 (보기 전용) */}
+            <span data-testid="piles" className="flex items-center">
+              <PileButton kind="draw" onOpen={onOpenPile}>
+                뽑을 {battle.drawPile.length}
+              </PileButton>
+              <PileButton kind="discard" onOpen={onOpenPile}>
+                버림 {battle.discardPile.length}
+              </PileButton>
+              {battle.exhaustPile.length > 0 && (
+                <PileButton kind="exhaust" onOpen={onOpenPile}>
+                  소멸 {battle.exhaustPile.length}
+                </PileButton>
+              )}
             </span>
+            <span className="ml-auto">{incoming && <IncomingBadge incoming={incoming} />}</span>
             {footer}
           </div>
         </div>
@@ -234,6 +325,8 @@ export function BattleScreen() {
   const dispatch = useGame((s) => s.dispatch);
   const speed = useGame((s) => s.speed);
   const setSpeed = useGame((s) => s.setSpeed);
+  const setPanel = useGame((s) => s.setPanel);
+  const openBattleInfo = useGame((s) => s.openBattleInfo);
   const [selectedUid, setSelectedUid] = useState<number | null>(null);
   const [zoom, setZoom] = useState<CardInstance | null>(null);
   // 끄는 카드. 위치는 상태가 아니라 dragPos(ref)와 그림 요소의 transform으로 직접 바꿈
@@ -245,6 +338,13 @@ export function BattleScreen() {
   const handRef = useRef<HTMLDivElement>(null);
 
   const legal = useMemo(() => getLegalActions(state), [state]);
+  // 재생 중의 상태는 행동 중간이라(이미 때린 적이 또 때리는 것으로 셈) 미리보기를 숨김
+  const playing = useIsPlaying();
+  const incoming = useMemo(() => (playing ? null : previewIncoming(state)), [state, playing]);
+  const attackPreviews = useMemo(
+    () => (playing || selectedUid === null ? [] : previewAttack(state, selectedUid)),
+    [state, playing, selectedUid],
+  );
   const playsOf = (uid: number): PlayAction[] =>
     legal.filter((a): a is PlayAction => a.type === 'playCard' && a.cardUid === uid);
   const playable = (card: CardInstance) => playsOf(card.uid).length > 0;
@@ -296,6 +396,13 @@ export function BattleScreen() {
       setSelectedUid(null);
     },
   });
+
+  // 전투 시작 연출: 첫 턴에 이 화면이 열릴 때 한 번 (이어 하기로 중간 턴에 열면 하지 않음)
+  useEffect(() => {
+    const { state: real, speed: now } = useGame.getState();
+    if ((real.battle?.turn ?? 0) <= 1) startBattleIntro(now);
+    return stopBattleIntro;
+  }, []);
 
   const battle = state.battle;
   if (!battle) return null;
@@ -356,6 +463,8 @@ export function BattleScreen() {
   return (
     <div
       className="h-full"
+      // 어디든 누르면 달려 들어오기를 건너뜀 (누른 것은 그대로 처리)
+      onPointerDownCapture={stopBattleIntro}
       onPointerDown={(e) => {
         // 빈 곳을 누르면 고르기 취소
         if ((e.target as HTMLElement).closest('[data-card-uid],[data-enemy-index],button')) return;
@@ -379,6 +488,16 @@ export function BattleScreen() {
         }
         onCardPointerDown={onCardPointerDown}
         handRef={handRef}
+        onOpenPile={(kind) => {
+          reset();
+          setPanel(kind);
+        }}
+        onOpenInfo={(target) => {
+          // 카드를 끄는 중에 다른 손가락으로 누른 것은 무시. 고른 카드는 그대로 둠 (보고 나서 이어서 내게)
+          if (!drag) openBattleInfo(target);
+        }}
+        attackPreviews={attackPreviews}
+        incoming={incoming}
         middle={middle}
         headerRight={
           <button

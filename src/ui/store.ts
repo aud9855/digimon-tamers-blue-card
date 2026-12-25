@@ -12,12 +12,35 @@ import {
   type GameEvent,
   type GameState,
   type Profile,
+  type Who,
 } from '../core/index';
 import { getChip, getTamer } from '../data/index';
-import { applyEventToView, eventDuration, shouldPlay, type PlaybackSpeed } from './playback';
-import { playSound, setSoundEnabled, soundFor, soundsForBatch } from './sound';
+import {
+  applyEventToView,
+  eventDuration,
+  shouldPlay,
+  windupFor,
+  type PlaybackSpeed,
+} from './playback';
+import { gainsFrom, NO_GAINS, type Gains } from './gains';
+import type { PileKind } from './pile';
+import {
+  endingSound,
+  playFeedback,
+  playFeedbackBatch,
+  setSoundLevel,
+  setVibrationEnabled,
+  soundFor,
+  soundsForBatch,
+  type SoundLevel,
+} from './sound';
 
-export type Panel = 'settings' | 'guide' | 'info' | 'codex';
+/** 열 수 있는 창. PileKind는 덱·카드 더미 보기, battleInfo는 전투의 적·파트너·동료 정보 */
+export type Panel = 'settings' | 'guide' | 'info' | 'codex' | 'battleInfo' | PileKind;
+
+/** 전투 정보 창이 보여 줄 것 */
+export type InfoTarget =
+  { kind: 'enemy'; index: number } | { kind: 'partner' } | { kind: 'companions' };
 
 /** 재생 중인 일 하나와, 연출에 필요한 덧붙임 정보 */
 export interface PlaybackItem {
@@ -26,6 +49,8 @@ export interface PlaybackItem {
   card?: { defId: string; upgraded: boolean };
   /** 같은 종류가 이어질 때도 연출을 다시 시작하도록 매기는 번호 */
   seq: number;
+  /** 이 일 다음에 피해를 줄 쪽과 첫 피해까지 남은 시간 (도트 공격 동작의 박자, playback.windupFor) */
+  windup?: { who: Who; leadMs: number };
 }
 
 export interface GameStore {
@@ -37,14 +62,23 @@ export interface GameStore {
   unlockNotice: string[];
   /** 마지막 행동에서 일어난 일 */
   lastEvents: GameEvent[];
+  /** 마지막 행동으로 얻은 것 (보상 화면에 보임) */
+  gains: Gains;
   /** 재생 중에 보이는 상태 (재생 중이 아니면 null) */
   view: GameState | null;
   queue: GameEvent[];
   current: PlaybackItem | null;
   speed: PlaybackSpeed;
-  /** 열려 있는 창 (설정, 하는 법, 정보) */
+  /** 열려 있는 창 (설정, 하는 법, 정보, 도감, 덱·더미 보기) */
   panel: Panel | null;
   setPanel: (panel: Panel | null) => void;
+  /** 카드를 크게 보는 중이면 그것을 닫는 함수 (CardZoom이 넣고 뺌) */
+  closeZoom: (() => void) | null;
+  /** 뒤로 가기: 맨 위에 열린 것 하나만 닫음 (크게 보기 → 창) */
+  closeTop: () => void;
+  /** 전투 정보 창의 대상 (panel이 battleInfo일 때) */
+  infoTarget: InfoTarget | null;
+  openBattleInfo: (target: InfoTarget) => void;
   /** 하는 법을 본 적이 있는지 (처음 전투에서 한 번 자동으로 보여 줌) */
   seenGuide: boolean;
   setSeenGuide: (seen: boolean) => void;
@@ -52,9 +86,12 @@ export interface GameStore {
   /** 남은 재생을 건너뜀 */
   skipPlayback: () => void;
   setSpeed: (speed: PlaybackSpeed) => void;
-  /** 효과음 켜기·끄기 (02 13.7) */
-  sound: boolean;
-  setSound: (on: boolean) => void;
+  /** 효과음 크기 (02 13.7) */
+  sound: SoundLevel;
+  setSound: (level: SoundLevel) => void;
+  /** 진동 켜기·끄기 (02 13.7) */
+  vibration: boolean;
+  setVibration: (on: boolean) => void;
   /** 새 시드로 처음부터 (프로필의 해금 정보로) */
   newGame: (seed?: number) => void;
 }
@@ -97,6 +134,8 @@ export const useGame = create<GameStore>((set, get) => {
     // 보여 줄 일이 나오면 그 복사본을 새 화면 상태로 넘김 (지난 화면 상태는 고치지 않음)
     const view = cloneState(start);
     const rest = queue.slice();
+    /** 시간이 걸리지 않아 소리 없이 지나간 일 (판의 끝, 칩·카드·비트 얻기) */
+    const passed: GameEvent[] = [];
     while (rest.length > 0) {
       const event = rest.shift() as GameEvent;
       let card: PlaybackItem['card'];
@@ -108,12 +147,16 @@ export const useGame = create<GameStore>((set, get) => {
       const duration = eventDuration(event, speed);
       if (duration > 0) {
         const kind = soundFor(event);
-        if (kind) playSound(kind);
-        set({ view, queue: rest, current: { event, card, seq: ++seq } });
+        if (kind) playFeedback(kind);
+        const windup = windupFor(event, rest, speed) ?? undefined;
+        set({ view, queue: rest, current: { event, card, seq: ++seq, windup } });
         timer = setTimeout(step, duration);
         return;
       }
+      passed.push(event);
     }
+    // 재생 줄이 끝남: 뒤에 보여 줄 일이 없으므로 지나간 일의 소리를 여기서 냄
+    playFeedbackBatch(soundsForBatch(passed, 2));
     set({ view: null, queue: [], current: null });
   };
 
@@ -122,12 +165,21 @@ export const useGame = create<GameStore>((set, get) => {
     profile: createProfile(),
     unlockNotice: [],
     lastEvents: [],
+    gains: NO_GAINS,
     view: null,
     queue: [],
     current: null,
     speed: 'normal',
     panel: null,
     setPanel: (panel) => set({ panel }),
+    closeZoom: null,
+    closeTop: () => {
+      const { closeZoom, panel } = get();
+      if (closeZoom) closeZoom();
+      else if (panel) set({ panel: null });
+    },
+    infoTarget: null,
+    openBattleInfo: (target) => set({ panel: 'battleInfo', infoTarget: target }),
     seenGuide: false,
     setSeenGuide: (seen) => set({ seenGuide: seen }),
     dispatch: (action) => {
@@ -141,10 +193,12 @@ export const useGame = create<GameStore>((set, get) => {
         : recordCodex(get().profile, result.events, result.state);
       if (ended) set({ unlockNotice: unlockNotice(get().profile, profile) });
       if (profile !== get().profile) set({ profile });
+      const gains = gainsFrom(before, result.events);
       if (shouldPlay(before, result.events, get().speed)) {
         set({
           state: result.state,
           lastEvents: result.events,
+          gains,
           // step()이 고치기 전에 복사하므로 그대로 넘겨도 before는 바뀌지 않음
           view: before,
           queue: result.events,
@@ -152,25 +206,33 @@ export const useGame = create<GameStore>((set, get) => {
         });
         step();
       } else {
-        for (const kind of soundsForBatch(result.events)) playSound(kind);
-        set({ state: result.state, lastEvents: result.events });
+        playFeedbackBatch(soundsForBatch(result.events));
+        set({ state: result.state, lastEvents: result.events, gains });
       }
     },
     skipPlayback: () => {
       clearTimer();
+      const ending = endingSound(get().queue);
+      if (ending) playFeedback(ending);
       set({ view: null, queue: [], current: null });
     },
     setSpeed: (speed) => set({ speed }),
-    sound: true,
-    setSound: (on) => {
-      setSoundEnabled(on);
-      set({ sound: on });
+    sound: 'high',
+    setSound: (level) => {
+      setSoundLevel(level);
+      set({ sound: level });
+    },
+    vibration: true,
+    setVibration: (on) => {
+      setVibrationEnabled(on);
+      set({ vibration: on });
     },
     newGame: (seedValue) => {
       clearTimer();
       set({
         state: createInitialState(seedValue ?? randomSeed(), get().profile.unlocks),
         lastEvents: [],
+        gains: NO_GAINS,
         unlockNotice: [],
         view: null,
         queue: [],

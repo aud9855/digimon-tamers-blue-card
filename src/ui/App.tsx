@@ -44,20 +44,27 @@ function useBackButtonGuard() {
     const onPop = () => {
       history.pushState({ guard: true }, '');
       // 열린 창(설정·도감 등)이 있으면 뒤로가기로 닫음 (APK 뒤로 버튼과 같게)
-      const { panel, setPanel } = useGame.getState();
-      if (panel) setPanel(null);
+      useGame.getState().closeTop();
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 }
 
-/** 국면·턴이 바뀐 직후의 연타가 새 화면 버튼에 닿지 않게 (팀 점검 QA 1·2) */
+/** 국면·턴이 바뀐 직후, 창을 열고 닫은 직후의 연타가 새로 드러난 버튼(턴 끝 등)에 닿지 않게 (팀 점검 QA 1·2) */
 function useInputGuard(phase: Phase, turn: number | undefined) {
+  const panel = useGame((s) => s.panel);
   useEffect(() => installInputGuard(), []);
   useEffect(() => {
     lockInput();
-  }, [phase, turn]);
+  }, [phase, turn, panel]);
+  // 전투 더미·정보 창은 그 국면의 것이므로 국면이 바뀌면 닫음 (두 손가락으로 끌며 연 경우 등)
+  useEffect(() => {
+    const { panel: open, setPanel } = useGame.getState();
+    if (open === 'draw' || open === 'discard' || open === 'exhaust' || open === 'battleInfo') {
+      setPanel(null);
+    }
+  }, [phase]);
 }
 
 // 받는 값이 없는 겹 화면: 필요한 것은 각자 구독하므로 App이 다시 그려질 때 따라 그리지 않음

@@ -12,6 +12,7 @@ import { constants, getCard, getEnemy, getMutation, getTamer } from '../data/ind
 import type { TamerId } from '../core/index';
 import { renameSavedIds } from './saveRenames';
 import type { PlaybackSpeed } from './playback';
+import type { SoundLevel } from './sound';
 
 const DB_NAME = 'digimon-blue-card';
 const STORE = 'save';
@@ -22,11 +23,20 @@ const PROFILE_KEY = 'profile';
 export interface Settings {
   speed: PlaybackSpeed;
   seenGuide: boolean;
-  /** 효과음 (02 13.7) */
-  sound: boolean;
+  /** 효과음 크기 (02 13.7). 예전 저장에는 켜기·끄기(true·false)로 들어 있음 */
+  sound: SoundLevel;
+  /** 진동 (02 13.7) */
+  vibration: boolean;
 }
 
 const SPEEDS: PlaybackSpeed[] = ['normal', 'fast', 'off'];
+const SOUND_LEVELS: SoundLevel[] = ['off', 'low', 'high'];
+
+/** 예전 설정의 false는 끔, true나 없는 값은 크게 (전과 같은 크기) */
+function parseSoundLevel(raw: unknown): SoundLevel {
+  if (raw === false) return 'off';
+  return SOUND_LEVELS.find((l) => l === raw) ?? 'high';
+}
 
 function available(): boolean {
   return typeof indexedDB !== 'undefined';
@@ -197,12 +207,15 @@ export function parseSavedGame(raw: unknown): GameState | null {
 
 export function parseSettings(raw: unknown): Settings {
   const value = (raw ?? {}) as Partial<Settings>;
+  const sound = parseSoundLevel(value.sound);
   return {
     speed: SPEEDS.includes(value.speed as PlaybackSpeed)
       ? (value.speed as PlaybackSpeed)
       : 'normal',
     seenGuide: value.seenGuide === true,
-    sound: value.sound !== false,
+    sound,
+    // 진동이 생기기 전의 설정: 소리를 꺼 둔 사람은 진동도 끈 채로 시작
+    vibration: typeof value.vibration === 'boolean' ? value.vibration : sound !== 'off',
   };
 }
 

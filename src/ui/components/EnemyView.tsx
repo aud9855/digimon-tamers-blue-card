@@ -1,8 +1,16 @@
-import { describeAffix, describeIntent, type GameState, type IntentView } from '../../core/index';
+import {
+  describeAffix,
+  describeIntent,
+  type AttackPreview,
+  type GameState,
+  type IntentView,
+} from '../../core/index';
 import { getAffix, getEnemy } from '../../data/index';
+import { usePress } from '../input/press';
 import { HpBar, StatusRow } from './Bars';
 import { ATTRIBUTE_LABEL, ATTRIBUTE_RING } from './labels';
 import { BattleSprite, EnemySprite, useFieldDot } from './Sprites';
+import { useBattleIntro } from '../battleIntro';
 
 const INTENT_ICON: Record<IntentView['kind'], string> = {
   attack: '⚔',
@@ -37,26 +45,90 @@ export function IntentBadge({ intent }: { intent: IntentView }) {
   );
 }
 
+/**
+ * 고른 카드의 예상 피해. 그림에 겹쳐 그려 적 칸 크기를 바꾸지 않음.
+ * atTop: 낮은 화면처럼 칸이 작으면 그림 위쪽에 (아래쪽은 당겨쓰기 경고에 덮임)
+ */
+function AttackPreviewBadge({ preview, atTop }: { preview: AttackPreview; atTop: boolean }) {
+  const { damage, hpLost, attrMult, kills, randomHits } = preview;
+  const matchup =
+    attrMult > 1 ? (
+      <span className="text-lime-300">유리</span>
+    ) : attrMult < 1 ? (
+      <span className="text-rose-300">불리</span>
+    ) : null;
+  return (
+    <div
+      className={`pointer-events-none absolute inset-x-0 z-10 flex justify-center ${atTop ? 'top-0' : 'bottom-0'}`}
+      data-testid="attack-preview"
+    >
+      <span
+        className={`flex flex-col items-center rounded-md px-1.5 py-0.5 text-center text-xs leading-tight font-bold whitespace-nowrap ring-1 ${
+          kills
+            ? 'bg-amber-300 text-slate-950 ring-amber-100'
+            : 'bg-slate-950/90 text-slate-100 ring-slate-500'
+        }`}
+      >
+        {randomHits ? (
+          // 몇 번 맞을지 모르므로 깎일 HP는 적지 않음
+          <>
+            <span>무작위</span>
+            <span>
+              {damage}×{randomHits} {matchup}
+            </span>
+          </>
+        ) : (
+          <>
+            <span>예상 {damage}</span>
+            {/* 실드에 막히면 숫자만큼 HP가 줄지 않으므로 따로 적음 */}
+            {hpLost < damage && !kills && <span className="text-shield">HP −{hpLost}</span>}
+            {kills ? <span>쓰러뜨림</span> : matchup}
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** 낮은 화면에서는 적 칸 아래쪽이 파트너 줄의 버튼(진화 등)과 겹침. 그 버튼을 누르려다 정보 창이 열리지 않게 */
+function overPartnerButton(e: React.MouseEvent): boolean {
+  return document
+    .elementsFromPoint(e.clientX, e.clientY)
+    .some((el) => el.closest('[data-testid="partner"] button'));
+}
+
 export function EnemyView({
   state,
   index,
   selected = false,
   targetable = false,
   onSelect,
+  onInfo,
   size = 80,
+  preview,
 }: {
   state: GameState;
   index: number;
   selected?: boolean;
   targetable?: boolean;
   onSelect?: () => void;
+  /** 정보 창 열기: 길게 누르거나, 대상으로 고르는 중이 아닐 때 짧게 누름 */
+  onInfo?: () => void;
   /** 그림 칸 한 변 (px). 적이 적을수록 크게 (04 B1 배치) */
   size?: number;
+  /** 고른 카드를 냈을 때 이 적이 받을 피해 */
+  preview?: AttackPreview;
 }) {
   const compact = size <= 80;
   const enemy = state.battle?.enemies[index];
   // 훅은 일찍 돌아가기 전에 (없는 적이면 빈 id)
   const fieldDot = useFieldDot(enemy?.defId ?? '');
+  // 전투 시작: 오른쪽에서 달려 들어옴 (그림 칸만, 이름·행동 표시는 제자리)
+  const intro = useBattleIntro((s) => (s.running ? s.ms : 0));
+  const tapInfo = (e: React.MouseEvent) => {
+    if (!overPartnerButton(e)) onInfo?.();
+  };
+  const press = usePress(onSelect ?? tapInfo, onInfo);
   if (!enemy) return null;
   const def = getEnemy(enemy.defId);
   const boss = def.tier === 'boss';
@@ -68,8 +140,8 @@ export function EnemyView({
     <button
       type="button"
       data-enemy-index={index}
-      disabled={!onSelect}
-      onClick={onSelect}
+      disabled={!onSelect && !onInfo}
+      {...press}
       className={`flex w-full min-w-0 flex-col items-center gap-0.5 rounded-xl p-0.5 ${
         selected
           ? 'bg-amber-300/10 ring-2 ring-amber-300'
@@ -80,10 +152,15 @@ export function EnemyView({
     >
       <IntentBadge intent={intent} />
       <div
-        className="flex max-w-full items-end justify-center"
-        style={{ width: size, height: size }}
+        className={`relative flex max-w-full items-end justify-center ${intro ? 'bc-run-in-r' : ''}`}
+        style={{
+          width: size,
+          height: size,
+          ...(intro ? { animationDuration: `${intro}ms` } : {}),
+        }}
         data-enemy-sprite
       >
+        {preview && <AttackPreviewBadge preview={preview} atTop={size <= 64} />}
         <BattleSprite className="h-full w-full" phase={index + 1} bob={!fieldDot}>
           {/* 흰 외곽 빛은 도트에만 (발밑 그림자까지 빛나면 회색 네모판처럼 보임) */}
           <EnemySprite

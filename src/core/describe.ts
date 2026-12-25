@@ -11,15 +11,25 @@ import {
 } from '../data/index';
 import { cardCost } from './battle/cards';
 import { canEvolve, evolveCost } from './battle/evolve';
-import { enemyHitDamage, playerHitDamage } from './battle/damage';
+import { attributeMultiplier, enemyHitDamage, playerHitDamage } from './battle/damage';
 import { getMove } from './battle/enemy';
-import { affixValue, floorNonNegative, formPower, unreachable } from './helpers';
+import { endTurn } from './battle/turn';
+import { cloneState } from './clone';
+import {
+  affixValue,
+  currentForm,
+  floorNonNegative,
+  formPower,
+  requireRun,
+  unreachable,
+} from './helpers';
 import { constants } from '../data/index';
 import type {
   ChipDef,
   ChipTrigger,
   Effect,
   EnemyEffect,
+  GameEvent,
   GameState,
   Keyword,
   MutationEffect,
@@ -27,6 +37,7 @@ import type {
   RunEffect,
   Stage,
   StatusId,
+  Statuses,
   TamerId,
 } from './types';
 
@@ -321,6 +332,148 @@ export function describeIntent(state: GameState, enemyIndex: number): IntentView
     view.hits = attack.hits ?? 1;
   }
   return view;
+}
+
+/** 적 행동 효과 하나의 글. hit: 실제 피해를 알 때 (없으면 정의에 적힌 값) */
+function describeEnemyEffect(effect: EnemyEffect, hit?: number): string {
+  switch (effect.op) {
+    case 'attack': {
+      const hits = effect.hits ?? 1;
+      const damage = hit ?? effect.amount;
+      return hits > 1 ? `피해 ${damage} × ${hits}번` : `피해 ${damage}`;
+    }
+    case 'shield':
+      return `실드 ${effect.amount} 얻음`;
+    case 'applyStatus': {
+      const name = STATUS_NAMES[effect.status];
+      if (effect.target === 'player') return `나에게 ${name} ${effect.amount}`;
+      return effect.status === 'strength'
+        ? `힘 ${signed(effect.amount)}`
+        : `자신에게 ${name} ${effect.amount}`;
+    }
+    case 'addCard':
+      return `${getCard(effect.cardId).name} ${effect.count}장을 내 ${PILE_NAMES[effect.to]}에 넣음`;
+    default:
+      return unreachable(effect, '적 행동 효과');
+  }
+}
+
+/**
+ * 적 행동 하나의 내용 (효과를 일어나는 순서대로).
+ * attackHits: 공격 효과마다의 hit 하나 피해. 없으면 정의에 적힌 값 (도감)
+ */
+export function describeEnemyMove(
+  enemyId: string,
+  moveId: string,
+  attackHits: readonly number[] = [],
+): string {
+  const move = getEnemy(enemyId).moves.find((m) => m.id === moveId);
+  if (!move) throw new Error(`적 ${enemyId}에게 없는 행동: ${moveId}`);
+  let attack = 0;
+  return move.effects
+    .map((e) => describeEnemyEffect(e, e.op === 'attack' ? attackHits[attack++] : undefined))
+    .join(', ');
+}
+
+/**
+ * 지금 턴을 끝내면 그 적의 공격 효과마다 hit 하나의 피해 (막기 전).
+ * 복사본에 실제 턴 끝(02 3.10)을 돌려, 당겨쓴 가속·줄어드는 취약·같은 턴에 먼저 거는 취약까지 같음.
+ */
+function previewAttackHits(state: GameState, enemyIndex: number): number[] {
+  const sim = cloneState(state);
+  // 중간에 쓰러져 남은 공격이 빠지지 않게 (이 값은 이번 적 턴의 피해에 영향 없음)
+  requireRun(sim).hp = Number.MAX_SAFE_INTEGER;
+  const enemy = sim.battle?.enemies[enemyIndex];
+  if (!enemy) throw new Error(`없는 적 위치: ${enemyIndex}`);
+  const move = getMove(enemy, enemy.intentMoveId);
+  const events: GameEvent[] = [];
+  endTurn(sim, events);
+  const amounts = events.flatMap((e) =>
+    e.type === 'damage' && e.source === enemyIndex ? [e.amount] : [],
+  );
+  const result: number[] = [];
+  let at = 0;
+  for (const effect of move.effects) {
+    if (effect.op !== 'attack') continue;
+    const amount = amounts[at];
+    if (amount !== undefined) result.push(amount);
+    at += effect.hits ?? 1;
+  }
+  return result;
+}
+
+/** 적 정보 창에 보일 다음 행동. 지금 보여 준 행동만 알려 주고 그다음 순환은 알려 주지 않음 */
+export interface IntentDetail {
+  name: string;
+  text: string;
+  /** 반응으로 끼어든 행동인지 (02 14.1) */
+  reaction: boolean;
+  /** 턴을 끝내면 들어올 피해가 인텐트 표시(지금 상태 기준)와 다르면 그 표시의 값 */
+  badgeDamage?: number;
+}
+
+export function describeIntentDetail(state: GameState, enemyIndex: number): IntentDetail {
+  const enemy = state.battle?.enemies[enemyIndex];
+  if (!enemy) throw new Error(`없는 적 위치: ${enemyIndex}`);
+  const intent = describeIntent(state, enemyIndex);
+  const hits = previewAttackHits(state, enemyIndex);
+  const detail: IntentDetail = {
+    name: intent.name,
+    text: describeEnemyMove(enemy.defId, enemy.intentMoveId, hits),
+    reaction: enemy.reacting,
+  };
+  if (intent.damage !== undefined && hits[0] !== undefined && hits[0] !== intent.damage) {
+    detail.badgeDamage = intent.damage;
+  }
+  return detail;
+}
+
+/** 상태 효과 하나의 이름·수치·뜻 (02 1절) */
+export interface StatusView {
+  id: StatusId | 'accel';
+  name: string;
+  amount: number;
+  text: string;
+}
+
+/** 걸려 있는 상태 효과의 뜻 (0인 것은 뺌). accel은 적만 */
+export function describeStatuses(
+  statuses: Statuses,
+  owner: 'player' | 'enemy',
+  accel = 0,
+): StatusView[] {
+  const fades =
+    owner === 'player' ? '내 턴을 끝낼 때마다 1씩 줄어듦' : '이 적의 차례가 끝날 때마다 1씩 줄어듦';
+  const texts: Record<StatusId, string> = {
+    strength: `공격 한 번마다 피해 ${signed(statuses.strength)}, 전투가 끝날 때까지`,
+    weak: `주는 공격 피해 ×${constants.WEAK_MULT}, ${fades}`,
+    vulnerable: `받는 공격 피해 ×${constants.VULNERABLE_MULT}, ${fades}`,
+  };
+  const views: StatusView[] = (Object.keys(texts) as StatusId[])
+    .filter((id) => statuses[id] !== 0)
+    .map((id) => ({ id, name: STATUS_NAMES[id], amount: statuses[id], text: texts[id] }));
+  if (accel > 0) {
+    const pct = Math.round(constants.ACCEL_PER_POINT * accel * 100);
+    views.push({
+      id: 'accel',
+      name: '가속',
+      amount: accel,
+      text: `다음 공격 피해 +${pct}%, 공격하면 사라짐`,
+    });
+  }
+  return views;
+}
+
+/** 지금 형태와 그 적의 속성 상성 배율 (02 3.8). deal: 내 공격, take: 적의 공격 */
+export function describeMatchup(
+  state: GameState,
+  enemyIndex: number,
+): { deal: number; take: number } {
+  const enemy = state.battle?.enemies[enemyIndex];
+  if (!enemy) throw new Error(`없는 적 위치: ${enemyIndex}`);
+  const mine = currentForm(state).attribute;
+  const theirs = getEnemy(enemy.defId).attribute;
+  return { deal: attributeMultiplier(mine, theirs), take: attributeMultiplier(theirs, mine) };
 }
 
 /** 손패 카드를 지금 낼 때의 비용 (처음 내는 카드 할인 포함). 손패에 없으면 null */

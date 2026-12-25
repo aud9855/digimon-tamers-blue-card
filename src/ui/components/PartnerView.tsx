@@ -3,6 +3,7 @@ import { getTamer } from '../../data/index';
 import { HpBar, StatusRow } from './Bars';
 import { BattleSprite, FormSprite, TamerFace, useFieldDot } from './Sprites';
 import { ATTRIBUTE_RING, STAGE_LABEL } from './labels';
+import { useBattleIntro } from '../battleIntro';
 
 /** 파트너(HP·실드·임시 HP·단계)와 디아크 진화 버튼, 폭주 버튼.
  *  전투 무대 왼쪽 아래에 크게 서고, 정보는 오른쪽 반투명 판에 (04 B1 배치 B) */
@@ -10,14 +11,18 @@ export function PartnerView({
   state,
   onEvolve,
   onRampage,
+  onInfo,
 }: {
   state: GameState;
   onEvolve?: () => void;
   /** 폭주 진화를 할 수 있을 때만 (02 13.2) */
   onRampage?: () => void;
+  /** 정보 판을 눌렀을 때 (정보 창 열기) */
+  onInfo?: () => void;
 }) {
   const run = state.run;
   const battle = state.battle;
+  const intro = useBattleIntro((s) => (s.running ? s.ms : 0));
   if (!run || !battle) return null;
   const form = currentForm(state);
   const fieldDot = useFieldDot(form.id);
@@ -32,14 +37,22 @@ export function PartnerView({
   }`;
   return (
     <div className="flex items-end gap-2 px-2" data-testid="partner">
-      <div className="flex h-28 w-28 shrink-0 items-end justify-center" data-form={form.id}>
+      <div
+        className={`flex h-28 w-28 shrink-0 items-end justify-center ${intro ? 'bc-run-in-l' : ''}`}
+        style={intro ? { animationDuration: `${intro}ms` } : undefined}
+        data-form={form.id}
+      >
         <BattleSprite className="h-full w-full" bob={!fieldDot}>
           {/* 빛 필터는 숨쉬는 층 안쪽 그림에: 한 번 그린 것을 층째 움직여 숨쉴 때마다 다시 그리지 않음 */}
           <FormSprite formId={form.id} className={`h-full w-full ${glow}`} scaled who="player" />
         </BattleSprite>
       </div>
-      <div
-        className={`mb-1 min-w-0 flex-1 rounded-lg bg-slate-950/70 px-2 py-1 ring-1 ${ATTRIBUTE_RING[form.attribute]}`}
+      <button
+        type="button"
+        data-testid="partner-info"
+        disabled={!onInfo}
+        onClick={onInfo}
+        className={`mb-1 min-h-11 min-w-0 flex-1 rounded-lg bg-slate-950/70 px-2 py-1 text-left ring-1 ${ATTRIBUTE_RING[form.attribute]}`}
       >
         <div className="flex min-w-0 items-center gap-1 text-xs">
           <span title={getTamer(run.tamerId).name} className="shrink-0">
@@ -53,7 +66,7 @@ export function PartnerView({
         </div>
         <HpBar hp={run.hp} maxHp={run.maxHp} shield={battle.shield} tempHp={battle.tempHp} />
         <StatusRow statuses={battle.statuses} />
-      </div>
+      </button>
       {onRampage ? (
         <button
           type="button"

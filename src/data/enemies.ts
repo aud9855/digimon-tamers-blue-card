@@ -46,7 +46,7 @@ export const enemies = [
     attribute: 'data',
     maxHp: 58,
     moves: [
-      { id: 'bite', name: '물기', effects: [{ op: 'attack', amount: 11 }] },
+      { id: 'bite', name: '물기', effects: [{ op: 'attack', amount: 10 }] },
       { id: 'brace', name: '버티기', effects: [{ op: 'shield', amount: 6 }] },
     ],
     phases: [{ cycle: ['bite', 'brace', 'bite'] }],
@@ -81,13 +81,13 @@ export const enemies = [
     name: '썬더버드몬',
     tier: 'normal',
     attribute: 'vaccine',
-    maxHp: 46,
+    maxHp: 42,
     moves: [
       { id: 'thunder', name: '낙뢰', effects: [{ op: 'attack', amount: 8 }] },
       {
         id: 'static',
         name: '정전기',
-        effects: [{ op: 'applyStatus', status: 'vulnerable', amount: 2, target: 'player' }],
+        effects: [{ op: 'applyStatus', status: 'vulnerable', amount: 1, target: 'player' }],
       },
     ],
     phases: [{ cycle: ['thunder', 'static', 'thunder'] }],
@@ -136,9 +136,9 @@ export const enemies = [
     name: '무사몬',
     tier: 'elite',
     attribute: 'data',
-    maxHp: 85,
+    maxHp: 74,
     moves: [
-      { id: 'one_strike', name: '일도양단', effects: [{ op: 'attack', amount: 16 }] },
+      { id: 'one_strike', name: '일도양단', effects: [{ op: 'attack', amount: 14 }] },
       { id: 'triple_cut', name: '삼단 베기', effects: [{ op: 'attack', amount: 4, hits: 3 }] },
       { id: 'great_cut', name: '큰 베기', effects: [{ op: 'attack', amount: 10 }] },
       {
@@ -158,7 +158,7 @@ export const enemies = [
     name: '미히라몬',
     tier: 'boss',
     attribute: 'none',
-    maxHp: 150,
+    maxHp: 162,
     moves: [
       { id: 'hunt', name: '사냥 본능', effects: [{ op: 'attack', amount: 8, hits: 2 }] },
       { id: 'pounce', name: '덮치기', effects: [{ op: 'attack', amount: 12 }] },
@@ -199,7 +199,7 @@ export const enemies = [
     maxHp: 60,
     moves: [
       { id: 'harden', name: '굳히기', effects: [{ op: 'shield', amount: 8 }] },
-      { id: 'rock_fist', name: '바위 주먹', effects: [{ op: 'attack', amount: 11 }] },
+      { id: 'rock_fist', name: '바위 주먹', effects: [{ op: 'attack', amount: 10 }] },
       { id: 'pebbles', name: '돌 던지기', effects: [{ op: 'attack', amount: 6, hits: 2 }] },
     ],
     phases: [{ cycle: ['harden', 'rock_fist', 'pebbles'] }],
@@ -209,14 +209,14 @@ export const enemies = [
     name: '게코몬',
     tier: 'normal',
     attribute: 'data',
-    maxHp: 55,
+    maxHp: 50,
     moves: [
       {
         id: 'croak',
         name: '울림 소리',
         effects: [{ op: 'applyStatus', status: 'vulnerable', amount: 2, target: 'player' }],
       },
-      { id: 'horn_blow', name: '나팔 불기', effects: [{ op: 'attack', amount: 9 }] },
+      { id: 'horn_blow', name: '나팔 불기', effects: [{ op: 'attack', amount: 8 }] },
     ],
     phases: [{ cycle: ['croak', 'horn_blow', 'horn_blow'] }],
   },
@@ -225,19 +225,19 @@ export const enemies = [
     name: '쿠와가몬',
     tier: 'normal',
     attribute: 'virus',
-    maxHp: 68,
+    maxHp: 55,
     moves: [
       {
         id: 'frenzy',
         name: '격노',
-        effects: [{ op: 'applyStatus', status: 'strength', amount: 3, target: 'self' }],
+        effects: [{ op: 'applyStatus', status: 'strength', amount: 2, target: 'self' }],
       },
-      { id: 'scissor', name: '집게', effects: [{ op: 'attack', amount: 5, hits: 2 }] },
-      { id: 'dive', name: '내리꽂기', effects: [{ op: 'attack', amount: 13 }] },
+      { id: 'scissor', name: '집게', effects: [{ op: 'attack', amount: 4, hits: 2 }] },
+      { id: 'dive', name: '내리꽂기', effects: [{ op: 'attack', amount: 10 }] },
       {
         id: 'rage',
         name: '날개 떨기',
-        effects: [{ op: 'applyStatus', status: 'strength', amount: 2, target: 'self' }],
+        effects: [{ op: 'applyStatus', status: 'strength', amount: 1, target: 'self' }],
       },
     ],
     phases: [{ cycle: ['scissor', 'dive', 'rage'] }],
@@ -249,17 +249,17 @@ export const enemies = [
     name: '피코데블몬',
     tier: 'normal',
     attribute: 'virus',
-    maxHp: 48,
+    maxHp: 44,
     moves: [
       {
         id: 'tease',
         name: '놀리기',
         effects: [
           { op: 'applyStatus', status: 'weak', amount: 1, target: 'player' },
-          { op: 'attack', amount: 6 },
+          { op: 'attack', amount: 5 },
         ],
       },
-      { id: 'pin', name: '바늘 찌르기', effects: [{ op: 'attack', amount: 5, hits: 2 }] },
+      { id: 'pin', name: '바늘 찌르기', effects: [{ op: 'attack', amount: 3, hits: 2 }] },
       {
         id: 'virus_bite',
         name: '바이러스 물기',
@@ -345,10 +345,10 @@ export const enemies = [
     name: '바즈라몬',
     tier: 'elite',
     attribute: 'virus',
-    maxHp: 170,
+    maxHp: 160,
     moves: [
       { id: 'ram', name: '돌진', effects: [{ op: 'attack', amount: 22 }] },
-      { id: 'horn_charge', name: '뿔 들이받기', effects: [{ op: 'attack', amount: 19 }] },
+      { id: 'horn_charge', name: '뿔 들이받기', effects: [{ op: 'attack', amount: 17 }] },
       {
         id: 'war_stance',
         name: '위압',
@@ -357,7 +357,7 @@ export const enemies = [
           { op: 'applyStatus', status: 'vulnerable', amount: 2, target: 'player' },
         ],
       },
-      { id: 'twin_blade', name: '쌍칼', effects: [{ op: 'attack', amount: 7, hits: 2 }] },
+      { id: 'twin_blade', name: '쌍칼', effects: [{ op: 'attack', amount: 6, hits: 2 }] },
     ],
     phases: [{ cycle: ['horn_charge', 'war_stance', 'twin_blade'] }],
     // 반응 (02 14.1)
@@ -370,7 +370,7 @@ export const enemies = [
     name: '주작몬',
     tier: 'boss',
     attribute: 'none',
-    maxHp: 430,
+    maxHp: 450,
     moves: [
       {
         id: 'phoenix_plume',
@@ -431,7 +431,7 @@ export const enemies = [
         effects: [{ op: 'applyStatus', status: 'vulnerable', amount: 2, target: 'player' }],
       },
       { id: 'twin_probe', name: '탐침', effects: [{ op: 'attack', amount: 8, hits: 2 }] },
-      { id: 'delete_beam', name: '삭제 광선', effects: [{ op: 'attack', amount: 16 }] },
+      { id: 'delete_beam', name: '삭제 광선', effects: [{ op: 'attack', amount: 14 }] },
     ],
     phases: [{ cycle: ['scan', 'twin_probe', 'delete_beam'] }],
   },
@@ -443,7 +443,7 @@ export const enemies = [
     maxHp: 100,
     moves: [
       { id: 'spread', name: '번지기', effects: [{ op: 'shield', amount: 12 }] },
-      { id: 'tendrils', name: '촉수', effects: [{ op: 'attack', amount: 7, hits: 3 }] },
+      { id: 'tendrils', name: '촉수', effects: [{ op: 'attack', amount: 6, hits: 3 }] },
       {
         id: 'corrupt',
         name: '오염',
@@ -468,7 +468,7 @@ export const enemies = [
         name: '교란',
         effects: [{ op: 'applyStatus', status: 'weak', amount: 2, target: 'player' }],
       },
-      { id: 'overload', name: '과부하', effects: [{ op: 'attack', amount: 21 }] },
+      { id: 'overload', name: '과부하', effects: [{ op: 'attack', amount: 17 }] },
     ],
     phases: [{ cycle: ['barrage', 'jam', 'overload'] }],
   },
@@ -479,12 +479,12 @@ export const enemies = [
     name: '리퍼 혼 스트라이커',
     tier: 'elite',
     attribute: 'data',
-    maxHp: 210,
+    maxHp: 250,
     moves: [
-      { id: 'pierce', name: '꿰뚫기', effects: [{ op: 'attack', amount: 30 }] },
-      { id: 'horn_strike', name: '뿔 찌르기', effects: [{ op: 'attack', amount: 26 }] },
+      { id: 'pierce', name: '꿰뚫기', effects: [{ op: 'attack', amount: 34 }] },
+      { id: 'horn_strike', name: '뿔 찌르기', effects: [{ op: 'attack', amount: 30 }] },
       { id: 'carapace', name: '껍질 두르기', effects: [{ op: 'shield', amount: 20 }] },
-      { id: 'triple_horn', name: '세 번 찌르기', effects: [{ op: 'attack', amount: 9, hits: 3 }] },
+      { id: 'triple_horn', name: '세 번 찌르기', effects: [{ op: 'attack', amount: 10, hits: 3 }] },
     ],
     phases: [{ cycle: ['horn_strike', 'carapace', 'triple_horn'] }],
     // 반응 (02 14.1)
@@ -534,7 +534,7 @@ export const enemies = [
     name: '디 리퍼',
     tier: 'boss',
     attribute: 'none',
-    maxHp: 800,
+    maxHp: 870,
     moves: [
       {
         id: 'analyze',

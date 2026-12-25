@@ -8,14 +8,24 @@ import {
   type ImportResult,
 } from '../spritePack';
 import type { PlaybackSpeed } from '../playback';
+import { canVibrate, playSound, vibrate, type SoundLevel } from '../sound';
 import { useGame, type Panel } from '../store';
+import { BattleInfoContent } from './BattleInfo';
 import { CodexContent } from './Codex';
 import { GuideContent } from './Guide';
 import { InfoContent } from './Info';
+import { PileContent } from './PileView';
+import { PILE_TITLE, type PileKind } from '../pile';
 
 const SPEED_OPTIONS: { value: PlaybackSpeed; label: string }[] = [
   { value: 'normal', label: '보통' },
   { value: 'fast', label: '빠르게' },
+  { value: 'off', label: '끄기' },
+];
+
+const SOUND_OPTIONS: { value: SoundLevel; label: string }[] = [
+  { value: 'high', label: '크게' },
+  { value: 'low', label: '작게' },
   { value: 'off', label: '끄기' },
 ];
 
@@ -78,6 +88,8 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
   const setSpeed = useGame((s) => s.setSpeed);
   const sound = useGame((s) => s.sound);
   const setSound = useGame((s) => s.setSound);
+  const vibration = useGame((s) => s.vibration);
+  const setVibration = useGame((s) => s.setVibration);
   const phase = useGame((s) => s.state.phase);
   const newGame = useGame((s) => s.newGame);
   const [confirmQuit, setConfirmQuit] = useState(false);
@@ -103,21 +115,48 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
       </div>
 
       <p className="mt-4 mb-2 text-sm text-slate-400">효과음</p>
-      <div className="grid grid-cols-2 gap-2">
-        {[true, false].map((on) => (
+      <div className="grid grid-cols-3 gap-2">
+        {SOUND_OPTIONS.map((o) => (
           <button
-            key={String(on)}
+            key={o.value}
             type="button"
-            data-sound={on ? 'on' : 'off'}
-            onClick={() => setSound(on)}
+            data-sound={o.value}
+            onClick={() => {
+              setSound(o.value);
+              playSound('cardGain'); // 고른 크기를 바로 들려줌
+            }}
             className={`min-h-11 rounded-lg text-sm font-bold ${
-              sound === on ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'
+              sound === o.value ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'
             }`}
           >
-            {on ? '켜기' : '끄기'}
+            {o.label}
           </button>
         ))}
       </div>
+
+      {canVibrate() && (
+        <>
+          <p className="mt-4 mb-2 text-sm text-slate-400">진동 (휴대폰)</p>
+          <div className="grid grid-cols-2 gap-2">
+            {[true, false].map((on) => (
+              <button
+                key={String(on)}
+                type="button"
+                data-vibration={on ? 'on' : 'off'}
+                onClick={() => {
+                  setVibration(on);
+                  vibrate('hurt'); // 켜면 바로 느껴 보게
+                }}
+                className={`min-h-11 rounded-lg text-sm font-bold ${
+                  vibration === on ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                {on ? '켜기' : '끄기'}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <SpritePackSection />
 
@@ -244,7 +283,13 @@ const TITLES: Record<Panel, string> = {
   guide: '하는 법',
   info: '정보',
   codex: '도감',
+  battleInfo: '전투 정보',
+  ...PILE_TITLE,
 };
+
+function isPilePanel(panel: Panel): panel is PileKind {
+  return panel in PILE_TITLE;
+}
 
 export function PanelHost() {
   const panel = useGame((s) => s.panel);
@@ -257,6 +302,8 @@ export function PanelHost() {
       {panel === 'guide' && <GuideContent />}
       {panel === 'info' && <InfoContent />}
       {panel === 'codex' && <CodexContent />}
+      {panel === 'battleInfo' && <BattleInfoContent />}
+      {isPilePanel(panel) && <PileContent kind={panel} />}
     </Modal>
   );
 }
