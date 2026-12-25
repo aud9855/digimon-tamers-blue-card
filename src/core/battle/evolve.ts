@@ -44,11 +44,11 @@ export function evolveCost(state: GameState): number | null {
   const skipped = stageIndex(next) - stageIndex(battle.stage) - 1;
   const skip = skipped * constants.SKIP_EVOLVE_COST;
   // 기다린 턴 할인 (02 3.7): 할인으로는 1 아래로 안 감
-  const waited = Math.max(
-    1,
-    baseEvolveCost(next, run.maxStage) -
-      (constants.EVOLVE_WAIT_DISCOUNT + evolveWaitBonus(state)) * (battle.turn - 1),
-  );
+  const perTurn =
+    constants.EVOLVE_WAIT_DISCOUNT +
+    evolveWaitBonus(state) +
+    (skipped > 0 ? constants.SKIP_EVOLVE_WAIT_BONUS : 0);
+  const waited = Math.max(1, baseEvolveCost(next, run.maxStage) - perTurn * (battle.turn - 1));
   return Math.max(0, waited + skip + evolveCostDelta(state));
 }
 
