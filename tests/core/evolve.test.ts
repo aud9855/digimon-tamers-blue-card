@@ -95,9 +95,9 @@ describe('진화 처리 (02 3.7)', () => {
     const state = makeBattle({ maxStage: 'mega', memory: 3, hand: ['strike'] });
     let s = act(state, { type: 'evolve' }).state;
     s = act(s, { type: 'evolve' }).state;
-    // 완전체 power 1, 진화로 얻은 열기 3: 타격 6 + 1 + 3 = 10 (속성 none 상대)
+    // 완전체 power 1, 진화로 얻은 열기 2: 타격 6 + 1 + 2 = 9 (속성 none 상대)
     const after = play(s, 'strike', 0).state;
-    expect(battleOf(after).enemies[0]?.hp).toBe(90);
+    expect(battleOf(after).enemies[0]?.hp).toBe(91);
   });
 
   it('손패가 가득이면 필살기는 버림 더미로', () => {

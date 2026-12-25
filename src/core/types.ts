@@ -63,15 +63,15 @@ export interface AmountPer {
 /** 형태 패시브 (02 18절). 테이머마다 한 가지 싸우는 법, 형태마다 수치가 다름 */
 export interface FormPassive {
   name: string;
-  /** 과열: 공격 카드를 낼 때마다 열기, 열기마다 피해. 턴 끝에 limit을 넘으면 HP를 잃음 */
+  /** 과열: 공격 카드를 낼 때마다 열기, 열기마다 피해. 턴 끝에 limit을 넘으면 HP를 잃고 식음 */
   heat?: {
     perAttack: number;
     damage: number;
     limit: number;
     burnHp: number;
     onEvolve?: number;
-    /** 참이면 턴 끝에 열기가 limit으로 줄지 않음 */
-    uncapped?: boolean;
+    /** limit을 넘긴 턴 끝에 열기가 이 값이 됨. 없으면 식지 않음 */
+    coolTo?: number;
   };
   /** 연계: 한 턴에 every장째마다 여우불 */
   combo?: { every: number; damage: number; shots: number; shield?: number };

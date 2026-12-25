@@ -38,13 +38,14 @@ describe('과열 (02 18.2)', () => {
     expect(enemyHp(play(s2, 'strike', 0).state)).toBe(94 - 6 - heat.damage * heat.perAttack);
   });
 
-  it('턴 끝에 한도를 넘으면 HP를 잃고 한도로 식음. 한도까지는 그대로', () => {
-    const { limit, burnHp } = part('guilmon', 'rookie', 'heat');
+  it('턴 끝에 한도를 넘으면 HP를 잃고 크게 식음. 한도까지는 그대로', () => {
+    const { limit, burnHp, coolTo } = part('guilmon', 'rookie', 'heat');
     const hot = makeBattle({ gauge: limit + 3, hp: 40 });
     expect(previewIncoming(hot)?.hpLost).toBe(burnHp);
     const after = endTurn(hot).state;
     expect(after.run?.hp).toBe(40 - burnHp);
-    expect(battleOf(after).gauge).toBe(limit);
+    expect(battleOf(after).gauge).toBe(coolTo);
+    expect(coolTo).toBeLessThan(limit);
     const safe = endTurn(makeBattle({ gauge: limit, hp: 40 })).state;
     expect(safe.run?.hp).toBe(40);
     expect(battleOf(safe).gauge).toBe(limit);
@@ -55,7 +56,7 @@ describe('과열 (02 18.2)', () => {
     expect(endTurn(makeBattle({ gauge: limit + 1, hp: 1 })).state.phase).toBe('runLost');
   });
 
-  it('듀크몬은 HP를 잃지 않고, 메기드라몬은 식지 않음', () => {
+  it('듀크몬은 HP를 잃지 않고 한도까지만 식고, 메기드라몬은 식지 않음', () => {
     const duke = part('guilmon', 'mega', 'heat');
     const s = endTurn(makeBattle({ stage: 'mega', gauge: duke.limit + 2, hp: 40 })).state;
     expect(s.run?.hp).toBe(40);

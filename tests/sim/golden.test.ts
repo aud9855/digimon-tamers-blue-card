@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { runOne } from '../../src/sim/runner';
 
 // 골든 값: 규칙이나 수치를 일부러 바꿨을 때만, 이유를 커밋 메시지에 적고 갱신합니다 (03 8.1).
-// 마지막 갱신: 2026-12-25 형태 패시브와 그에 맞춘 카드·형태·HP 수치 (02 18절)
+// 마지막 갱신: 2026-12-25 과열이 넘치면 크게 식게 바꿈, 봇이 한도를 살핌 (02 18.2)
 const GOLDEN_SEED_12345 = {
   won: true,
   battles: 16,
-  finalHp: 36,
+  finalHp: 55,
   deck: [
     'attack_plugin',
     'attack_plugin',
