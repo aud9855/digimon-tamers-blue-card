@@ -235,6 +235,7 @@ export interface BattleState {
   rampage: boolean;                      // 폭주 진화 중 (02 13.2)
   handChoice: CardInstance[][] | null;   // 두 사람의 카드: 고를 두 묶음 (고르기 전까지, 02 13.3)
   cardsPlayedThisTurn: number;           // 이번 턴에 낸 카드 수. 카드를 옮긴 뒤 올림 (02 12.3)
+  chain?: { length: number; attack: boolean }; // 연계로 이은 장수와 마지막 카드가 공격인지 (02 18.3)
   gauge?: number;                        // 패시브 게이지 (02 18.1). 옛 저장에는 없음
   drawPile: CardInstance[]; hand: CardInstance[]; discardPile: CardInstance[]; exhaustPile: CardInstance[];
   companions: CardInstance[];            // 동료 자리 (02 12.6)
@@ -485,6 +486,8 @@ interface IntentView {
 5-1. **회복** (2026-11-17 추가): 잃은 HP가 회복량 이상이면 회복 카드를 당겨쓰지 않고 냄.
 6. **마무리** (T0-11에서 추가): 당겨써서라도 낸 공격 카드 하나로 적 하나를 쓰러뜨릴 수 있으면, 그런 카드 중 비용이 가장 적은 것. 쓰러뜨린 적은 가속을 받지 않으므로 사람이라면 할 만한 당겨쓰기입니다.
 7. 턴 끝.
+
+은세나(연계, 02 18.3)는 위에서 고른 카드들을 그대로 내되 **순서만** 바꿉니다: 지금 상태의 복사본에서 이번 턴을 끝까지 해 보고, 지금 손패에 있던 카드 중 연계를 잇는 종류를 먼저 냅니다. 이번 턴에 이기는 순서면 바꾸지 않습니다. (2026-12-25 추가)
 
 **`greedy`** (전투 밖):
 - 지도: 다음 칸 점수가 가장 높은 것. HP 50% 미만이면 휴식 > 이벤트 > 상점 > 보물 > 전투 > 강적, 아니면 강적(HP 70% 이상일 때) > 보물 > 전투 > 이벤트 > 상점 > 휴식. HP 50~70%에서는 강적을 맨 뒤로 둡니다.

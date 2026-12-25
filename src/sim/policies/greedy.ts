@@ -5,6 +5,7 @@ import {
   foxfireShots,
   gaugeOf,
   isWeakened,
+  nextChain,
   scaledAmount,
   scaledHits,
 } from '../../core/passive';
@@ -179,7 +180,7 @@ function expectedDamage(state: GameState, card: CardInstance, targetIndex: numbe
   const combo = currentPassive(state)?.combo;
   // 이 카드로 연계가 터지면 여우불까지 (02 18.3)
   let shots =
-    combo && (battle.cardsPlayedThisTurn + 1) % combo.every === 0
+    combo && nextChain(battle.chain, getCard(card.defId).type).length >= combo.every
       ? combo.shots + gaugeOf(state)
       : 0;
   for (const e of effectsOf(state, card, targetIndex)) {
@@ -569,6 +570,43 @@ function incomingWithAccel(state: GameState, debt: number): number {
   return total - battle.shield - battle.tempHp;
 }
 
+/** 은세나: 이번 턴에 낼 카드는 그대로 두고, 공격과 스킬이 번갈아 나가게 순서만 바꿈 (02 18.3) */
+function chainOrder(state: GameState, legal: Action[], base: Action, ctx: PolicyContext): Action {
+  const battle = state.battle;
+  if (!battle || !currentPassive(state)?.combo || base.type !== 'playCard') return base;
+  // 지금 손패에서 이번 턴에 낼 카드: 원래 순서로 끝까지 해 봄
+  const inHand = new Set(battle.hand.map((c) => c.uid));
+  const plan: { attack: boolean; action: PlayAction }[] = [];
+  let sim = state;
+  for (let step = 0; step < 30; step++) {
+    const next = step === 0 ? base : battleAction(sim, getLegalActions(sim), ctx);
+    if (next.type === 'endTurn') break;
+    if (next.type === 'playCard' && inHand.has(next.cardUid)) {
+      const card = cardOf(sim, next.cardUid);
+      if (card) plan.push({ attack: isAttackCard(card), action: next });
+    }
+    sim = applyAction(sim, next).state;
+    // 이번 턴에 이기면 순서를 바꾸지 않음
+    if (sim.phase !== 'battle') return base;
+    if (sim.battle?.handChoice) break;
+  }
+  const attacks = plan.filter((p) => p.attack).length;
+  // 이어야 할 종류. 첫 카드면 더 많은 종류로 시작
+  const want = battle.chain
+    ? !battle.chain.attack
+    : attacks * 2 === plan.length
+      ? plan[0]?.attack
+      : attacks * 2 > plan.length;
+  for (const p of plan) {
+    if (p.attack !== want) continue;
+    const card = cardOf(state, p.action.cardUid);
+    if (!card || costOf(state, card) > battle.memory) continue;
+    const options = playActions(legal).filter((a) => a.cardUid === p.action.cardUid);
+    if (options.length > 0) return chooseTarget(state, card, options);
+  }
+  return base;
+}
+
 // ── 전투 밖 ──
 
 // 보스 칩 하나만 가진 판의 봇 승률 평균이 높은 순서 (docs/balance/M2.md 확장 4차)
@@ -710,7 +748,7 @@ export const greedyPolicy: Policy = (state, legal, ctx) => {
         ? { type: 'startRun', tamerId: ctx.tamerId, hazard: ctx.hazard }
         : { type: 'startRun', tamerId: ctx.tamerId };
     case 'battle':
-      return battleAction(state, legal, ctx);
+      return chainOrder(state, legal, battleAction(state, legal, ctx), ctx);
     case 'map':
       return mapAction(state, legal);
     case 'reward':

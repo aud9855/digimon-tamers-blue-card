@@ -27,6 +27,8 @@ export interface BattleOptions {
   tamerId?: TamerId;
   /** 패시브 게이지 (02 18.1) */
   gauge?: number;
+  /** 연계로 이은 장수 (02 18.3) */
+  chain?: BattleState['chain'];
   /** 고른 변이 id (02 15.1) */
   mutation?: string;
   seed?: number;
@@ -118,6 +120,7 @@ export function makeBattle(opts: BattleOptions = {}): GameState {
     companions: makeCards(state, opts.companions ?? []),
     enemies,
     ...(opts.gauge === undefined ? {} : { gauge: opts.gauge }),
+    ...(opts.chain === undefined ? {} : { chain: opts.chain }),
   };
   state.phase = 'battle';
   return state;

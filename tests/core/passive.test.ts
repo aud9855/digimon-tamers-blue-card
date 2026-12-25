@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { playerHitDamage } from '../../src/core/battle/damage';
 import { runEffects } from '../../src/core/battle/effects';
 import { describeCard, describeGauge, describePassive } from '../../src/core/describe';
+import { nextChain } from '../../src/core/passive';
 import { previewAttack, previewIncoming } from '../../src/core/preview';
 import type { Effect, FormDef, GameEvent, GameState, Stage } from '../../src/core/types';
 import { getForm, getForms, getRampageForm, overrideRegistry } from '../../src/data/index';
@@ -90,29 +91,76 @@ describe('과열 (02 18.2)', () => {
 describe('연계와 여우불 (02 18.3)', () => {
   const rika = (opts: Parameters<typeof makeBattle>[0]) => makeBattle({ tamerId: 'rika', ...opts });
 
-  it('정한 장수째마다 여우불이 나감', () => {
+  const foxfires = (events: GameEvent[]) => eventsOf(events, 'damage').filter((e) => e.foxfire);
+  /** 다음 스킬로 정한 장수를 채우는 상태 */
+  const ready = (every: number) => ({ length: every - 1, attack: true });
+
+  it('공격과 스킬을 번갈아 정한 장수째부터 이을 때마다 여우불이 나감', () => {
     const combo = part('renamon', 'rookie', 'combo');
-    const s = rika({ hand: ['guard'], cardsPlayedThisTurn: combo.every - 1 });
-    const { state, events } = play(s, 'guard');
-    expect(eventsOf(events, 'damage').filter((e) => e.foxfire)).toHaveLength(combo.shots);
+    let s = rika({ hand: ['strike', 'guard', 'strike', 'guard', 'strike'], memory: 10 });
+    ['strike', 'guard', 'strike', 'guard', 'strike'].forEach((id, i) => {
+      const r = play(s, id, id === 'strike' ? 0 : undefined);
+      expect(foxfires(r.events)).toHaveLength(i + 1 >= combo.every ? combo.shots : 0);
+      expect(battleOf(r.state).chain?.length).toBe(i + 1);
+      s = r.state;
+    });
+  });
+
+  it('같은 종류를 이어 내면 1부터 다시 셈', () => {
+    const { every } = part('renamon', 'rookie', 'combo');
+    const s = rika({ hand: ['strike'], chain: ready(every) });
+    const { state, events } = play(s, 'strike', 0);
+    expect(foxfires(events)).toHaveLength(0);
+    expect(battleOf(state).chain).toEqual({ length: 1, attack: true });
+  });
+
+  it('여우불은 지금 형태의 피해를 주고, 턴이 바뀌면 연계가 끊김', () => {
+    const combo = part('renamon', 'rookie', 'combo');
+    const { state } = play(rika({ hand: ['guard'], chain: ready(combo.every) }), 'guard');
     expect(enemyHp(state)).toBe(100 - combo.damage * combo.shots);
-    const early = play(rika({ hand: ['guard'], cardsPlayedThisTurn: 0 }), 'guard');
-    expect(eventsOf(early.events, 'damage')).toHaveLength(0);
+    expect(battleOf(endTurn(state).state).chain).toBeUndefined();
+  });
+
+  it('동료는 스킬, 필살기는 공격으로 셈', () => {
+    const after = (type: Parameters<typeof nextChain>[1], attack: boolean) =>
+      nextChain({ length: 1, attack }, type).length;
+    expect(after('companion', true)).toBe(2);
+    expect(after('companion', false)).toBe(1);
+    expect(after('signature', false)).toBe(2);
+    expect(after('signature', true)).toBe(1);
+  });
+
+  it('연계 패시브가 없는 형태는 세지 않음', () => {
+    const { state } = play(makeBattle({ hand: ['guard'] }), 'guard');
+    expect(battleOf(state).chain).toBeUndefined();
   });
 
   it('도사몬은 연계할 때 실드도 얻음', () => {
     const combo = part('renamon', 'ultimate', 'combo');
-    const s = rika({ stage: 'ultimate', hand: ['strike'], cardsPlayedThisTurn: combo.every - 1 });
+    const s = rika({
+      stage: 'ultimate',
+      hand: ['strike'],
+      chain: { length: combo.every - 1, attack: false },
+    });
     expect(battleOf(play(s, 'strike', 0).state).shield).toBe(combo.shield);
   });
 
   it('더해진 여우불은 전투 동안 남고 상태 줄에 보임', () => {
     const combo = part('renamon', 'rookie', 'combo');
-    const s = rika({ hand: ['guard'], cardsPlayedThisTurn: combo.every - 1 });
+    const s = rika({ hand: ['guard'], chain: ready(combo.every) });
     run(s, [{ op: 'gainFoxfire', amount: 2 }]);
-    expect(describeGauge(s)?.extra).toContain('+2');
-    const { events } = play(s, 'guard');
-    expect(eventsOf(events, 'damage')).toHaveLength(combo.shots + 2);
+    expect(describeGauge(s)?.extra).toBe(`스킬이면 여우불 ${combo.shots + 2}`);
+    expect(foxfires(play(s, 'guard').events)).toHaveLength(combo.shots + 2);
+  });
+
+  it('상태 줄이 다음에 이을 종류를 알려 줌', () => {
+    expect(describeGauge(rika({}))).toEqual({ name: '연계', value: 0 });
+    expect(describeGauge(rika({ gauge: 1 }))?.extra).toBe('여우불 +1');
+    expect(describeGauge(rika({ chain: { length: 1, attack: false } }))).toEqual({
+      name: '연계',
+      value: 1,
+      extra: '다음은 공격',
+    });
   });
 
   it('카드의 여우불은 이번 턴에 낸 카드 수만큼 더 쏠 수 있음', () => {
@@ -124,7 +172,7 @@ describe('연계와 여우불 (02 18.3)', () => {
 
   it('연계 여우불은 카드 예상 피해에 들어가지 않음', () => {
     const combo = part('renamon', 'rookie', 'combo');
-    const s = rika({ hand: ['strike'], cardsPlayedThisTurn: combo.every - 1 });
+    const s = rika({ hand: ['strike'], chain: { length: combo.every - 1, attack: false } });
     expect(previewAttack(s, handUid(s, 'strike'))[0]?.damage).toBe(6);
   });
 });

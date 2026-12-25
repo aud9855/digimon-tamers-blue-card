@@ -351,7 +351,8 @@ export function describePassive(passive: FormPassive): string {
     parts.push(`턴 끝에 열기가 ${heat.limit}보다 많으면 ${burn}${cool}`);
   }
   if (combo) {
-    parts.push(`한 턴에 카드 ${combo.every}장째마다 여우불 ${combo.shots}발`);
+    const from = combo.every > 2 ? `한 턴에 ${combo.every}장째부터 ` : '';
+    parts.push(`공격과 스킬을 번갈아 내면 ${from}이을 때마다 여우불 ${combo.shots}발`);
     if (combo.shield) parts.push(`그때마다 실드 ${combo.shield}`);
     parts.push(`여우불: 무작위 적에게 피해 ${combo.damage}`);
   }
@@ -375,9 +376,9 @@ export function describePassive(passive: FormPassive): string {
 export interface GaugeView {
   name: string;
   value: number;
-  /** 열기는 넘으면 HP를 잃는 값, 연계는 채우면 여우불이 나가는 장수 */
+  /** 열기: 넘으면 HP를 잃는 값 */
   limit?: number;
-  /** 이번 전투에서 더해진 것 */
+  /** 연계: 다음에 이을 종류와 그때 나갈 여우불. 아직 안 이었으면 더해진 여우불 */
   extra?: string;
 }
 
@@ -387,13 +388,17 @@ export function describeGauge(state: GameState): GaugeView | null {
   if (!passive || !battle) return null;
   if (passive.heat) return { name: '열기', value: gaugeOf(state), limit: passive.heat.limit };
   if (passive.combo) {
-    const { every } = passive.combo;
+    const { every, shots } = passive.combo;
     const more = gaugeOf(state);
+    const { chain } = battle;
+    if (!chain) {
+      return { name: '연계', value: 0, ...(more > 0 ? { extra: `여우불 +${more}` } : {}) };
+    }
+    const next = chain.attack ? '스킬' : '공격';
     return {
       name: '연계',
-      value: battle.cardsPlayedThisTurn % every,
-      limit: every,
-      ...(more > 0 ? { extra: `여우불 +${more}` } : {}),
+      value: chain.length,
+      extra: chain.length + 1 >= every ? `${next}이면 여우불 ${shots + more}` : `다음은 ${next}`,
     };
   }
   if (passive.debt) return { name: '빚', value: debtOf(state) };

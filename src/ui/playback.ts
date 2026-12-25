@@ -150,9 +150,13 @@ export function applyEventToView(view: GameState, event: GameEvent): void {
     case 'gaugeChanged':
       battle.gauge = event.gauge;
       return;
+    case 'chainChanged':
+      battle.chain = event.chain;
+      return;
     case 'turnStarted':
       battle.turn = event.turn;
       battle.cardsPlayedThisTurn = 0;
+      delete battle.chain;
       return;
     case 'cardPlayed': {
       battle.cardsPlayedThisTurn += 1;

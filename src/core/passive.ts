@@ -1,6 +1,15 @@
 // 형태 패시브 (02 18절): 지금 형태의 싸우는 법과, "열기만큼" 같은 비례 효과의 계산
 import { currentForm, requireBattle } from './helpers';
-import type { EnemyState, Effect, FormPassive, GameEvent, GameState, ScaleSource } from './types';
+import type {
+  CardType,
+  ComboChain,
+  EnemyState,
+  Effect,
+  FormPassive,
+  GameEvent,
+  GameState,
+  ScaleSource,
+} from './types';
 
 /** 지금 형태의 패시브 (전투 밖에서는 성장기) */
 export function currentPassive(state: GameState): FormPassive | undefined {
@@ -25,6 +34,12 @@ export function debtOf(state: GameState): number {
   const battle = requireBattle(state);
   const carried = currentPassive(state)?.debt ? gaugeOf(state) : 0;
   return Math.max(0, -battle.memory, carried);
+}
+
+/** 이 종류의 카드를 내면 연계가 어떻게 되는지: 앞 카드와 종류가 다르면 잇고, 같으면 1부터 (02 18.3) */
+export function nextChain(chain: ComboChain | undefined, type: CardType): ComboChain {
+  const attack = type === 'attack' || type === 'signature';
+  return { length: chain && chain.attack !== attack ? chain.length + 1 : 1, attack };
 }
 
 /** 약점: 약화나 취약에 걸림 (02 18.5) */
