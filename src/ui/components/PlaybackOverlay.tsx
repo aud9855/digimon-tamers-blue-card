@@ -132,6 +132,16 @@ function Effect({ item, view, ms }: { item: PlaybackItem; view: GameState; ms: n
           ms={ms}
         />
       );
+    case 'passiveTriggered':
+      return (
+        <Floating
+          who="player"
+          text={`${getFormById(e.formId).passive?.name ?? ''}!`}
+          className="text-base text-orange-200"
+          item={item}
+          ms={ms}
+        />
+      );
     case 'accelChanged':
       return e.accel > 0 ? (
         <Floating

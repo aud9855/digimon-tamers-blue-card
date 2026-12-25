@@ -23,6 +23,12 @@ const SAMPLES: { [K in Effect['op']]: Extract<Effect, { op: K }> } = {
   ifEvolvedThisTurn: { op: 'ifEvolvedThisTurn', then: [{ op: 'draw', count: 1 }] },
   ifPlayedThisTurn: { op: 'ifPlayedThisTurn', min: 1, then: [{ op: 'heal', amount: 1 }] },
   ifNthCardThisTurn: { op: 'ifNthCardThisTurn', n: 0, then: [{ op: 'shield', amount: 1 }] },
+  gainHeat: { op: 'gainHeat', amount: 1 },
+  clearHeat: { op: 'clearHeat' },
+  foxfire: { op: 'foxfire', count: 2, perCard: true },
+  gainFoxfire: { op: 'gainFoxfire', amount: 1 },
+  ifTargetWeakened: { op: 'ifTargetWeakened', then: [{ op: 'shield', amount: 1 }] },
+  ifDebt: { op: 'ifDebt', then: [{ op: 'draw', count: 1 }] },
 };
 
 function probeCard(effect: Effect): CardDef {

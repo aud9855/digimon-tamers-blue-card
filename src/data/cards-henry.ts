@@ -65,8 +65,30 @@ export const henryCards = [
     type: 'attack',
     rarity: 'common',
     pool: 'henry',
-    base: { cost: 1, effects: [{ op: 'damage', amount: 2, hits: 5, target: 'randomEnemy' }] },
-    upgraded: { cost: 1, effects: [{ op: 'damage', amount: 2, hits: 7, target: 'randomEnemy' }] },
+    base: {
+      cost: 1,
+      effects: [
+        {
+          op: 'damage',
+          amount: 2,
+          target: 'randomEnemy',
+          hits: 4,
+          hitsPer: { source: 'shield', every: 6, max: 4 },
+        },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        {
+          op: 'damage',
+          amount: 2,
+          target: 'randomEnemy',
+          hits: 6,
+          hitsPer: { source: 'shield', every: 6, max: 4 },
+        },
+      ],
+    },
   },
   {
     id: 'shield_rush',
@@ -74,8 +96,20 @@ export const henryCards = [
     type: 'attack',
     rarity: 'common',
     pool: 'henry',
-    base: { cost: 2, effects: [dmg(9), shield(9)] },
-    upgraded: { cost: 2, effects: [dmg(12), shield(12)] },
+    base: {
+      cost: 2,
+      effects: [
+        { op: 'shield', amount: 8 },
+        { op: 'damage', amount: 3, target: 'enemy', amountPer: { source: 'shield', times: 0.5 } },
+      ],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        { op: 'shield', amount: 11 },
+        { op: 'damage', amount: 5, target: 'enemy', amountPer: { source: 'shield', times: 0.5 } },
+      ],
+    },
   },
   {
     id: 'kung_fu',
@@ -100,8 +134,30 @@ export const henryCards = [
     type: 'attack',
     rarity: 'uncommon',
     pool: 'henry',
-    base: { cost: 2, effects: [dmg(3, 5)] },
-    upgraded: { cost: 2, effects: [dmg(4, 5)] },
+    base: {
+      cost: 2,
+      effects: [
+        {
+          op: 'damage',
+          amount: 3,
+          target: 'enemy',
+          hits: 4,
+          hitsPer: { source: 'shield', every: 8, max: 4 },
+        },
+      ],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        {
+          op: 'damage',
+          amount: 4,
+          target: 'enemy',
+          hits: 4,
+          hitsPer: { source: 'shield', every: 8, max: 4 },
+        },
+      ],
+    },
   },
   {
     id: 'fortify',
@@ -146,8 +202,30 @@ export const henryCards = [
     type: 'attack',
     rarity: 'rare',
     pool: 'henry',
-    base: { cost: 3, effects: [dmg(6, 4)] },
-    upgraded: { cost: 3, effects: [dmg(8, 4)] },
+    base: {
+      cost: 3,
+      effects: [
+        {
+          op: 'damage',
+          amount: 6,
+          target: 'enemy',
+          hits: 3,
+          hitsPer: { source: 'shield', every: 10, max: 4 },
+        },
+      ],
+    },
+    upgraded: {
+      cost: 3,
+      effects: [
+        {
+          op: 'damage',
+          amount: 8,
+          target: 'enemy',
+          hits: 3,
+          hitsPer: { source: 'shield', every: 10, max: 4 },
+        },
+      ],
+    },
   },
   {
     id: 'unshaken',
@@ -203,8 +281,32 @@ export const henryCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 1, effects: [dmg(3, 4)], keywords: ['retain'] },
-    upgraded: { cost: 1, effects: [dmg(3, 4)], keywords: ['retain'] },
+    base: {
+      cost: 1,
+      effects: [
+        {
+          op: 'damage',
+          amount: 3,
+          target: 'enemy',
+          hits: 3,
+          hitsPer: { source: 'shield', every: 8, max: 3 },
+        },
+      ],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        {
+          op: 'damage',
+          amount: 3,
+          target: 'enemy',
+          hits: 3,
+          hitsPer: { source: 'shield', every: 8, max: 3 },
+        },
+      ],
+      keywords: ['retain'],
+    },
   },
   {
     id: 'rapid_fire',
@@ -214,12 +316,28 @@ export const henryCards = [
     pool: 'none',
     base: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 5, hits: 5, target: 'randomEnemy' }],
+      effects: [
+        {
+          op: 'damage',
+          amount: 5,
+          target: 'randomEnemy',
+          hits: 4,
+          hitsPer: { source: 'shield', every: 10, max: 4 },
+        },
+      ],
       keywords: ['retain'],
     },
     upgraded: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 5, hits: 5, target: 'randomEnemy' }],
+      effects: [
+        {
+          op: 'damage',
+          amount: 5,
+          target: 'randomEnemy',
+          hits: 4,
+          hitsPer: { source: 'shield', every: 10, max: 4 },
+        },
+      ],
       keywords: ['retain'],
     },
   },
@@ -229,7 +347,31 @@ export const henryCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 3, effects: [dmg(15, 2), shield(10)], keywords: ['retain'] },
-    upgraded: { cost: 3, effects: [dmg(15, 2), shield(10)], keywords: ['retain'] },
+    base: {
+      cost: 3,
+      effects: [
+        { op: 'shield', amount: 10 },
+        {
+          op: 'damage',
+          amount: 15,
+          target: 'enemy',
+          hitsPer: { source: 'shield', every: 15, max: 3 },
+        },
+      ],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 3,
+      effects: [
+        { op: 'shield', amount: 10 },
+        {
+          op: 'damage',
+          amount: 15,
+          target: 'enemy',
+          hitsPer: { source: 'shield', every: 15, max: 3 },
+        },
+      ],
+      keywords: ['retain'],
+    },
   },
 ] satisfies CardDef[];

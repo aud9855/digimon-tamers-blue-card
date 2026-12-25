@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Effect, Rarity, TamerId } from '../../src/core/types';
+import type { Effect, FormPassive, Rarity, TamerId } from '../../src/core/types';
 import {
   constants,
   getAllEncounters,
@@ -113,6 +113,21 @@ describe('id (03 6절)', () => {
       ...getTamers(),
     ];
     for (const item of all) expect(item.id).toMatch(ID_PATTERN);
+  });
+
+  it('모든 형태에 패시브가 있고, 같은 계열은 같은 종류 (02 18절)', () => {
+    const kindOf = (passive: FormPassive | undefined) =>
+      Object.keys(passive ?? {})
+        .filter((k) => k !== 'name')
+        .join();
+    const byLine = new Map<string, Set<string>>();
+    for (const form of getForms()) {
+      expect(kindOf(form.passive), form.id).not.toBe('');
+      byLine.set(form.line, (byLine.get(form.line) ?? new Set()).add(kindOf(form.passive)));
+    }
+    for (const [line, kinds] of byLine) expect(kinds.size, line).toBe(1);
+    // 계열끼리는 서로 다른 싸우는 법
+    expect(new Set([...byLine.values()].map((k) => [...k][0])).size).toBe(byLine.size);
   });
 
   it('계열과 단계마다 형태가 하나뿐', () => {

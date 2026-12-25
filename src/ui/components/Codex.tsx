@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import {
   describeCard,
   describeEnemyMove,
+  describePassive,
   type EnemyDef,
   type FormDef,
   type TamerDef,
@@ -156,6 +157,12 @@ export function FormDetail({ form }: { form: FormDef }) {
           </>
         )}
       </span>
+      {form.passive && (
+        <span className="mt-2 block">
+          패시브 <b className="text-orange-200">{form.passive.name}</b>{' '}
+          {describePassive(form.passive)}
+        </span>
+      )}
       {card && (
         <span className="mt-2 block">
           필살기 <b className="text-amber-200">{card.name}</b> (비용 {card.base.cost}){' '}

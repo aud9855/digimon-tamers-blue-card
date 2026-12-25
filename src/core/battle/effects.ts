@@ -2,6 +2,15 @@
 import { livingEnemyIndexes, requireBattle, stageIndex, unreachable } from '../helpers';
 import { nextInt } from '../rng';
 import type { Effect, GameEvent, GameState, StatusId, Who } from '../types';
+import {
+  currentPassive,
+  foxfireShots,
+  gaugeOf,
+  isWeakened,
+  scaledAmount,
+  scaledHits,
+  setGauge,
+} from '../passive';
 import { heal, hitEnemy, loseHp } from './damage';
 import { allEnemiesDead, battleStopped } from './outcome';
 import { createTempCards, drawCards } from './piles';
@@ -35,10 +44,12 @@ function runEffect(state: GameState, events: GameEvent[], effect: Effect, ctx: E
     case 'damage':
       runDamage(state, events, effect, ctx);
       return;
-    case 'shield':
-      battle.shield += effect.amount;
-      events.push({ type: 'shieldGained', target: 'player', amount: effect.amount });
+    case 'shield': {
+      const amount = scaledAmount(state, effect);
+      battle.shield += amount;
+      events.push({ type: 'shieldGained', target: 'player', amount });
       return;
+    }
     case 'draw':
       drawCards(state, events, effect.count);
       return;
@@ -96,8 +107,41 @@ function runEffect(state: GameState, events: GameEvent[], effect: Effect, ctx: E
       // 3.5의 5번에서 실행되므로 방금 낸 카드까지 센 값 (02 4.3)
       if (battle.cardsPlayedThisTurn === effect.n) runEffects(state, events, effect.then, ctx);
       return;
+    case 'gainHeat':
+      setGauge(state, events, gaugeOf(state) + effect.amount);
+      return;
+    case 'clearHeat':
+      setGauge(state, events, 0);
+      return;
+    case 'foxfire':
+      shootFoxfire(state, events, foxfireShots(state, effect));
+      return;
+    case 'gainFoxfire':
+      setGauge(state, events, gaugeOf(state) + effect.amount);
+      return;
+    case 'ifTargetWeakened': {
+      const enemy = ctx.targetIndex === undefined ? undefined : battle.enemies[ctx.targetIndex];
+      const met = enemy !== undefined && isWeakened(enemy);
+      runEffects(state, events, met ? effect.then : (effect.else ?? []), ctx);
+      return;
+    }
+    case 'ifDebt':
+      runEffects(state, events, battle.memory < 0 ? effect.then : (effect.else ?? []), ctx);
+      return;
     default:
       unreachable(effect, '카드 효과');
+  }
+}
+
+/** 여우불: 무작위 적에게 지금 형태의 여우불 피해 (02 18.3). 연계 패시브가 없으면 아무 일도 없음 */
+export function shootFoxfire(state: GameState, events: GameEvent[], shots: number): void {
+  const combo = currentPassive(state)?.combo;
+  if (!combo) return;
+  for (let i = 0; i < shots; i++) {
+    if (mustStop(state)) return;
+    const living = livingEnemyIndexes(requireBattle(state));
+    const target = living[nextInt(state, 'battle', living.length)];
+    if (target !== undefined) hitEnemy(state, events, combo.damage, target, true);
   }
 }
 
@@ -108,21 +152,28 @@ function runDamage(
   ctx: EffectContext,
 ): void {
   const battle = requireBattle(state);
-  const hits = effect.hits ?? 1;
+  // 비례는 효과를 시작할 때 한 번 셈 (02 18.8)
+  const hits = scaledHits(state, effect);
+  const base = scaledAmount(state, effect);
+  const hit = (i: number) => {
+    const enemy = battle.enemies[i];
+    const extra = enemy && isWeakened(enemy) ? (effect.vsWeakened ?? 0) : 0;
+    hitEnemy(state, events, base + extra, i);
+  };
   for (let h = 0; h < hits; h++) {
     if (mustStop(state)) return;
     if (effect.target === 'enemy') {
       const i = ctx.targetIndex;
       if (i === undefined || !battle.enemies[i]?.alive) return; // 대상이 죽으면 남은 hit 건너뜀
-      hitEnemy(state, events, effect.amount, i);
+      hit(i);
     } else if (effect.target === 'randomEnemy') {
       const living = livingEnemyIndexes(battle);
       const i = living[nextInt(state, 'battle', living.length)];
-      if (i !== undefined) hitEnemy(state, events, effect.amount, i);
+      if (i !== undefined) hit(i);
     } else {
       // allEnemies: 살아 있는 적을 앞에서부터 차례로
       for (const i of livingEnemyIndexes(battle)) {
-        hitEnemy(state, events, effect.amount, i);
+        hit(i);
       }
     }
   }

@@ -2,6 +2,7 @@
 import { constants, getRampageForm, getTamer } from '../../data/index';
 import { triggerChips } from '../chips';
 import { formTempHp, requireBattle, requireRun } from '../helpers';
+import { gaugeOf, setGauge } from '../passive';
 import { winIfCleared } from './outcome';
 import type { GameEvent, GameState } from '../types';
 import { createTempCards } from './piles';
@@ -44,6 +45,8 @@ export function rampage(state: GameState, events: GameEvent[]): void {
   // 4.
   battle.evolvedThisTurn = true;
   battle.evolveCount += 1;
+  // 과열: 새 형태가 주는 열기 (02 18.2)
+  setGauge(state, events, gaugeOf(state) + (form.passive?.heat?.onEvolve ?? 0));
   triggerChips(state, events, 'onEvolve');
   winIfCleared(state, events);
 }

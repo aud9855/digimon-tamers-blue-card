@@ -1,7 +1,7 @@
 // 런 정보 줄: HP, 비트, 덱 장수, 칩, 변이 (전투 밖 화면 위쪽)
 import { useState } from 'react';
 import { describeChip, describeMutation, describeTamer, type GameState } from '../../core/index';
-import { getChip, getMutation, getTamer } from '../../data/index';
+import { getChip, getForm, getMutation, getTamer } from '../../data/index';
 import { useGame } from '../store';
 import { SettingsButton } from './Settings';
 import { ChipIcon } from './Sprites';
@@ -12,6 +12,7 @@ export function RunHeader({ state }: { state: GameState }) {
   const setPanel = useGame((s) => s.setPanel);
   if (!run) return null;
   const chips = run.chips.filter((id) => !getChip(id).hidden);
+  const partner = getForm(getTamer(run.tamerId).line, 'rookie');
   const mutation = run.mutation ? getMutation(run.mutation) : null;
   return (
     <div
@@ -69,6 +70,9 @@ export function RunHeader({ state }: { state: GameState }) {
           <p>
             <b className="text-sky-200">{getTamer(run.tamerId).trait}</b>{' '}
             {describeTamer(run.tamerId)}
+          </p>
+          <p>
+            <b className="text-orange-200">{partner.passive?.name}</b> {getTamer(run.tamerId).style}
           </p>
           {chips.map((id) => (
             <p key={id}>

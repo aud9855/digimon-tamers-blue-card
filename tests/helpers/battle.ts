@@ -23,6 +23,10 @@ export type CardSpec = string;
 export interface BattleOptions {
   /** 디지털 해저드 단계 (02 13.6) */
   hazard?: number;
+  /** 테이머 (기본 오유민) */
+  tamerId?: TamerId;
+  /** 패시브 게이지 (02 18.1) */
+  gauge?: number;
   /** 고른 변이 id (02 15.1) */
   mutation?: string;
   seed?: number;
@@ -66,9 +70,9 @@ function makeCards(state: GameState, specs: CardSpec[]): CardInstance[] {
 /** 전투 국면의 상태. 적 정의는 등록돼 있어야 합니다 (fixtures의 시험용 적은 overrideRegistry로). */
 export function makeBattle(opts: BattleOptions = {}): GameState {
   const state = createInitialState(opts.seed ?? 1);
-  const tamer = getTamer('takato');
+  const tamer = getTamer(opts.tamerId ?? 'takato');
   state.run = {
-    tamerId: 'takato',
+    tamerId: tamer.id,
     act: opts.act ?? 1,
     hp: opts.hp ?? tamer.maxHp,
     maxHp: opts.maxHp ?? tamer.maxHp,
@@ -113,6 +117,7 @@ export function makeBattle(opts: BattleOptions = {}): GameState {
     exhaustPile: [],
     companions: makeCards(state, opts.companions ?? []),
     enemies,
+    ...(opts.gauge === undefined ? {} : { gauge: opts.gauge }),
   };
   state.phase = 'battle';
   return state;

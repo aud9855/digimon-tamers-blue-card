@@ -130,8 +130,20 @@ export const rikaCards = [
     type: 'attack',
     rarity: 'uncommon',
     pool: 'rika',
-    base: { cost: 2, effects: [allDmg(6, 2)] },
-    upgraded: { cost: 2, effects: [allDmg(8, 2)] },
+    base: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 6, target: 'allEnemies' },
+        { op: 'foxfire', count: 3 },
+      ],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 8, target: 'allEnemies' },
+        { op: 'foxfire', count: 4 },
+      ],
+    },
   },
   {
     id: 'focus',
@@ -139,27 +151,14 @@ export const rikaCards = [
     type: 'skill',
     rarity: 'uncommon',
     pool: 'rika',
-    base: {
-      cost: 1,
-      effects: [
-        {
-          op: 'ifPlayedThisTurn',
-          min: 3,
-          then: [{ op: 'applyStatus', status: 'strength', amount: 3, target: 'self' }],
-          else: [{ op: 'applyStatus', status: 'strength', amount: 1, target: 'self' }],
-        },
-      ],
-    },
+    base: { cost: 1, effects: [{ op: 'gainFoxfire', amount: 1 }], keywords: ['exhaust'] },
     upgraded: {
       cost: 1,
       effects: [
-        {
-          op: 'ifPlayedThisTurn',
-          min: 3,
-          then: [{ op: 'applyStatus', status: 'strength', amount: 4, target: 'self' }],
-          else: [{ op: 'applyStatus', status: 'strength', amount: 2, target: 'self' }],
-        },
+        { op: 'gainFoxfire', amount: 1 },
+        { op: 'draw', count: 1 },
       ],
+      keywords: ['exhaust'],
     },
   },
   {
@@ -168,8 +167,14 @@ export const rikaCards = [
     type: 'skill',
     rarity: 'uncommon',
     pool: 'rika',
-    base: { cost: 1, effects: [{ op: 'shield', amount: 8 }] },
-    upgraded: { cost: 1, effects: [{ op: 'shield', amount: 11 }] },
+    base: {
+      cost: 1,
+      effects: [{ op: 'shield', amount: 5, amountPer: { source: 'cardsPlayed', times: 2 } }],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [{ op: 'shield', amount: 7, amountPer: { source: 'cardsPlayed', times: 2 } }],
+    },
   },
 
   // ── 희귀 ──
@@ -179,8 +184,30 @@ export const rikaCards = [
     type: 'attack',
     rarity: 'rare',
     pool: 'rika',
-    base: { cost: 1, effects: [randomDmg(3, 5)] },
-    upgraded: { cost: 1, effects: [randomDmg(4, 5)] },
+    base: {
+      cost: 1,
+      effects: [
+        {
+          op: 'damage',
+          amount: 3,
+          target: 'randomEnemy',
+          hits: 3,
+          hitsPer: { source: 'cardsPlayed', every: 1, max: 5 },
+        },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        {
+          op: 'damage',
+          amount: 4,
+          target: 'randomEnemy',
+          hits: 3,
+          hitsPer: { source: 'cardsPlayed', every: 1, max: 5 },
+        },
+      ],
+    },
   },
   {
     id: 'perfect_hand',
@@ -250,8 +277,22 @@ export const rikaCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 1, effects: [allDmg(8)], keywords: ['retain'] },
-    upgraded: { cost: 1, effects: [allDmg(8)], keywords: ['retain'] },
+    base: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 6, target: 'allEnemies' },
+        { op: 'foxfire', count: 1 },
+      ],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 6, target: 'allEnemies' },
+        { op: 'foxfire', count: 1 },
+      ],
+      keywords: ['retain'],
+    },
   },
   {
     id: 'talisman_of_light',
@@ -259,10 +300,14 @@ export const rikaCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 2, effects: [allDmg(6, 2), { op: 'shield', amount: 6 }], keywords: ['retain'] },
+    base: {
+      cost: 2,
+      effects: [allDmg(4), { op: 'foxfire', count: 2 }, { op: 'shield', amount: 6 }],
+      keywords: ['retain'],
+    },
     upgraded: {
       cost: 2,
-      effects: [allDmg(6, 2), { op: 'shield', amount: 6 }],
+      effects: [allDmg(4), { op: 'foxfire', count: 2 }, { op: 'shield', amount: 6 }],
       keywords: ['retain'],
     },
   },
@@ -272,7 +317,15 @@ export const rikaCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 2, effects: [allDmg(10, 2)], keywords: ['retain'] },
-    upgraded: { cost: 2, effects: [allDmg(10, 2)], keywords: ['retain'] },
+    base: {
+      cost: 2,
+      effects: [allDmg(6), { op: 'foxfire', count: 1, perCard: true }],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [allDmg(6), { op: 'foxfire', count: 1, perCard: true }],
+      keywords: ['retain'],
+    },
   },
 ] satisfies CardDef[];

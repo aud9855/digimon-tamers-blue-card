@@ -6,6 +6,7 @@ import {
   describeCard,
   describeIntentDetail,
   describeMatchup,
+  describePassive,
   describeStatuses,
   formPower,
   isMatrix,
@@ -109,7 +110,9 @@ function PartnerInfo({ state }: { state: GameState }) {
   const stage = battle.rampage ? '폭주' : isMatrix(state) ? '매트릭스' : STAGE_LABEL[battle.stage];
   const extra: ExtraStatus[] = [];
   if (battle.shield > 0) {
-    extra.push(['실드', battle.shield, '피해를 먼저 막음, 다음 내 턴이 오면 사라짐']);
+    const keep = form.passive?.shieldKeepPct;
+    const fade = keep ? `다음 내 턴이 오면 ${keep}%만 남음` : '다음 내 턴이 오면 사라짐';
+    extra.push(['실드', battle.shield, `피해를 먼저 막음, ${fade}`]);
   }
   if (battle.tempHp > 0) extra.push(['임시 HP', battle.tempHp, '실드 다음, HP보다 먼저 깎임']);
   return (
@@ -120,6 +123,11 @@ function PartnerInfo({ state }: { state: GameState }) {
         sub={`${stage} · 속성 ${ATTRIBUTE_LABEL[form.attribute]}`}
         hp={`HP ${Math.max(0, run.hp)}/${run.maxHp}`}
       />
+      {form.passive && (
+        <Section title={`패시브: ${form.passive.name}`}>
+          <p data-testid="info-passive">{describePassive(form.passive)}</p>
+        </Section>
+      )}
       <Section title="공격력">
         <p>
           <b className="text-sky-200">+{formPower(state)}</b> 카드·칩·동료가 주는 피해 한 번마다

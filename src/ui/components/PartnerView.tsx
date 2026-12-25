@@ -1,4 +1,10 @@
-import { currentForm, isMatrix, previewEvolveCost, type GameState } from '../../core/index';
+import {
+  currentForm,
+  describeGauge,
+  isMatrix,
+  previewEvolveCost,
+  type GameState,
+} from '../../core/index';
 import { getTamer } from '../../data/index';
 import { HpBar, StatusRow } from './Bars';
 import { BattleSprite, FormSprite, TamerFace, useFieldDot } from './Sprites';
@@ -27,6 +33,8 @@ export function PartnerView({
   const form = currentForm(state);
   const fieldDot = useFieldDot(form.id);
   const cost = previewEvolveCost(state);
+  const gauge = describeGauge(state);
+  const tooHot = gauge?.name === '열기' && gauge.value > (gauge.limit ?? Infinity);
   const glow = battle.rampage
     ? '[filter:drop-shadow(0_0_6px_#f43f5e)]'
     : isMatrix(state)
@@ -52,8 +60,24 @@ export function PartnerView({
         data-testid="partner-info"
         disabled={!onInfo}
         onClick={onInfo}
-        className={`mb-1 min-h-11 min-w-0 flex-1 rounded-lg bg-slate-950/70 px-2 py-1 text-left ring-1 ${ATTRIBUTE_RING[form.attribute]}`}
+        className={`relative mb-1 min-h-11 min-w-0 flex-1 rounded-lg bg-slate-950/70 px-2 py-1 text-left ring-1 ${ATTRIBUTE_RING[form.attribute]}`}
       >
+        {/* 패시브 게이지 (02 18.1): 정보 판 위에 걸친 이름표. 이름 줄을 좁히지 않게.
+            손패가 두 줄이면 적 체력 막대가 오른쪽 위에 걸치므로 왼쪽에 둠 */}
+        {gauge && (
+          <span
+            data-testid="gauge"
+            className={`absolute -top-4 left-1 rounded px-1.5 text-xs leading-4 font-bold whitespace-nowrap ring-1 ${
+              tooHot
+                ? 'bg-rose-800 text-white ring-rose-300'
+                : 'bg-slate-950/90 text-orange-200 ring-orange-300/50'
+            }`}
+          >
+            {gauge.name} {gauge.value}
+            {gauge.limit !== undefined && `/${gauge.limit}`}
+            {gauge.extra && ` · ${gauge.extra}`}
+          </span>
+        )}
         <div className="flex min-w-0 items-center gap-1 text-xs">
           <span title={getTamer(run.tamerId).name} className="shrink-0">
             <TamerFace tamerId={run.tamerId} className="h-4 w-4" />

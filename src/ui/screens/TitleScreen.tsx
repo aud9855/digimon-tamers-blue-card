@@ -78,7 +78,9 @@ export function TitleScreen() {
         <div className="flex w-full max-w-sm flex-col gap-3">
           {update.latest && (
             <div className="ui-panel p-3 text-left" data-testid="update-notice">
-              <p className="text-sm font-bold text-sky-200">새 버전 v{update.latest}이 나왔습니다</p>
+              <p className="text-sm font-bold text-sky-200">
+                새 버전 v{update.latest}이 나왔습니다
+              </p>
               <p className="mt-1 text-xs text-slate-400">
                 받아서 덮어 설치하면 저장은 그대로 남습니다.
               </p>
@@ -161,6 +163,9 @@ export function TitleScreen() {
                   </span>
                   <span className="block text-xs text-sky-200">
                     {locked ? unlockHint(tamerUnlockWins(t.id)) : t.trait}
+                  </span>
+                  <span className="block text-xs leading-snug text-orange-200">
+                    {partner.passive?.name}: {t.style}
                   </span>
                   <span className="block text-xs leading-snug text-slate-400">
                     {describeTamer(t.id)}

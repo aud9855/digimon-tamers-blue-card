@@ -17,8 +17,13 @@ export type Effect =
       amount: number;
       hits?: number;
       target: 'enemy' | 'allEnemies' | 'randomEnemy';
+      /** 비례 (02 18.8) */
+      amountPer?: AmountPer;
+      hitsPer?: { source: ScaleSource; every: number; max: number };
+      /** 약점(약화·취약)인 적에게 hit마다 더함 */
+      vsWeakened?: number;
     }
-  | { op: 'shield'; amount: number }
+  | { op: 'shield'; amount: number; amountPer?: AmountPer }
   | { op: 'draw'; count: number }
   | { op: 'gainMemory'; amount: number }
   | { op: 'heal'; amount: number }
@@ -36,7 +41,49 @@ export type Effect =
   /** 이 카드보다 먼저 이번 턴에 낸 카드가 min장 이상이면 (02 12.11) */
   | { op: 'ifPlayedThisTurn'; min: number; then: Effect[]; else?: Effect[] }
   /** 방금 낸 카드가 이번 턴 n번째면. 칩의 onCardPlayed 효과에서만 (02 4.3) */
-  | { op: 'ifNthCardThisTurn'; n: number; then: Effect[] };
+  | { op: 'ifNthCardThisTurn'; n: number; then: Effect[] }
+  // ── 형태 패시브와 이어지는 효과 (02 18.8) ──
+  | { op: 'gainHeat'; amount: number }
+  | { op: 'clearHeat' }
+  /** 여우불 쏘기. perCard면 이번 턴에 이미 낸 카드 수만큼 더 */
+  | { op: 'foxfire'; count: number; perCard?: boolean }
+  /** 이번 전투 동안 연계 때 여우불 발 수를 더함 */
+  | { op: 'gainFoxfire'; amount: number }
+  | { op: 'ifTargetWeakened'; then: Effect[]; else?: Effect[] }
+  /** 지금 메모리가 0보다 작으면 (이 카드의 비용을 낸 뒤) */
+  | { op: 'ifDebt'; then: Effect[]; else?: Effect[] };
+
+/** 비례 효과가 보는 값 (02 18.8) */
+export type ScaleSource = 'heat' | 'shield' | 'strength' | 'debt' | 'cardsPlayed';
+export interface AmountPer {
+  source: ScaleSource;
+  times: number;
+}
+
+/** 형태 패시브 (02 18절). 테이머마다 한 가지 싸우는 법, 형태마다 수치가 다름 */
+export interface FormPassive {
+  name: string;
+  /** 과열: 공격 카드를 낼 때마다 열기, 열기마다 피해. 턴 끝에 limit을 넘으면 HP를 잃음 */
+  heat?: {
+    perAttack: number;
+    damage: number;
+    limit: number;
+    burnHp: number;
+    onEvolve?: number;
+    /** 참이면 턴 끝에 열기가 limit으로 줄지 않음 */
+    uncapped?: boolean;
+  };
+  /** 연계: 한 턴에 every장째마다 여우불 */
+  combo?: { every: number; damage: number; shots: number; shield?: number };
+  /** 요새 사격: 턴 시작에 남는 실드 퍼센트 */
+  shieldKeepPct?: number;
+  /** 약점 사냥 */
+  prey?: { damage: number; killStrength?: number };
+  /** 한계 돌파: 빚 1마다 피해. 당겨쓴 만큼 다음 턴 메모리로 갚음 */
+  debt?: { damage: number };
+  /** 수호와 단련: 공격을 실드로 다 막으면 힘. turnShield는 턴 시작 실드 */
+  guard?: { strength: number; turnShield?: number };
+}
 
 // ── 정의 (src/data가 채움, 바뀌지 않음) ──
 /** 동료 효과 (02 12.6): 칩과 같은 구조 */
@@ -74,6 +121,7 @@ export interface FormDef {
   signatureCardId?: string;
   /** 폭주 형태 (02 13.2): 보통 진화로는 되지 않음 */
   rampage?: boolean;
+  passive?: FormPassive;
 }
 export type EnemyEffect =
   | { op: 'attack'; amount: number; hits?: number }
@@ -218,6 +266,8 @@ export interface TamerDef {
   name: string;
   /** 테이머 특성 이름 (02 8절, 12.3) */
   trait: string;
+  /** 싸우는 법 한 줄 (02 18절). 파트너 패시브 이름과 함께 보임 */
+  style: string;
   line: string;
   maxHp: number;
   startBits: number;
@@ -275,6 +325,8 @@ export interface BattleState {
   handChoice: CardInstance[][] | null;
   /** 이번 턴에 낸 카드 수. 카드를 옮긴 뒤 올림 (02 12.3) */
   cardsPlayedThisTurn: number;
+  /** 패시브 게이지 (02 18.1). 0이거나 옛 저장이면 없을 수 있음 */
+  gauge?: number;
   drawPile: CardInstance[];
   hand: CardInstance[];
   discardPile: CardInstance[];
@@ -448,7 +500,11 @@ export type GameEvent =
       tempHpLost: number;
       hpLost: number;
       attrMult: number;
+      /** 여우불 피해 (02 18.3). 카드 예상 피해에 넣지 않음 */
+      foxfire?: true;
     }
+  | { type: 'gaugeChanged'; gauge: number }
+  | { type: 'passiveTriggered'; formId: string }
   | { type: 'hpLost'; amount: number } // loseHp
   | { type: 'maxHpChanged'; maxHp: number; hp: number } // 02 14.2 changeMaxHp
   | { type: 'healed'; amount: number }

@@ -10,6 +10,7 @@ export const forms = [
     attribute: 'virus',
     tempHp: 0,
     power: 0,
+    passive: { name: '과열', heat: { perAttack: 1, damage: 1, limit: 5, burnHp: 3 } },
   },
   {
     id: 'growlmon',
@@ -18,8 +19,9 @@ export const forms = [
     stage: 'champion',
     attribute: 'virus',
     tempHp: 5,
-    power: 1,
+    power: 0,
     signatureCardId: 'exhaust_flame',
+    passive: { name: '과열', heat: { perAttack: 1, damage: 1, limit: 7, burnHp: 3 } },
   },
   {
     id: 'wargrowlmon',
@@ -28,8 +30,9 @@ export const forms = [
     stage: 'ultimate',
     attribute: 'virus',
     tempHp: 12,
-    power: 2,
+    power: 1,
     signatureCardId: 'atomic_blaster',
+    passive: { name: '과열', heat: { perAttack: 1, damage: 1, limit: 7, burnHp: 3, onEvolve: 3 } },
   },
   {
     id: 'gallantmon',
@@ -38,8 +41,9 @@ export const forms = [
     stage: 'mega',
     attribute: 'virus',
     tempHp: 18,
-    power: 4,
+    power: 1,
     signatureCardId: 'royal_saber',
+    passive: { name: '다스린 열기', heat: { perAttack: 1, damage: 1, limit: 10, burnHp: 0 } },
   },
   {
     // 폭주 진화 (02 13.2)
@@ -49,9 +53,13 @@ export const forms = [
     stage: 'mega',
     attribute: 'virus',
     tempHp: 15,
-    power: 3,
+    power: 1,
     signatureCardId: 'megido_flame',
     rampage: true,
+    passive: {
+      name: '폭주하는 열기',
+      heat: { perAttack: 1, damage: 1, limit: 7, burnHp: 6, uncapped: true },
+    },
   },
   {
     id: 'renamon',
@@ -61,6 +69,7 @@ export const forms = [
     attribute: 'data',
     tempHp: 0,
     power: 0,
+    passive: { name: '연계', combo: { every: 3, damage: 2, shots: 1 } },
   },
   {
     id: 'kyubimon',
@@ -68,9 +77,10 @@ export const forms = [
     line: 'renamon',
     stage: 'champion',
     attribute: 'data',
-    tempHp: 5,
-    power: 1,
+    tempHp: 4,
+    power: 0,
     signatureCardId: 'fox_tail_inferno',
+    passive: { name: '연계', combo: { every: 3, damage: 4, shots: 1 } },
   },
   {
     id: 'taomon',
@@ -78,9 +88,10 @@ export const forms = [
     line: 'renamon',
     stage: 'ultimate',
     attribute: 'data',
-    tempHp: 8,
+    tempHp: 2,
     power: 0,
     signatureCardId: 'talisman_of_light',
+    passive: { name: '부적 연계', combo: { every: 3, damage: 4, shots: 1, shield: 2 } },
   },
   {
     id: 'sakuyamon',
@@ -88,9 +99,10 @@ export const forms = [
     line: 'renamon',
     stage: 'mega',
     attribute: 'data',
-    tempHp: 16,
-    power: 4,
+    tempHp: 4,
+    power: 0,
     signatureCardId: 'amethyst_wind',
+    passive: { name: '무녀의 연계', combo: { every: 3, damage: 4, shots: 2, shield: 2 } },
   },
   {
     id: 'terriermon',
@@ -100,6 +112,7 @@ export const forms = [
     attribute: 'vaccine',
     tempHp: 0,
     power: 0,
+    passive: { name: '요새', shieldKeepPct: 40 },
   },
   {
     id: 'gargomon',
@@ -107,9 +120,10 @@ export const forms = [
     line: 'terriermon',
     stage: 'champion',
     attribute: 'vaccine',
-    tempHp: 8,
+    tempHp: 12,
     power: 0,
     signatureCardId: 'gargo_laser',
+    passive: { name: '요새', shieldKeepPct: 60 },
   },
   {
     id: 'rapidmon',
@@ -117,9 +131,10 @@ export const forms = [
     line: 'terriermon',
     stage: 'ultimate',
     attribute: 'vaccine',
-    tempHp: 13,
+    tempHp: 12,
     power: 1,
     signatureCardId: 'rapid_fire',
+    passive: { name: '요새', shieldKeepPct: 65 },
   },
   {
     id: 'megagargomon',
@@ -127,9 +142,10 @@ export const forms = [
     line: 'terriermon',
     stage: 'mega',
     attribute: 'vaccine',
-    tempHp: 20,
+    tempHp: 16,
     power: 2,
     signatureCardId: 'mega_barrage',
+    passive: { name: '강철 요새', shieldKeepPct: 70 },
   },
   // 임프몬 계열: 성장기와 궁극체만 (02 13.3)
   {
@@ -140,6 +156,7 @@ export const forms = [
     attribute: 'virus',
     tempHp: 0,
     power: 1,
+    passive: { name: '약점 사냥', prey: { damage: 1 } },
   },
   {
     id: 'beelzemon',
@@ -147,9 +164,10 @@ export const forms = [
     line: 'impmon',
     stage: 'mega',
     attribute: 'virus',
-    tempHp: 14,
+    tempHp: 8,
     power: 0,
     signatureCardId: 'death_slinger',
+    passive: { name: '포식', prey: { damage: 3, killStrength: 1 } },
   },
   // 모노드라몬 계열: 단계를 하나씩 밟음 (02 15.2)
   {
@@ -159,7 +177,8 @@ export const forms = [
     stage: 'rookie',
     attribute: 'data',
     tempHp: 0,
-    power: 3,
+    power: 0,
+    passive: { name: '한계 돌파', debt: { damage: 1 } },
   },
   {
     id: 'strikedramon',
@@ -168,8 +187,9 @@ export const forms = [
     stage: 'champion',
     attribute: 'data',
     tempHp: 1,
-    power: 3,
+    power: 0,
     signatureCardId: 'strike_fang',
+    passive: { name: '한계 돌파', debt: { damage: 1 } },
   },
   {
     id: 'cyberdramon',
@@ -177,9 +197,10 @@ export const forms = [
     line: 'monodramon',
     stage: 'ultimate',
     attribute: 'data',
-    tempHp: 4,
-    power: 3,
+    tempHp: 7,
+    power: 0,
     signatureCardId: 'desolation_claw',
+    passive: { name: '한계 돌파', debt: { damage: 2 } },
   },
   {
     id: 'justimon',
@@ -187,9 +208,10 @@ export const forms = [
     line: 'monodramon',
     stage: 'mega',
     attribute: 'data',
-    tempHp: 3,
-    power: 3,
+    tempHp: 10,
+    power: 0,
     signatureCardId: 'justice_kick',
+    passive: { name: '한계 초월', debt: { damage: 3 } },
   },
   // 레오르몬 계열: 황주연 (02 15.3). 원작 파트너는 레오몬뿐이고 나머지는 게임용 계열
   {
@@ -200,6 +222,7 @@ export const forms = [
     attribute: 'vaccine',
     tempHp: 0,
     power: 0,
+    passive: { name: '수호와 단련', guard: { strength: 1 } },
   },
   {
     id: 'leomon',
@@ -208,8 +231,9 @@ export const forms = [
     stage: 'champion',
     attribute: 'vaccine',
     tempHp: 6,
-    power: 1,
+    power: 0,
     signatureCardId: 'beast_king_fist',
+    passive: { name: '수호와 단련', guard: { strength: 1, turnShield: 2 } },
   },
   {
     id: 'panjyamon',
@@ -218,8 +242,9 @@ export const forms = [
     stage: 'ultimate',
     attribute: 'vaccine',
     tempHp: 11,
-    power: 2,
+    power: 0,
     signatureCardId: 'frost_fist',
+    passive: { name: '수호와 단련', guard: { strength: 1, turnShield: 3 } },
   },
   {
     id: 'saberleomon',
@@ -228,7 +253,8 @@ export const forms = [
     stage: 'mega',
     attribute: 'vaccine',
     tempHp: 18,
-    power: 3,
+    power: 1,
     signatureCardId: 'howling_crusher',
+    passive: { name: '백수의 수호', guard: { strength: 2, turnShield: 4 } },
   },
 ] satisfies FormDef[];

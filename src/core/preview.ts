@@ -27,7 +27,13 @@ export interface AttackPreview {
 function hitsRandomEnemy(effects: readonly Effect[]): boolean {
   return effects.some((e) => {
     if (e.op === 'damage') return e.target === 'randomEnemy';
-    if (e.op === 'ifStage' || e.op === 'ifEvolvedThisTurn' || e.op === 'ifPlayedThisTurn') {
+    if (
+      e.op === 'ifStage' ||
+      e.op === 'ifEvolvedThisTurn' ||
+      e.op === 'ifPlayedThisTurn' ||
+      e.op === 'ifTargetWeakened' ||
+      e.op === 'ifDebt'
+    ) {
       return hitsRandomEnemy(e.then) || hitsRandomEnemy(e.else ?? []);
     }
     if (e.op === 'ifNthCardThisTurn') return hitsRandomEnemy(e.then);
@@ -44,13 +50,19 @@ function damageTo(
 ): { hits: DamageEvent[]; kills: boolean } {
   const events: GameEvent[] = [];
   playCard(sim, events, cardUid, targetIndex);
-  return {
-    hits: events.filter(
-      (e): e is DamageEvent =>
-        e.type === 'damage' && e.source === 'player' && e.target === enemyIndex,
-    ),
-    kills: events.some((e) => e.type === 'enemyDied' && e.enemyIndex === enemyIndex),
-  };
+  // 여우불은 누가 맞을지 모르므로 넣지 않음 (02 18.3)
+  const hits: DamageEvent[] = [];
+  let kills = false;
+  let byFoxfire = false;
+  for (const e of events) {
+    if (e.type === 'damage' && e.source === 'player') {
+      byFoxfire = e.foxfire === true;
+      if (!byFoxfire && e.target === enemyIndex) hits.push(e);
+    } else if (e.type === 'enemyDied' && e.enemyIndex === enemyIndex) {
+      kills = !byFoxfire;
+    }
+  }
+  return { hits, kills };
 }
 
 /**

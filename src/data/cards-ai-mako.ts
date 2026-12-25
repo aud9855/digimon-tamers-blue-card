@@ -76,8 +76,8 @@ export const aiMakoCards = [
     type: 'attack',
     rarity: 'common',
     pool: 'ai_mako',
-    base: { cost: 1, effects: [{ op: 'ifEvolvedThisTurn', then: [dmg(14)], else: [dmg(7)] }] },
-    upgraded: { cost: 1, effects: [{ op: 'ifEvolvedThisTurn', then: [dmg(18)], else: [dmg(9)] }] },
+    base: { cost: 1, effects: [{ op: 'ifTargetWeakened', then: [dmg(9)], else: [dmg(6)] }] },
+    upgraded: { cost: 1, effects: [{ op: 'ifTargetWeakened', then: [dmg(13)], else: [dmg(8)] }] },
   },
   {
     id: 'hide',
@@ -85,8 +85,20 @@ export const aiMakoCards = [
     type: 'skill',
     rarity: 'common',
     pool: 'ai_mako',
-    base: { cost: 1, effects: [{ op: 'shield', amount: 6 }] },
-    upgraded: { cost: 1, effects: [{ op: 'shield', amount: 9 }] },
+    base: {
+      cost: 1,
+      effects: [
+        { op: 'shield', amount: 5 },
+        { op: 'applyStatus', status: 'weak', amount: 1, target: 'enemy' },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        { op: 'shield', amount: 8 },
+        { op: 'applyStatus', status: 'weak', amount: 1, target: 'enemy' },
+      ],
+    },
   },
   {
     id: 'team_up',
@@ -94,8 +106,28 @@ export const aiMakoCards = [
     type: 'attack',
     rarity: 'common',
     pool: 'ai_mako',
-    base: { cost: 1, effects: [dmg(4), { op: 'shield', amount: 4 }] },
-    upgraded: { cost: 1, effects: [dmg(6), { op: 'shield', amount: 6 }] },
+    base: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 4, target: 'enemy' },
+        {
+          op: 'ifTargetWeakened',
+          then: [{ op: 'shield', amount: 7 }],
+          else: [{ op: 'shield', amount: 4 }],
+        },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 6, target: 'enemy' },
+        {
+          op: 'ifTargetWeakened',
+          then: [{ op: 'shield', amount: 9 }],
+          else: [{ op: 'shield', amount: 6 }],
+        },
+      ],
+    },
   },
 
   // ── 고급 ──
@@ -105,8 +137,14 @@ export const aiMakoCards = [
     type: 'attack',
     rarity: 'uncommon',
     pool: 'ai_mako',
-    base: { cost: 2, effects: [dmg(9, 2)] },
-    upgraded: { cost: 2, effects: [dmg(12, 2)] },
+    base: {
+      cost: 2,
+      effects: [{ op: 'damage', amount: 8, target: 'enemy', hits: 2, vsWeakened: 3 }],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [{ op: 'damage', amount: 11, target: 'enemy', hits: 2, vsWeakened: 3 }],
+    },
   },
   {
     id: 'reckless',
@@ -169,8 +207,8 @@ export const aiMakoCards = [
     type: 'attack',
     rarity: 'rare',
     pool: 'ai_mako',
-    base: { cost: 2, effects: [dmg(10, 2)] },
-    upgraded: { cost: 2, effects: [dmg(13, 2)] },
+    base: { cost: 2, effects: [status('vulnerable', 1, 'enemy'), dmg(7, 2)] },
+    upgraded: { cost: 2, effects: [status('vulnerable', 2, 'enemy'), dmg(9, 2)] },
   },
   {
     id: 'fallen_wings',
@@ -230,12 +268,12 @@ export const aiMakoCards = [
     pool: 'none',
     base: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 10, target: 'allEnemies' }],
+      effects: [{ op: 'damage', amount: 8, target: 'allEnemies', vsWeakened: 4 }],
       keywords: ['retain'],
     },
     upgraded: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 10, target: 'allEnemies' }],
+      effects: [{ op: 'damage', amount: 8, target: 'allEnemies', vsWeakened: 4 }],
       keywords: ['retain'],
     },
   },

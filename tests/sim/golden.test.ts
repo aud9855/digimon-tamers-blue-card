@@ -2,20 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { runOne } from '../../src/sim/runner';
 
 // 골든 값: 규칙이나 수치를 일부러 바꿨을 때만, 이유를 커밋 메시지에 적고 갱신합니다 (03 8.1).
-// 마지막 갱신: 2026-12-25 2·3막 일반 전투에 약한 기세와 행동 엇갈림을 더함 (02 17.5, 17.6)
+// 마지막 갱신: 2026-12-25 형태 패시브와 그에 맞춘 카드·형태·HP 수치 (02 18절)
 const GOLDEN_SEED_12345 = {
   won: true,
-  battles: 17,
-  finalHp: 47,
+  battles: 16,
+  finalHp: 36,
   deck: [
     'attack_plugin',
     'attack_plugin',
+    'attack_plugin+',
     'attack_plugin+',
     'bite',
     'bite',
     'blue_card+',
     'blue_card+',
-    'charge+',
+    'calumon',
+    'charge',
     'evo_resonance+',
     'fire_ball',
     'guard',
@@ -24,18 +26,15 @@ const GOLDEN_SEED_12345 = {
     'guard',
     'heavy_strike',
     'heavy_strike',
-    'heavy_strike+',
-    'juri+',
     'kenta',
     'rock_breaker',
     'rock_breaker+',
     'speed_plugin+',
-    'strike',
+    'speed_plugin+',
     'strike',
     'strike',
     'strike',
     'sweep',
-    'tackle',
   ],
 };
 
