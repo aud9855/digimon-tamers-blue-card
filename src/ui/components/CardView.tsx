@@ -82,7 +82,7 @@ export const CardView = memo(function CardView({
   const face = upgraded ? def.upgraded : def.base;
   const cost =
     state && cardUid !== undefined ? (previewCardCost(state, cardUid) ?? face.cost) : face.cost;
-  const text = describeCard(defId, upgraded, state ? { state } : undefined);
+  const text = describeCard(defId, upgraded, state ? { state, brief: size === 'hand' } : undefined);
   const large = size === 'large';
   const art = cardArt(defId);
   return (

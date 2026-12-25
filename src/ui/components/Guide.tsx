@@ -1,5 +1,5 @@
 // 처음 하는 사람을 위한 안내 (04 T1-10). 수치는 data에서 읽어 규칙과 어긋나지 않게 함.
-import { constants } from '../../data/index';
+import { constants, getForm, getTamers } from '../../data/index';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -37,13 +37,26 @@ export function GuideContent() {
         <br />
         <b>지금 카드를 낼까, 진화에 아껴 둘까</b>가 이 게임의 고민거리입니다.
       </Section>
+      <Section title="파트너 패시브">
+        파트너마다 싸우는 법이 다릅니다. 진화하면 패시브도 세집니다.
+        {getTamers().map((t) => (
+          <span key={t.id} className="block">
+            <b>
+              {getForm(t.line, 'rookie').name}: {getForm(t.line, 'rookie').passive?.name}
+            </b>{' '}
+            {t.style}
+          </span>
+        ))}
+        자세한 수치는 전투에서 <b>파트너의 정보 판</b>을 누르면 나옵니다.
+      </Section>
       <Section title="당겨쓰기와 가속">
         메모리가 모자라도 -{constants.MAX_OVERDRAW}까지 당겨 쓸 수 있습니다. 대신 메모리가 0 아래인
         채로 턴을 끝내면, 모자란 만큼 모든 적이 <b>가속</b>을 얻어 다음 공격이 1점당 +{accelPct}%
         세집니다. 당겨쓰기 전에 화면에 경고가 나옵니다.
       </Section>
       <Section title="카드 용어">
-        <b>실드</b>: 피해를 먼저 막습니다. 내 턴이 다시 오면 사라집니다(첫 턴 제외).
+        <b>실드</b>: 피해를 먼저 막습니다. 내 턴이 다시 오면 사라집니다(첫 턴 제외, 요새 패시브는
+        일부가 남음).
         <br />
         <b>힘</b>: 공격 한 번마다 피해가 그만큼 늘어납니다. 그 전투 동안 남습니다.
         <br />

@@ -50,8 +50,14 @@ export const jeriCards = [
     type: 'skill',
     rarity: 'common',
     pool: 'jeri',
-    base: { cost: 1, effects: [shield(8)] },
-    upgraded: { cost: 1, effects: [shield(11)] },
+    base: {
+      cost: 1,
+      effects: [{ op: 'shield', amount: 7, amountPer: { source: 'strength', times: 1 } }],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [{ op: 'shield', amount: 10, amountPer: { source: 'strength', times: 1 } }],
+    },
   },
   {
     id: 'lion_roar',
@@ -80,8 +86,18 @@ export const jeriCards = [
     type: 'attack',
     rarity: 'common',
     pool: 'jeri',
-    base: { cost: 2, effects: [dmg(13)] },
-    upgraded: { cost: 2, effects: [dmg(17)] },
+    base: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 11, target: 'enemy', amountPer: { source: 'strength', times: 2 } },
+      ],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 14, target: 'enemy', amountPer: { source: 'strength', times: 2 } },
+      ],
+    },
   },
   {
     id: 'hand_puppet',
@@ -144,8 +160,30 @@ export const jeriCards = [
     type: 'attack',
     rarity: 'rare',
     pool: 'jeri',
-    base: { cost: 2, effects: [dmg(2, 7)] },
-    upgraded: { cost: 2, effects: [dmg(2, 9)] },
+    base: {
+      cost: 2,
+      effects: [
+        {
+          op: 'damage',
+          amount: 2,
+          target: 'enemy',
+          hits: 4,
+          hitsPer: { source: 'strength', every: 1, max: 5 },
+        },
+      ],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        {
+          op: 'damage',
+          amount: 2,
+          target: 'enemy',
+          hits: 6,
+          hitsPer: { source: 'strength', every: 1, max: 5 },
+        },
+      ],
+    },
   },
   {
     id: 'lion_spirit',
@@ -198,8 +236,22 @@ export const jeriCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 2, effects: [dmg(9, 2)], keywords: ['retain'] },
-    upgraded: { cost: 2, effects: [dmg(9, 2)], keywords: ['retain'] },
+    base: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 8, target: 'enemy', hits: 2 },
+        { op: 'shield', amount: 3, amountPer: { source: 'strength', times: 1 } },
+      ],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 8, target: 'enemy', hits: 2 },
+        { op: 'shield', amount: 3, amountPer: { source: 'strength', times: 1 } },
+      ],
+      keywords: ['retain'],
+    },
   },
   {
     id: 'howling_crusher',
@@ -207,7 +259,31 @@ export const jeriCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 3, effects: [dmg(6, 5)], keywords: ['retain'] },
-    upgraded: { cost: 3, effects: [dmg(6, 5)], keywords: ['retain'] },
+    base: {
+      cost: 3,
+      effects: [
+        {
+          op: 'damage',
+          amount: 6,
+          target: 'enemy',
+          hits: 4,
+          hitsPer: { source: 'strength', every: 2, max: 4 },
+        },
+      ],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 3,
+      effects: [
+        {
+          op: 'damage',
+          amount: 6,
+          target: 'enemy',
+          hits: 4,
+          hitsPer: { source: 'strength', every: 2, max: 4 },
+        },
+      ],
+      keywords: ['retain'],
+    },
   },
 ] satisfies CardDef[];

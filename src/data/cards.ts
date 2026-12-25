@@ -27,8 +27,20 @@ export const cards = [
     type: 'attack',
     rarity: 'basic',
     pool: 'takato',
-    base: { cost: 1, effects: [{ op: 'damage', amount: 8, target: 'enemy' }] },
-    upgraded: { cost: 1, effects: [{ op: 'damage', amount: 11, target: 'enemy' }] },
+    base: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 7, target: 'enemy' },
+        { op: 'gainHeat', amount: 1 },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 10, target: 'enemy' },
+        { op: 'gainHeat', amount: 1 },
+      ],
+    },
   },
 
   // ── 일반 ──
@@ -129,8 +141,18 @@ export const cards = [
     type: 'attack',
     rarity: 'common',
     pool: 'takato',
-    base: { cost: 2, effects: [{ op: 'damage', amount: 14, target: 'enemy' }] },
-    upgraded: { cost: 2, effects: [{ op: 'damage', amount: 18, target: 'enemy' }] },
+    base: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 10, target: 'enemy', amountPer: { source: 'heat', times: 2 } },
+      ],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 13, target: 'enemy', amountPer: { source: 'heat', times: 2 } },
+      ],
+    },
   },
   {
     id: 'bite',
@@ -161,11 +183,17 @@ export const cards = [
     pool: 'takato',
     base: {
       cost: 1,
-      effects: [{ op: 'applyStatus', status: 'weak', amount: 1, target: 'allEnemies' }],
+      effects: [
+        { op: 'applyStatus', status: 'weak', amount: 1, target: 'allEnemies' },
+        { op: 'gainHeat', amount: 1 },
+      ],
     },
     upgraded: {
       cost: 1,
-      effects: [{ op: 'applyStatus', status: 'weak', amount: 2, target: 'allEnemies' }],
+      effects: [
+        { op: 'applyStatus', status: 'weak', amount: 2, target: 'allEnemies' },
+        { op: 'gainHeat', amount: 1 },
+      ],
     },
   },
   {
@@ -178,14 +206,14 @@ export const cards = [
       cost: 1,
       effects: [
         { op: 'damage', amount: 5, target: 'enemy' },
-        { op: 'shield', amount: 5 },
+        { op: 'shield', amount: 3, amountPer: { source: 'heat', times: 1 } },
       ],
     },
     upgraded: {
       cost: 1,
       effects: [
         { op: 'damage', amount: 7, target: 'enemy' },
-        { op: 'shield', amount: 7 },
+        { op: 'shield', amount: 5, amountPer: { source: 'heat', times: 1 } },
       ],
     },
   },
@@ -239,20 +267,20 @@ export const cards = [
     base: {
       cost: 1,
       effects: [
+        { op: 'gainHeat', amount: 3 },
         {
           op: 'ifEvolvedThisTurn',
-          then: [{ op: 'applyStatus', status: 'strength', amount: 3, target: 'self' }],
-          else: [{ op: 'applyStatus', status: 'strength', amount: 1, target: 'self' }],
+          then: [{ op: 'applyStatus', status: 'strength', amount: 2, target: 'self' }],
         },
       ],
     },
     upgraded: {
       cost: 1,
       effects: [
+        { op: 'gainHeat', amount: 4 },
         {
           op: 'ifEvolvedThisTurn',
-          then: [{ op: 'applyStatus', status: 'strength', amount: 4, target: 'self' }],
-          else: [{ op: 'applyStatus', status: 'strength', amount: 2, target: 'self' }],
+          then: [{ op: 'applyStatus', status: 'strength', amount: 3, target: 'self' }],
         },
       ],
     },
@@ -275,15 +303,17 @@ export const cards = [
     base: {
       cost: 1,
       effects: [
-        { op: 'shield', amount: 7 },
+        { op: 'shield', amount: 4, amountPer: { source: 'heat', times: 2 } },
         { op: 'applyStatus', status: 'weak', amount: 1, target: 'enemy' },
+        { op: 'clearHeat' },
       ],
     },
     upgraded: {
       cost: 1,
       effects: [
-        { op: 'shield', amount: 9 },
+        { op: 'shield', amount: 7, amountPer: { source: 'heat', times: 2 } },
         { op: 'applyStatus', status: 'weak', amount: 2, target: 'enemy' },
+        { op: 'clearHeat' },
       ],
     },
   },
@@ -315,14 +345,14 @@ export const cards = [
     base: {
       cost: 2,
       effects: [
-        { op: 'damage', amount: 22, target: 'enemy' },
+        { op: 'damage', amount: 18, target: 'enemy', amountPer: { source: 'heat', times: 2 } },
         { op: 'loseHp', amount: 3 },
       ],
     },
     upgraded: {
       cost: 2,
       effects: [
-        { op: 'damage', amount: 28, target: 'enemy' },
+        { op: 'damage', amount: 24, target: 'enemy', amountPer: { source: 'heat', times: 2 } },
         { op: 'loseHp', amount: 3 },
       ],
     },
@@ -443,12 +473,18 @@ export const cards = [
     pool: 'none',
     base: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 10, target: 'enemy' }],
+      effects: [
+        { op: 'damage', amount: 10, target: 'enemy', amountPer: { source: 'heat', times: 3 } },
+        { op: 'clearHeat' },
+      ],
       keywords: ['retain'],
     },
     upgraded: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 10, target: 'enemy' }],
+      effects: [
+        { op: 'damage', amount: 10, target: 'enemy', amountPer: { source: 'heat', times: 3 } },
+        { op: 'clearHeat' },
+      ],
       keywords: ['retain'],
     },
   },
@@ -460,12 +496,16 @@ export const cards = [
     pool: 'none',
     base: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 24, target: 'enemy' }],
+      effects: [
+        { op: 'damage', amount: 20, target: 'enemy', amountPer: { source: 'heat', times: 1 } },
+      ],
       keywords: ['retain'],
     },
     upgraded: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 24, target: 'enemy' }],
+      effects: [
+        { op: 'damage', amount: 20, target: 'enemy', amountPer: { source: 'heat', times: 1 } },
+      ],
       keywords: ['retain'],
     },
   },
@@ -479,7 +519,7 @@ export const cards = [
       cost: 3,
       effects: [
         { op: 'damage', amount: 32, target: 'enemy' },
-        { op: 'shield', amount: 10 },
+        { op: 'shield', amount: 8, amountPer: { source: 'heat', times: 1 } },
       ],
       keywords: ['retain'],
     },
@@ -487,7 +527,7 @@ export const cards = [
       cost: 3,
       effects: [
         { op: 'damage', amount: 32, target: 'enemy' },
-        { op: 'shield', amount: 10 },
+        { op: 'shield', amount: 8, amountPer: { source: 'heat', times: 1 } },
       ],
       keywords: ['retain'],
     },
@@ -500,12 +540,16 @@ export const cards = [
     pool: 'none',
     base: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 14, target: 'allEnemies' }],
+      effects: [
+        { op: 'damage', amount: 14, target: 'allEnemies', amountPer: { source: 'heat', times: 1 } },
+      ],
       keywords: ['retain'],
     },
     upgraded: {
       cost: 2,
-      effects: [{ op: 'damage', amount: 14, target: 'allEnemies' }],
+      effects: [
+        { op: 'damage', amount: 14, target: 'allEnemies', amountPer: { source: 'heat', times: 1 } },
+      ],
       keywords: ['retain'],
     },
   },

@@ -1,6 +1,7 @@
 // 02 3.3 플레이어 턴 시작, 3.10 턴 끝과 적 턴
 import { constants } from '../../data/index';
-import { isMatrix, requireBattle, requireRun } from '../helpers';
+import { currentForm, isMatrix, pctFloor, requireBattle, requireRun } from '../helpers';
+import { currentPassive, gaugeOf, setGauge } from '../passive';
 import { handGroups, triggerChips } from '../chips';
 import type { GameEvent, GameState } from '../types';
 import { loseHp } from './damage';
@@ -23,10 +24,15 @@ export function startPlayerTurn(state: GameState, events: GameEvent[]): void {
     if (battleStopped(state)) return;
   }
   // 2. 첫 턴에는 실드를 지우지 않음 (전투 시작 칩이 준 실드를 살림)
-  if (battle.turn >= 2) battle.shield = 0;
+  //    요새 사격은 일부가 남음 (02 18.4)
+  if (battle.turn >= 2) {
+    battle.shield = pctFloor(battle.shield, currentPassive(state)?.shieldKeepPct ?? 0);
+  }
   // 3.
   // 매트릭스 에볼루션 중이면 메모리 +1 (02 13.1)
-  battle.memory = run.maxMemory + (isMatrix(state) ? constants.MATRIX_MEMORY_BONUS : 0);
+  // 한계 돌파면 지난 턴에 당겨쓴 만큼 갚음 (02 18.6)
+  const repay = currentPassive(state)?.debt ? gaugeOf(state) : 0;
+  battle.memory = run.maxMemory + (isMatrix(state) ? constants.MATRIX_MEMORY_BONUS : 0) - repay;
   events.push({ type: 'memoryChanged', memory: battle.memory });
   // 4.
   battle.evolvedThisTurn = false;
@@ -50,6 +56,12 @@ function finishTurnStart(state: GameState, events: GameEvent[]): void {
   // 6.
   if (battle.turn === 1) triggerChips(state, events, 'onFirstTurn');
   if (winIfCleared(state, events)) return;
+  // 6과 7 사이: 수호와 단련의 턴 시작 실드 (02 18.7)
+  const turnShield = currentPassive(state)?.guard?.turnShield ?? 0;
+  if (turnShield > 0) {
+    battle.shield += turnShield;
+    events.push({ type: 'shieldGained', target: 'player', amount: turnShield });
+  }
   // 7.
   triggerChips(state, events, 'onTurnStart');
   winIfCleared(state, events);
@@ -74,6 +86,32 @@ export function chooseHandGroup(state: GameState, events: GameEvent[], index: nu
   finishTurnStart(state, events);
 }
 
+/** 과열: 열기가 한도를 넘으면 HP를 잃고 한도로 식음. 한계 돌파: 당겨쓴 양을 다음 턴으로 */
+function passiveOnTurnEnd(state: GameState, events: GameEvent[]): void {
+  const passive = currentPassive(state);
+  if (passive?.debt) setGauge(state, events, Math.max(0, -requireBattle(state).memory));
+  const heat = passive?.heat;
+  if (!heat || gaugeOf(state) <= heat.limit) return;
+  if (!heat.uncapped) setGauge(state, events, heat.limit);
+  if (heat.burnHp > 0) loseHp(state, events, heat.burnHp);
+}
+
+/** 수호와 단련: 이번 적 턴의 공격을 실드로 다 막았으면 힘 (02 18.7) */
+function guardStrength(state: GameState, events: GameEvent[], enemyTurn: GameEvent[]): void {
+  const amount = currentPassive(state)?.guard?.strength ?? 0;
+  if (amount === 0) return;
+  let blocked = 0;
+  for (const e of enemyTurn) {
+    if (e.type !== 'damage' || e.target !== 'player') continue;
+    if (e.hpLost + e.tempHpLost > 0) return;
+    blocked += e.blocked;
+  }
+  if (blocked === 0) return;
+  events.push({ type: 'passiveTriggered', formId: currentForm(state).id });
+  requireBattle(state).statuses.strength += amount;
+  events.push({ type: 'statusApplied', target: 'player', status: 'strength', amount });
+}
+
 /** 02 3.10 (이 순서대로) */
 export function endTurn(state: GameState, events: GameEvent[]): void {
   const battle = requireBattle(state);
@@ -88,6 +126,10 @@ export function endTurn(state: GameState, events: GameEvent[]): void {
       events.push({ type: 'accelChanged', enemyIndex, accel: enemy.accel });
     });
   }
+
+  // 1과 2 사이: 형태 패시브 (02 18.2, 18.6)
+  passiveOnTurnEnd(state, events);
+  if (battleStopped(state)) return;
 
   // 2. 보존이 없는 손패를 버림
   const kept = [];
@@ -106,11 +148,13 @@ export function endTurn(state: GameState, events: GameEvent[]): void {
   battle.statuses.vulnerable = Math.max(0, battle.statuses.vulnerable - 1);
 
   // 4. 살아 있는 적을 앞에서부터 한 마리씩
+  const enemyTurnStart = events.length;
   for (let i = 0; i < battle.enemies.length; i++) {
     enemyTakeTurn(state, events, i);
     if (battleStopped(state)) return; // 패배
   }
   if (winIfCleared(state, events)) return;
+  guardStrength(state, events, events.slice(enemyTurnStart));
 
   // 5.
   startPlayerTurn(state, events);

@@ -23,8 +23,18 @@ export const ryoCards = [
     type: 'attack',
     rarity: 'basic',
     pool: 'ryo',
-    base: { cost: 1, effects: [{ op: 'ifEvolvedThisTurn', then: [dmg(8)], else: [dmg(7)] }] },
-    upgraded: { cost: 1, effects: [{ op: 'ifEvolvedThisTurn', then: [dmg(11)], else: [dmg(9)] }] },
+    base: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 6, target: 'enemy', amountPer: { source: 'debt', times: 1 } },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 9, target: 'enemy', amountPer: { source: 'debt', times: 1 } },
+      ],
+    },
   },
   {
     id: 'veteran_read',
@@ -84,8 +94,18 @@ export const ryoCards = [
     type: 'attack',
     rarity: 'common',
     pool: 'ryo',
-    base: { cost: 1, effects: [dmg(9), { op: 'loseHp', amount: 2 }] },
-    upgraded: { cost: 1, effects: [dmg(12), { op: 'loseHp', amount: 2 }] },
+    base: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 7, target: 'enemy', amountPer: { source: 'debt', times: 2 } },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 10, target: 'enemy', amountPer: { source: 'debt', times: 2 } },
+      ],
+    },
   },
   {
     id: 'old_deck',
@@ -102,8 +122,20 @@ export const ryoCards = [
     type: 'attack',
     rarity: 'common',
     pool: 'ryo',
-    base: { cost: 1, effects: [dmg(5), shield(5)] },
-    upgraded: { cost: 1, effects: [dmg(7), shield(7)] },
+    base: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 5, target: 'enemy' },
+        { op: 'shield', amount: 4, amountPer: { source: 'debt', times: 2 } },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        { op: 'damage', amount: 7, target: 'enemy' },
+        { op: 'shield', amount: 6, amountPer: { source: 'debt', times: 2 } },
+      ],
+    },
   },
   {
     id: 'tamer_sense',
@@ -137,8 +169,28 @@ export const ryoCards = [
     type: 'skill',
     rarity: 'uncommon',
     pool: 'ryo',
-    base: { cost: 1, effects: [strength(2), shield(4)] },
-    upgraded: { cost: 1, effects: [strength(3), shield(6)] },
+    base: {
+      cost: 1,
+      effects: [
+        {
+          op: 'ifDebt',
+          then: [{ op: 'gainMemory', amount: 2 }],
+          else: [{ op: 'applyStatus', status: 'strength', amount: 2, target: 'self' }],
+        },
+        { op: 'shield', amount: 4 },
+      ],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [
+        {
+          op: 'ifDebt',
+          then: [{ op: 'gainMemory', amount: 3 }],
+          else: [{ op: 'applyStatus', status: 'strength', amount: 3, target: 'self' }],
+        },
+        { op: 'shield', amount: 6 },
+      ],
+    },
   },
   {
     // 강화하면 비용만 0이 되는 같은 카드
@@ -158,11 +210,27 @@ export const ryoCards = [
     pool: 'ryo',
     base: {
       cost: 2,
-      effects: [{ op: 'ifPlayedThisTurn', min: 2, then: [dmg(4, 4)], else: [dmg(4, 2)] }],
+      effects: [
+        {
+          op: 'damage',
+          amount: 4,
+          target: 'enemy',
+          hits: 2,
+          hitsPer: { source: 'debt', every: 1, max: 3 },
+        },
+      ],
     },
     upgraded: {
       cost: 2,
-      effects: [{ op: 'ifPlayedThisTurn', min: 2, then: [dmg(5, 4)], else: [dmg(5, 2)] }],
+      effects: [
+        {
+          op: 'damage',
+          amount: 5,
+          target: 'enemy',
+          hits: 2,
+          hitsPer: { source: 'debt', every: 1, max: 3 },
+        },
+      ],
     },
   },
 
@@ -216,8 +284,16 @@ export const ryoCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 1, effects: [dmg(4, 2)], keywords: ['retain'] },
-    upgraded: { cost: 1, effects: [dmg(4, 2)], keywords: ['retain'] },
+    base: {
+      cost: 1,
+      effects: [dmg(3, 2), { op: 'ifDebt', then: [memory(1)] }],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 1,
+      effects: [dmg(3, 2), { op: 'ifDebt', then: [memory(1)] }],
+      keywords: ['retain'],
+    },
   },
   {
     id: 'desolation_claw',
@@ -225,8 +301,32 @@ export const ryoCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 2, effects: [dmg(8, 2)], keywords: ['retain'] },
-    upgraded: { cost: 2, effects: [dmg(8, 2)], keywords: ['retain'] },
+    base: {
+      cost: 2,
+      effects: [
+        {
+          op: 'damage',
+          amount: 8,
+          target: 'enemy',
+          hits: 2,
+          amountPer: { source: 'debt', times: 1 },
+        },
+      ],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        {
+          op: 'damage',
+          amount: 8,
+          target: 'enemy',
+          hits: 2,
+          amountPer: { source: 'debt', times: 1 },
+        },
+      ],
+      keywords: ['retain'],
+    },
   },
   {
     id: 'justice_kick',
@@ -234,7 +334,21 @@ export const ryoCards = [
     type: 'signature',
     rarity: 'special',
     pool: 'none',
-    base: { cost: 2, effects: [dmg(22), shield(8)], keywords: ['retain'] },
-    upgraded: { cost: 2, effects: [dmg(22), shield(8)], keywords: ['retain'] },
+    base: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 20, target: 'enemy', amountPer: { source: 'debt', times: 4 } },
+        { op: 'shield', amount: 8 },
+      ],
+      keywords: ['retain'],
+    },
+    upgraded: {
+      cost: 2,
+      effects: [
+        { op: 'damage', amount: 20, target: 'enemy', amountPer: { source: 'debt', times: 4 } },
+        { op: 'shield', amount: 8 },
+      ],
+      keywords: ['retain'],
+    },
   },
 ] satisfies CardDef[];

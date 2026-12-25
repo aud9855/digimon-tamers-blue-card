@@ -1,5 +1,13 @@
 // greedy: 03 7.1의 규칙을 위에서부터 처음 맞는 것으로 고름
-import { playerHitDamage } from '../../core/battle/damage';
+import { enemyHitDamage, playerHitDamage } from '../../core/battle/damage';
+import {
+  currentPassive,
+  foxfireShots,
+  gaugeOf,
+  isWeakened,
+  scaledAmount,
+  scaledHits,
+} from '../../core/passive';
 import { cardFace, livingEnemyIndexes, stageIndex } from '../../core/helpers';
 import {
   applyAction,
@@ -12,7 +20,7 @@ import {
   type Effect,
   type GameState,
 } from '../../core/index';
-import { constants, getCard, getEvent } from '../../data/index';
+import { constants, getCard, getEnemy, getEvent } from '../../data/index';
 import { estimateCardScore } from './cardValue';
 import { mutationAction, type Policy, type PolicyContext } from './types';
 
@@ -112,7 +120,11 @@ function cardScore(defId: string, upgraded: boolean): number {
 // ── 효과 읽기 ──
 
 /** 조건 효과를 지금 상태로 풀어 실제로 실행될 효과만 */
-function resolveEffects(state: GameState, effects: readonly Effect[]): Effect[] {
+function resolveEffects(
+  state: GameState,
+  effects: readonly Effect[],
+  use: { target?: number; cost?: number } = {},
+): Effect[] {
   const battle = state.battle;
   if (!battle) return [];
   return effects.flatMap((e) => {
@@ -120,25 +132,42 @@ function resolveEffects(state: GameState, effects: readonly Effect[]): Effect[] 
       return resolveEffects(
         state,
         stageIndex(battle.stage) >= stageIndex(e.min) ? e.then : (e.else ?? []),
+        use,
       );
     }
     if (e.op === 'ifEvolvedThisTurn') {
-      return resolveEffects(state, battle.evolvedThisTurn ? e.then : (e.else ?? []));
+      return resolveEffects(state, battle.evolvedThisTurn ? e.then : (e.else ?? []), use);
     }
     if (e.op === 'ifPlayedThisTurn') {
       // 지금 낸다면: 이 카드는 아직 세지 않은 값 (02 12.11)
-      return resolveEffects(state, battle.cardsPlayedThisTurn >= e.min ? e.then : (e.else ?? []));
+      return resolveEffects(
+        state,
+        battle.cardsPlayedThisTurn >= e.min ? e.then : (e.else ?? []),
+        use,
+      );
     }
     if (e.op === 'ifNthCardThisTurn') {
       // 지금 낸다면 이 카드가 몇 번째인지
-      return resolveEffects(state, battle.cardsPlayedThisTurn + 1 === e.n ? e.then : []);
+      return resolveEffects(state, battle.cardsPlayedThisTurn + 1 === e.n ? e.then : [], use);
+    }
+    if (e.op === 'ifTargetWeakened') {
+      const enemy = use.target === undefined ? undefined : battle.enemies[use.target];
+      const met = enemy !== undefined && isWeakened(enemy);
+      return resolveEffects(state, met ? e.then : (e.else ?? []), use);
+    }
+    if (e.op === 'ifDebt') {
+      const met = battle.memory - (use.cost ?? 0) < 0;
+      return resolveEffects(state, met ? e.then : (e.else ?? []), use);
     }
     return [e];
   });
 }
 
-function effectsOf(state: GameState, card: CardInstance): Effect[] {
-  return resolveEffects(state, cardFace(card).effects);
+function effectsOf(state: GameState, card: CardInstance, target?: number): Effect[] {
+  return resolveEffects(state, cardFace(card).effects, {
+    cost: costOf(state, card),
+    ...(target === undefined ? {} : { target }),
+  });
 }
 
 /** 예상 피해 합 (대상 하나 기준, allEnemies는 모두 더함) */
@@ -147,9 +176,16 @@ function expectedDamage(state: GameState, card: CardInstance, targetIndex: numbe
   if (!battle) return 0;
   const living = livingEnemyIndexes(battle);
   let total = 0;
-  for (const e of effectsOf(state, card)) {
+  const combo = currentPassive(state)?.combo;
+  // 이 카드로 연계가 터지면 여우불까지 (02 18.3)
+  let shots =
+    combo && (battle.cardsPlayedThisTurn + 1) % combo.every === 0
+      ? combo.shots + gaugeOf(state)
+      : 0;
+  for (const e of effectsOf(state, card, targetIndex)) {
+    if (e.op === 'foxfire') shots += foxfireShots(state, e);
     if (e.op !== 'damage') continue;
-    const hits = e.hits ?? 1;
+    const hits = scaledHits(state, e);
     const targets =
       e.target === 'allEnemies'
         ? living
@@ -158,13 +194,24 @@ function expectedDamage(state: GameState, card: CardInstance, targetIndex: numbe
             ? []
             : [targetIndex]
           : living.slice(0, 1);
-    for (const t of targets) total += playerHitDamage(state, e.amount, t).damage * hits;
+    for (const t of targets) {
+      const enemy = battle.enemies[t];
+      const extra = enemy && isWeakened(enemy) ? (e.vsWeakened ?? 0) : 0;
+      total += playerHitDamage(state, scaledAmount(state, e) + extra, t).damage * hits;
+    }
+  }
+  const first = living[0];
+  if (combo && shots > 0 && first !== undefined) {
+    total += playerHitDamage(state, combo.damage, first).damage * shots;
   }
   return total;
 }
 
 function shieldAmount(state: GameState, card: CardInstance): number {
-  return effectsOf(state, card).reduce((s, e) => s + (e.op === 'shield' ? e.amount : 0), 0);
+  return effectsOf(state, card).reduce(
+    (s, e) => s + (e.op === 'shield' ? scaledAmount(state, e) : 0),
+    0,
+  );
 }
 
 function isAttackCard(card: CardInstance): boolean {
@@ -348,6 +395,8 @@ function battleAction(state: GameState, legal: Action[], ctx: PolicyContext): Ac
       effects.some(
         (e) =>
           e.op === 'draw' ||
+          e.op === 'gainFoxfire' ||
+          e.op === 'gainHeat' ||
           (e.op === 'applyStatus' && e.status === 'strength') ||
           (e.op === 'gainMemory' && e.amount > costOf(state, card)) ||
           (e.op === 'applyStatus' &&
@@ -372,6 +421,10 @@ function battleAction(state: GameState, legal: Action[], ctx: PolicyContext): Ac
     }
   }
   if (bestAttack) return bestAttack;
+
+  // 5-0. 한계 돌파: 견딜 만하면 당겨써서 공격 (02 18.6)
+  const overdrawn = debtAction(state, byCard);
+  if (overdrawn) return overdrawn;
 
   // 5-1. 회복: 잃은 HP가 회복량 이상이면 당겨쓰지 않고 냄
   for (const [uid, options] of byCard) {
@@ -401,6 +454,57 @@ function battleAction(state: GameState, legal: Action[], ctx: PolicyContext): Ac
 
   // 7. 턴 끝
   return { type: 'endTurn' };
+}
+
+/** 당겨쓴 뒤 받을 피해가 HP의 이 비율 아래면 당겨쓰기를 감수 */
+const DEBT_HP_RATIO = 0.1;
+
+/** 이재익: 빚을 갚는 카드 먼저, 없으면 당겨써서 가장 센 공격 */
+function debtAction(state: GameState, byCard: Map<number, PlayAction[]>): PlayAction | null {
+  const battle = state.battle;
+  const run = state.run;
+  if (!battle || !run || !currentPassive(state)?.debt) return null;
+  // 지난 턴의 빚을 갚는 턴에는 적을 쓰러뜨릴 때(6번)가 아니면 새로 지지 않음
+  const repaying = gaugeOf(state) > 0;
+  let best: PlayAction | null = null;
+  let bestValue = 0;
+  for (const [uid, options] of byCard) {
+    const card = cardOf(state, uid);
+    if (!card) continue;
+    const cost = costOf(state, card);
+    const effects = effectsOf(state, card);
+    const repay = effects.reduce((s, e) => s + (e.op === 'gainMemory' ? e.amount : 0), 0);
+    if (repay > cost) return chooseTarget(state, card, options);
+    if (repaying || !isAttackCard(card)) continue;
+    const debt = Math.max(0, cost - battle.memory);
+    if (incomingWithAccel(state, debt) > run.hp * DEBT_HP_RATIO) continue;
+    const action = chooseTarget(state, card, options);
+    const value = expectedDamage(state, card, action.targetIndex) / Math.max(cost, 1);
+    if (value > bestValue) {
+      best = action;
+      bestValue = value;
+    }
+  }
+  return best;
+}
+
+/** 빚 debt로 턴을 끝냈을 때 잃을 HP */
+function incomingWithAccel(state: GameState, debt: number): number {
+  const battle = state.battle;
+  if (!battle) return 0;
+  // 가속만 더한 얕은 복사본에서 실제 공식으로 셈
+  const enemies = battle.enemies.map((e) => ({ ...e, accel: e.accel + debt }));
+  const sim: GameState = { ...state, battle: { ...battle, enemies } };
+  let total = 0;
+  for (const i of livingEnemyIndexes(battle)) {
+    const enemy = enemies[i];
+    if (!enemy) continue;
+    const move = getEnemy(enemy.defId).moves.find((m) => m.id === enemy.intentMoveId);
+    for (const e of move?.effects ?? []) {
+      if (e.op === 'attack') total += enemyHitDamage(sim, e.amount, i).damage * (e.hits ?? 1);
+    }
+  }
+  return total - battle.shield - battle.tempHp;
 }
 
 // ── 전투 밖 ──

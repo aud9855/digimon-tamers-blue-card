@@ -44,10 +44,10 @@ describe('검산 예시 (02 3.8)', () => {
     expect(playerHitDamage(state, 6, 0).damage).toBe(4);
   });
 
-  it('3. 그라우몬(power 1), 힘 2, 연속 공격 4의 hit 하나로 하피몬 공격 → 5', () => {
+  it('3. 메가로그라우몬(power 1), 힘 2, 연속 공격 4의 hit 하나로 하피몬 공격 → 5', () => {
     const state = makeBattle({
       enemies: ['harpymon'],
-      stage: 'champion',
+      stage: 'ultimate',
       statuses: { strength: 2 },
     });
     expect(playerHitDamage(state, 4, 0).damage).toBe(5);

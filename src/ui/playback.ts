@@ -21,6 +21,7 @@ const DURATION: Partial<Record<GameEvent['type'], number>> = {
   turnStarted: 450,
   battleEnded: 900,
   chipTriggered: 300,
+  passiveTriggered: 300,
   companionTriggered: 300,
   accelChanged: 200,
   handGroupsDrawn: 600,
@@ -146,10 +147,15 @@ export function applyEventToView(view: GameState, event: GameEvent): void {
       }
       return;
     }
+    case 'gaugeChanged':
+      battle.gauge = event.gauge;
+      return;
     case 'turnStarted':
       battle.turn = event.turn;
+      battle.cardsPlayedThisTurn = 0;
       return;
     case 'cardPlayed': {
+      battle.cardsPlayedThisTurn += 1;
       const i = battle.hand.findIndex((c) => c.uid === event.cardUid);
       const [card] = i >= 0 ? battle.hand.splice(i, 1) : [];
       if (card) battle.discardPile.push(card);

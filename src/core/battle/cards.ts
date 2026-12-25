@@ -1,16 +1,23 @@
 // 02 3.5 카드 내기
 import { constants, getCard } from '../../data/index';
-import { cardFace, hasKeyword, requireBattle } from '../helpers';
+import { cardFace, currentForm, hasKeyword, requireBattle } from '../helpers';
+import { currentPassive, gaugeOf, setGauge } from '../passive';
 import { firstCardCostDelta, triggerChips } from '../chips';
 import type { CardInstance, Effect, GameEvent, GameState } from '../types';
-import { runEffects } from './effects';
+import { runEffects, shootFoxfire } from './effects';
 import { allEnemiesDead, battleStopped, winBattle } from './outcome';
 
 /** 효과 중에 target 'enemy'가 하나라도 있으면 대상이 필요 (조건 효과 안쪽 포함) */
 export function effectsNeedTarget(effects: readonly Effect[]): boolean {
   return effects.some((e) => {
     if (e.op === 'damage' || e.op === 'applyStatus') return e.target === 'enemy';
-    if (e.op === 'ifStage' || e.op === 'ifEvolvedThisTurn' || e.op === 'ifPlayedThisTurn') {
+    if (e.op === 'ifTargetWeakened') return true;
+    if (
+      e.op === 'ifStage' ||
+      e.op === 'ifEvolvedThisTurn' ||
+      e.op === 'ifPlayedThisTurn' ||
+      e.op === 'ifDebt'
+    ) {
       return effectsNeedTarget(e.then) || effectsNeedTarget(e.else ?? []);
     }
     if (e.op === 'ifNthCardThisTurn') return effectsNeedTarget(e.then);
@@ -46,6 +53,25 @@ export function isCardPlayable(state: GameState, card: CardInstance): boolean {
     return false;
   }
   return canSpendMemory(state, cardCost(state, card));
+}
+
+/** 과열은 공격 카드마다 열기, 연계는 every장째마다 여우불 */
+function passiveOnCardPlayed(state: GameState, events: GameEvent[], card: CardInstance): void {
+  const battle = requireBattle(state);
+  const passive = currentPassive(state);
+  const type = getCard(card.defId).type;
+  if (passive?.heat && (type === 'attack' || type === 'signature')) {
+    setGauge(state, events, gaugeOf(state) + passive.heat.perAttack);
+  }
+  const combo = passive?.combo;
+  if (combo && battle.cardsPlayedThisTurn % combo.every === 0 && !allEnemiesDead(state)) {
+    events.push({ type: 'passiveTriggered', formId: currentForm(state).id });
+    if (combo.shield) {
+      battle.shield += combo.shield;
+      events.push({ type: 'shieldGained', target: 'player', amount: combo.shield });
+    }
+    shootFoxfire(state, events, combo.shots + gaugeOf(state));
+  }
 }
 
 /** 02 3.5 처리 순서 */
@@ -86,6 +112,9 @@ export function playCard(
     events.push({ type: 'cardMoved', cardUid, to: 'discard' });
   }
   battle.cardsPlayedThisTurn += 1;
+  // 4와 5 사이: 형태 패시브 (02 18.2, 18.3)
+  passiveOnCardPlayed(state, events, card);
+  if (battleStopped(state)) return;
   // 5.
   triggerChips(state, events, 'onCardPlayed');
   if (battleStopped(state)) return;

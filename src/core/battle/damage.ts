@@ -9,6 +9,7 @@ import {
   requireRun,
 } from '../helpers';
 import type { Attribute, GameEvent, GameState } from '../types';
+import { passiveHitBonus, preyBonus, currentPassive } from '../passive';
 import { checkDefeat } from './outcome';
 import { mutationEnemyDamageMult } from '../mutation';
 
@@ -35,7 +36,12 @@ export function playerHitDamage(state: GameState, amount: number, enemyIndex: nu
   if (!enemy) throw new Error(`없는 적 위치: ${enemyIndex}`);
   const form = currentForm(state);
   const attrMult = attributeMultiplier(form.attribute, getEnemy(enemy.defId).attribute);
-  const raw = amount + formPower(state) + battle.statuses.strength;
+  const raw =
+    amount +
+    formPower(state) +
+    battle.statuses.strength +
+    passiveHitBonus(state) +
+    preyBonus(state, enemy);
   const mult =
     attrMult *
     (battle.statuses.weak > 0 ? constants.WEAK_MULT : 1) *
@@ -67,6 +73,7 @@ export function hitEnemy(
   events: GameEvent[],
   amount: number,
   enemyIndex: number,
+  foxfire = false,
 ): void {
   const battle = requireBattle(state);
   const enemy = battle.enemies[enemyIndex];
@@ -85,10 +92,23 @@ export function hitEnemy(
     tempHpLost: 0,
     hpLost,
     attrMult,
+    ...(foxfire ? { foxfire: true as const } : {}),
   });
   if (enemy.hp <= 0) {
     enemy.alive = false;
     events.push({ type: 'enemyDied', enemyIndex });
+    absorb(state, events);
+  }
+}
+
+/** 약점 사냥: 적을 쓰러뜨리면 힘을 흡수 (02 18.5) */
+function absorb(state: GameState, events: GameEvent[]): void {
+  const prey = currentPassive(state)?.prey;
+  if (!prey) return;
+  const strength = prey.killStrength ?? 0;
+  if (strength > 0) {
+    requireBattle(state).statuses.strength += strength;
+    events.push({ type: 'statusApplied', target: 'player', status: 'strength', amount: strength });
   }
 }
 

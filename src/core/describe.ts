@@ -15,6 +15,15 @@ import { getMove } from './battle/enemy';
 import { endTurn } from './battle/turn';
 import { cloneState } from './clone';
 import {
+  currentPassive,
+  debtOf,
+  gaugeOf,
+  isWeakened,
+  passiveHitBonus,
+  scaledAmount,
+  scaledHits,
+} from './passive';
+import {
   affixFor,
   affixValue,
   currentForm,
@@ -30,11 +39,13 @@ import type {
   ChipTrigger,
   Effect,
   EnemyEffect,
+  FormPassive,
   GameEvent,
   GameState,
   Keyword,
   MutationEffect,
   Rarity,
+  ScaleSource,
   RunEffect,
   Stage,
   StatusId,
@@ -46,6 +57,8 @@ import type {
 export interface DescribeContext {
   state: GameState;
   targetIndex?: number;
+  /** 비례 설명("열기 1마다 +3")을 뺌. 숫자에는 이미 들어 있음 (손패의 작은 카드) */
+  brief?: boolean;
 }
 
 /** 화면과 봇이 쓰는 인텐트 정보 (03 5절) */
@@ -93,22 +106,61 @@ function damageAmount(amount: number, ctx: DescribeContext | undefined): number 
   if (target !== undefined && state.battle.enemies[target]?.alive) {
     return playerHitDamage(state, amount, target).damage;
   }
-  const raw = amount + formPower(state) + state.battle.statuses.strength;
+  const raw = amount + formPower(state) + state.battle.statuses.strength + passiveHitBonus(state);
   return floorNonNegative(raw * (state.battle.statuses.weak > 0 ? constants.WEAK_MULT : 1));
+}
+
+const SOURCE_NAMES: Record<ScaleSource, string> = {
+  heat: '열기 1',
+  shield: '실드 1',
+  strength: '힘 1',
+  debt: '빚 1',
+  cardsPlayed: '이번 턴에 낸 카드 1장',
+};
+
+/** 비례 설명: "열기 1마다 +3" (02 18.8) */
+function scaleNotes(
+  effect: Extract<Effect, { op: 'damage' | 'shield' }>,
+  ctx: DescribeContext | undefined,
+): string {
+  const notes: string[] = [];
+  const brief = ctx?.brief === true && ctx.state.battle !== null;
+  const per = effect.amountPer;
+  if (per && !brief) {
+    // 1보다 작은 비율은 "실드 2마다 +1"로
+    const text =
+      per.times >= 1
+        ? `${SOURCE_NAMES[per.source]}마다 +${per.times}`
+        : `${SOURCE_NAMES[per.source].replace('1', `${Math.round(1 / per.times)}`)}마다 +1`;
+    notes.push(text);
+  }
+  if (effect.op === 'damage' && effect.hitsPer && !brief) {
+    const { source, every, max } = effect.hitsPer;
+    notes.push(`${SOURCE_NAMES[source].replace('1', `${every}`)}마다 +1번, 최대 +${max}번`);
+  }
+  if (effect.op === 'damage' && effect.vsWeakened) notes.push(`약점이면 +${effect.vsWeakened}`);
+  return notes.length > 0 ? ` (${notes.join(', ')})` : '';
 }
 
 function describeEffect(effect: Effect, ctx: DescribeContext | undefined): string {
   switch (effect.op) {
     case 'damage': {
-      const amount = damageAmount(effect.amount, ctx);
-      const hits = effect.hits ?? 1;
-      const body = hits > 1 ? `피해 ${amount} × ${hits}번` : `피해 ${amount}`;
+      const battle = ctx?.state.battle;
+      const target = ctx?.targetIndex === undefined ? undefined : battle?.enemies[ctx.targetIndex];
+      const extra = target && isWeakened(target) ? (effect.vsWeakened ?? 0) : 0;
+      const base = ctx && battle ? scaledAmount(ctx.state, effect) + extra : effect.amount;
+      const amount = damageAmount(base, ctx);
+      const hits = ctx && battle ? scaledHits(ctx.state, effect) : (effect.hits ?? 1);
+      const body =
+        (hits > 1 ? `피해 ${amount} × ${hits}번` : `피해 ${amount}`) + scaleNotes(effect, ctx);
       if (effect.target === 'allEnemies') return `모든 적에게 ${body}`;
       if (effect.target === 'randomEnemy') return `무작위 적에게 ${body}`;
       return body;
     }
-    case 'shield':
-      return `실드 ${effect.amount}`;
+    case 'shield': {
+      const amount = ctx?.state.battle ? scaledAmount(ctx.state, effect) : effect.amount;
+      return `실드 ${amount}${scaleNotes(effect, ctx)}`;
+    }
     case 'draw':
       return `카드 ${effect.count}장 뽑기`;
     case 'gainMemory':
@@ -137,6 +189,20 @@ function describeEffect(effect: Effect, ctx: DescribeContext | undefined): strin
       return conditional('이번 턴에 진화했으면', effect.then, effect.else, ctx);
     case 'ifNthCardThisTurn':
       return `이번 턴 ${effect.n}번째 카드면 ${joinWithAnd(effect.then, ctx)}`;
+    case 'gainHeat':
+      return `열기 +${effect.amount}`;
+    case 'clearHeat':
+      return '열기를 모두 씀';
+    case 'foxfire':
+      return effect.perCard
+        ? `여우불 ${effect.count}발과 이번 턴에 낸 카드 1장마다 1발 더`
+        : `여우불 ${effect.count}발`;
+    case 'gainFoxfire':
+      return `이번 전투 동안 연계 여우불 +${effect.amount}발`;
+    case 'ifTargetWeakened':
+      return conditional('대상이 약점이면', effect.then, effect.else, ctx);
+    case 'ifDebt':
+      return conditional('메모리를 당겨쓴 상태면', effect.then, effect.else, ctx);
     case 'ifPlayedThisTurn':
       return conditional(
         `이번 턴에 이미 ${effect.min}장 이상 냈으면`,
@@ -269,6 +335,71 @@ export function describeMutation(mutationId: string): { good: string; bad: strin
 export function describeEnding(state: GameState): readonly string[] | null {
   if (state.phase !== 'runWon' || !state.run) return null;
   return getEndingLines(state.run.tamerId);
+}
+
+/** 형태 패시브 설명 (02 18절) */
+export function describePassive(passive: FormPassive): string {
+  const parts: string[] = [];
+  const { heat, combo, shieldKeepPct, prey, debt, guard } = passive;
+  if (heat) {
+    parts.push(`공격 카드를 낼 때마다 열기 +${heat.perAttack}`);
+    parts.push(`열기 1마다 피해 +${heat.damage}`);
+    if (heat.onEvolve) parts.push(`이 형태가 될 때 열기 +${heat.onEvolve}`);
+    const cool = heat.uncapped ? '' : `${heat.burnHp > 0 ? ' 잃고' : ''} ${heat.limit}까지 식음`;
+    parts.push(
+      heat.burnHp > 0
+        ? `턴 끝에 열기가 ${heat.limit}보다 많으면 HP ${heat.burnHp}${cool || ' 잃음'}`
+        : `턴 끝에 열기가 ${heat.limit}보다 많으면${cool}`,
+    );
+  }
+  if (combo) {
+    parts.push(`한 턴에 카드 ${combo.every}장째마다 여우불 ${combo.shots}발`);
+    if (combo.shield) parts.push(`그때마다 실드 ${combo.shield}`);
+    parts.push(`여우불: 무작위 적에게 피해 ${combo.damage}`);
+  }
+  if (shieldKeepPct) parts.push(`턴이 지나도 실드가 ${shieldKeepPct}% 남음`);
+  if (prey) {
+    parts.push(`약점(약화·취약)인 적에게 주는 피해 +${prey.damage}`);
+    if (prey.killStrength) parts.push(`적을 쓰러뜨리면 힘 +${prey.killStrength}`);
+  }
+  if (debt) {
+    parts.push(`빚 1마다 피해 +${debt.damage}`);
+    parts.push('빚: 당겨쓴 메모리. 다음 턴까지 이어지고 그 턴의 메모리로 갚음');
+  }
+  if (guard) {
+    parts.push(`적의 공격을 실드로 모두 막으면 힘 +${guard.strength}`);
+    if (guard.turnShield) parts.push(`턴 시작에 실드 ${guard.turnShield}`);
+  }
+  return sentences(parts);
+}
+
+/** 화면에 늘 보일 패시브 게이지. 없으면 null */
+export interface GaugeView {
+  name: string;
+  value: number;
+  /** 열기는 넘으면 HP를 잃는 값, 연계는 채우면 여우불이 나가는 장수 */
+  limit?: number;
+  /** 이번 전투에서 더해진 것 */
+  extra?: string;
+}
+
+export function describeGauge(state: GameState): GaugeView | null {
+  const passive = currentPassive(state);
+  const battle = state.battle;
+  if (!passive || !battle) return null;
+  if (passive.heat) return { name: '열기', value: gaugeOf(state), limit: passive.heat.limit };
+  if (passive.combo) {
+    const { every } = passive.combo;
+    const more = gaugeOf(state);
+    return {
+      name: '연계',
+      value: battle.cardsPlayedThisTurn % every,
+      limit: every,
+      ...(more > 0 ? { extra: `여우불 +${more}` } : {}),
+    };
+  }
+  if (passive.debt) return { name: '빚', value: debtOf(state) };
+  return null;
 }
 
 export function describeChip(chipId: string): string {

@@ -30,6 +30,8 @@ export {
   describeMatchup,
   describeStatuses,
   describeMutation,
+  describePassive,
+  describeGauge,
   describeHazard,
   describeHazardRule,
   describeTamer,
@@ -38,7 +40,7 @@ export {
   previewOverdraw,
   describeEnding,
 } from './describe';
-export type { DescribeContext, IntentDetail, IntentView, StatusView } from './describe';
+export type { DescribeContext, GaugeView, IntentDetail, IntentView, StatusView } from './describe';
 export { previewAttack, previewIncoming } from './preview';
 export type { AttackPreview, IncomingPreview } from './preview';
 export type * from './types';

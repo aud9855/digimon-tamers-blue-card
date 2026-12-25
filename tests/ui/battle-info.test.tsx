@@ -69,13 +69,21 @@ describe('전투 정보 창', () => {
   it('파트너와 동료', () => {
     const state = makeBattle({
       enemies: ['goblimon'],
-      stage: 'champion',
+      stage: 'ultimate',
       shield: 4,
       tempHp: 3,
       companions: ['juri'],
     });
     const partner = html(<BattleInfo state={state} target={{ kind: 'partner' }} />);
-    for (const text of ['그라우몬', '성숙기', '+1', '실드 4', '임시 HP 3']) {
+    for (const text of [
+      '메가로그라우몬',
+      '완전체',
+      '+1',
+      '패시브: 과열',
+      '열기 1마다',
+      '실드 4',
+      '임시 HP 3',
+    ]) {
       expect(partner).toContain(text);
     }
     const companions = html(<BattleInfo state={state} target={{ kind: 'companions' }} />);

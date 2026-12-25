@@ -8,13 +8,19 @@ import type { CardDef, Effect } from '../../core/index';
 export function effectValue(effect: Effect): number {
   switch (effect.op) {
     case 'damage': {
-      const hits = effect.hits ?? 1;
+      // 비례는 흔한 값(3쯤, 실드는 12쯤)으로 어림
+      const typical = (s: string) => (s === 'shield' ? 12 : 3);
+      const { amountPer: a, hitsPer: h } = effect;
+      const hits =
+        (effect.hits ?? 1) + (h ? Math.min(h.max, Math.floor(typical(h.source) / h.every)) : 0);
+      const amount =
+        effect.amount + (a ? a.times * typical(a.source) : 0) + (effect.vsWeakened ?? 0) / 2;
       const spread =
         effect.target === 'allEnemies' ? 1.5 : effect.target === 'randomEnemy' ? 0.9 : 1;
-      return 0.5 * effect.amount * hits * spread;
+      return 0.5 * amount * hits * spread;
     }
     case 'shield':
-      return 0.45 * effect.amount;
+      return 0.45 * (effect.amount + 3 * (effect.amountPer?.times ?? 0));
     case 'draw':
       return 1.5 * effect.count;
     case 'gainMemory':
@@ -38,11 +44,21 @@ export function effectValue(effect: Effect): number {
     case 'ifStage':
     case 'ifEvolvedThisTurn':
     case 'ifPlayedThisTurn':
+    case 'ifTargetWeakened':
+    case 'ifDebt':
       // 조건이 맞을 때와 아닐 때의 가운데
       return (effectsValue(effect.then) + effectsValue(effect.else ?? [])) / 2;
     case 'ifNthCardThisTurn':
       // 칩에서만 쓰여 카드 점수에 나오지 않지만, 한 턴에 한 번쯤으로 봄
       return effectsValue(effect.then) / 2;
+    case 'gainHeat':
+      return 1.5 * effect.amount;
+    case 'clearHeat':
+      return 0;
+    case 'foxfire':
+      return 3 * (effect.count + (effect.perCard ? 3 : 0));
+    case 'gainFoxfire':
+      return 5 * effect.amount;
     default:
       return unreachable(effect, '카드 효과');
   }

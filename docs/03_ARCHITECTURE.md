@@ -68,6 +68,7 @@ DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 │  │  │  ├─ event.ts         이벤트·보물·런 효과 (02 7.4, 7.5)
 │  │  │  └─ act.ts           막 넘어가기 (02 7.6)
 │  │  ├─ chips.ts            칩 발동 (02 5)
+│  │  ├─ passive.ts          형태 패시브의 게이지와 비례 계산 (02 18, 거는 곳은 battle/의 각 모듈)
 │  │  ├─ mutation.ts         고른 변이의 효과 읽기 (02 15.1, 거는 곳은 각 모듈)
 │  │  ├─ describe.ts         카드·칩·인텐트 설명 글 만들기
 │  │  ├─ preview.ts          카드를 내거나 턴을 끝내기 전의 예상 피해 (5.4)
@@ -155,6 +156,7 @@ export interface FormDef {
   stage: Stage; attribute: Attribute;
   tempHp: number; power: number; signatureCardId?: string;
   rampage?: boolean;   // 폭주 형태 (02 13.2): 보통 진화로는 되지 않음
+  passive?: FormPassive;   // 싸우는 법 (02 18): name + heat·combo·shieldKeepPct·prey·debt·guard 중 하나
 }
 export type EnemyEffect =
   | { op: 'attack'; amount: number; hits?: number }
@@ -233,6 +235,7 @@ export interface BattleState {
   rampage: boolean;                      // 폭주 진화 중 (02 13.2)
   handChoice: CardInstance[][] | null;   // 두 사람의 카드: 고를 두 묶음 (고르기 전까지, 02 13.3)
   cardsPlayedThisTurn: number;           // 이번 턴에 낸 카드 수. 카드를 옮긴 뒤 올림 (02 12.3)
+  gauge?: number;                        // 패시브 게이지 (02 18.1). 옛 저장에는 없음
   drawPile: CardInstance[]; hand: CardInstance[]; discardPile: CardInstance[]; exhaustPile: CardInstance[];
   companions: CardInstance[];            // 동료 자리 (02 12.6)
   enemies: EnemyState[];
@@ -350,6 +353,7 @@ export type GameEvent =
   | { type: 'shieldGained'; target: Who; amount: number }
   | { type: 'statusApplied'; target: Who; status: StatusId; amount: number }
   | { type: 'accelChanged'; enemyIndex: number; accel: number }   // 얻었을 때와 0이 됐을 때
+  | { type: 'gaugeChanged'; gauge: number } | { type: 'passiveTriggered'; formId: string }   // 02 18.1
   | { type: 'evolved'; from: Stage; to: Stage; cost: number; tempHpGained: number;
       formId: string }                                      // formId: 된 형태 (폭주면 폭주 형태)
   | { type: 'enemyPhaseChanged'; enemyIndex: number; phaseIndex: number }
@@ -444,7 +448,8 @@ interface IntentView {
 
 ### 5.3 설명 글 (describe.ts)
 - 카드·칩의 설명은 효과 목록에서 한국어 문장으로 만듭니다. 효과 `op`마다 문장 틀이 하나씩 있습니다.
-- `ctx`에 전투 상태를 주면 지금 값(형태 공격력, 힘, 대상의 속성·취약)을 반영한 실제 피해를 보여 줍니다.
+- `ctx`에 전투 상태를 주면 지금 값(형태 공격력, 힘, 대상의 속성·취약)을 반영한 실제 피해를 보여 줍니다. `brief`면 "열기 1마다 +3" 같은 비례 글을 뺍니다(손패의 작은 카드).
+- 패시브 설명은 `describePassive`, 화면에 늘 보이는 게이지는 `describeGauge`입니다.
 - 테스트: 모든 카드와 칩의 설명이 빈 글이 아니고, `op`마다 문장 틀이 있음.
 - 적 행동도 같은 방식입니다(`describeEnemyMove`). `describeIntent`의 피해는 **지금 상태**로 계산한 값이고(봇도 씀), `describeIntentDetail`의 피해는 **지금 턴을 끝냈을 때** 들어올 값입니다. 당겨쓴 가속, 턴 끝에 줄어드는 내 취약, 같은 턴에 먼저 거는 취약 때문에 둘이 다를 수 있고, 다르면 `badgeDamage`에 앞의 값을 담습니다.
 

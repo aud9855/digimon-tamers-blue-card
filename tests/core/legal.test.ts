@@ -268,7 +268,7 @@ describe('설명 글 (03 5.3)', () => {
   it('ctx를 주면 지금 전투 값(형태 공격력, 힘, 속성)을 반영한 피해', () => {
     const state = makeBattle({
       enemies: ['allomon'],
-      stage: 'champion',
+      stage: 'ultimate',
       statuses: { strength: 2 },
     });
     // (6 + 1 + 2) × 1.5 = 13
