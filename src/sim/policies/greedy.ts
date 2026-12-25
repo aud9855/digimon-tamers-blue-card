@@ -406,12 +406,20 @@ function battleAction(state: GameState, legal: Action[], ctx: PolicyContext): Ac
     if (isPrep) return chooseTarget(state, card, options);
   }
 
+  // 4-1. 요새: 다음 턴에도 남으니 받을 피해보다 넉넉히 쌓음 (02 18.4)
+  const keepsShield = (currentPassive(state)?.shieldKeepPct ?? 0) > 0;
+  if (keepsShield && incoming > -SHIELD_SPARE) {
+    const stack = bestShieldPlay(state, byCard);
+    if (stack) return stack;
+  }
+
   // 5. 공격: (예상 피해 ÷ max(비용, 1))이 가장 큰 것
   let bestAttack: PlayAction | null = null;
   let bestValue = 0;
   for (const [uid, options] of byCard) {
     const card = cardOf(state, uid);
     if (!card || !affordable(card) || !isAttackCard(card)) continue;
+    if (holdForHeat(state, card)) continue;
     const action = chooseTarget(state, card, options);
     const value =
       expectedDamage(state, card, action.targetIndex) / Math.max(costOf(state, card), 1);
@@ -422,7 +430,13 @@ function battleAction(state: GameState, legal: Action[], ctx: PolicyContext): Ac
   }
   if (bestAttack) return bestAttack;
 
-  // 5-0. 한계 돌파: 견딜 만하면 당겨써서 공격 (02 18.6)
+  // 5-0. 과열을 피해 공격을 멈췄으면 남은 메모리로 막음 (02 18.2)
+  if (currentPassive(state)?.heat) {
+    const rest = bestShieldPlay(state, byCard);
+    if (rest) return rest;
+  }
+
+  // 5-0-1. 한계 돌파: 견딜 만하면 당겨써서 공격 (02 18.6)
   const overdrawn = debtAction(state, byCard);
   if (overdrawn) return overdrawn;
 
@@ -454,6 +468,53 @@ function battleAction(state: GameState, legal: Action[], ctx: PolicyContext): Ac
 
   // 7. 턴 끝
   return { type: 'endTurn' };
+}
+
+/** 요새: 받을 피해보다 이만큼 더 쌓을 때까지 실드를 먼저 */
+const SHIELD_SPARE = 16;
+
+/** 당겨쓰지 않고 낼 수 있는 카드 중 비용당 실드가 가장 큰 것 */
+function bestShieldPlay(state: GameState, byCard: Map<number, PlayAction[]>): PlayAction | null {
+  const battle = state.battle;
+  if (!battle) return null;
+  let best: PlayAction | null = null;
+  let bestValue = 0;
+  for (const [uid, options] of byCard) {
+    const card = cardOf(state, uid);
+    if (!card || costOf(state, card) > battle.memory) continue;
+    const value = shieldAmount(state, card) / Math.max(costOf(state, card), 1);
+    if (value > bestValue) {
+      best = chooseTarget(state, card, options);
+      bestValue = value;
+    }
+  }
+  return best;
+}
+
+/** 열기를 다 쓰는 기술은 열기가 이만큼 모인 뒤에 */
+const HEAT_TO_RELEASE = 3;
+/** 한도에 걸렸을 때 이번 턴에 더 낼 공격이 이 비용 이하면 멈추고 다음 턴에 몰아침 */
+const HEAT_HOLD_COST = 2;
+
+/** 오유민: 이 공격을 지금 내지 않고 아낄지 (02 18.2) */
+function holdForHeat(state: GameState, card: CardInstance): boolean {
+  const battle = state.battle;
+  const heat = currentPassive(state)?.heat;
+  if (!battle || !heat) return false;
+  const effects = effectsOf(state, card);
+  const now = gaugeOf(state);
+  if (effects.some((e) => e.op === 'clearHeat')) return now < HEAT_TO_RELEASE;
+  // 넘쳐도 잃는 것이 없거나 식지 않는 형태는 그대로 공격
+  if (heat.burnHp === 0 || heat.coolTo === undefined) return false;
+  const gain = effects.reduce((n, e) => n + (e.op === 'gainHeat' ? e.amount : 0), heat.perAttack);
+  // 이미 넘쳤으면 끝까지, 턴을 한도에서 시작했으면 몰아침
+  if (now > heat.limit || now + gain <= heat.limit || battle.cardsPlayedThisTurn === 0) {
+    return false;
+  }
+  const attackCost = battle.hand
+    .filter((c) => isAttackCard(c) && costOf(state, c) <= battle.memory)
+    .reduce((n, c) => n + costOf(state, c), 0);
+  return Math.min(attackCost, battle.memory) <= HEAT_HOLD_COST;
 }
 
 /** 당겨쓴 뒤 받을 피해가 HP의 이 비율 아래면 당겨쓰기를 감수.

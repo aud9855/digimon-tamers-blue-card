@@ -84,13 +84,13 @@ export function chooseHandGroup(state: GameState, events: GameEvent[], index: nu
   finishTurnStart(state, events);
 }
 
-/** 과열: 열기가 한도를 넘으면 HP를 잃고 한도로 식음. 한계 돌파: 당겨쓴 양을 다음 턴까지 기억 */
+/** 과열: 열기가 한도를 넘으면 HP를 잃고 식음. 한계 돌파: 당겨쓴 양을 다음 턴까지 기억 */
 function passiveOnTurnEnd(state: GameState, events: GameEvent[]): void {
   const passive = currentPassive(state);
   if (passive?.debt) setGauge(state, events, Math.max(0, -requireBattle(state).memory));
   const heat = passive?.heat;
   if (!heat || gaugeOf(state) <= heat.limit) return;
-  if (!heat.uncapped) setGauge(state, events, heat.limit);
+  if (heat.coolTo !== undefined) setGauge(state, events, heat.coolTo);
   if (heat.burnHp > 0) loseHp(state, events, heat.burnHp);
 }
 

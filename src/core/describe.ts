@@ -345,12 +345,10 @@ export function describePassive(passive: FormPassive): string {
     parts.push(`공격 카드를 낼 때마다 열기 +${heat.perAttack}`);
     parts.push(`열기 1마다 피해 +${heat.damage}`);
     if (heat.onEvolve) parts.push(`이 형태가 될 때 열기 +${heat.onEvolve}`);
-    const cool = heat.uncapped ? '' : `${heat.burnHp > 0 ? ' 잃고' : ''} ${heat.limit}까지 식음`;
-    parts.push(
-      heat.burnHp > 0
-        ? `턴 끝에 열기가 ${heat.limit}보다 많으면 HP ${heat.burnHp}${cool || ' 잃음'}`
-        : `턴 끝에 열기가 ${heat.limit}보다 많으면${cool}`,
-    );
+    const cool =
+      heat.coolTo === undefined ? '' : heat.coolTo === 0 ? '모두 식음' : `${heat.coolTo}까지 식음`;
+    const burn = heat.burnHp > 0 ? `HP ${heat.burnHp} ${cool ? '잃고 ' : '잃음'}` : '';
+    parts.push(`턴 끝에 열기가 ${heat.limit}보다 많으면 ${burn}${cool}`);
   }
   if (combo) {
     parts.push(`한 턴에 카드 ${combo.every}장째마다 여우불 ${combo.shots}발`);

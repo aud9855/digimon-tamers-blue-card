@@ -10,7 +10,7 @@ export const forms = [
     attribute: 'virus',
     tempHp: 0,
     power: 0,
-    passive: { name: '과열', heat: { perAttack: 1, damage: 1, limit: 5, burnHp: 3 } },
+    passive: { name: '과열', heat: { perAttack: 1, damage: 1, limit: 4, burnHp: 4, coolTo: 0 } },
   },
   {
     id: 'growlmon',
@@ -21,7 +21,7 @@ export const forms = [
     tempHp: 5,
     power: 0,
     signatureCardId: 'exhaust_flame',
-    passive: { name: '과열', heat: { perAttack: 1, damage: 1, limit: 7, burnHp: 3 } },
+    passive: { name: '과열', heat: { perAttack: 1, damage: 1, limit: 4, burnHp: 6, coolTo: 0 } },
   },
   {
     id: 'wargrowlmon',
@@ -32,7 +32,10 @@ export const forms = [
     tempHp: 12,
     power: 1,
     signatureCardId: 'atomic_blaster',
-    passive: { name: '과열', heat: { perAttack: 1, damage: 1, limit: 7, burnHp: 3, onEvolve: 3 } },
+    passive: {
+      name: '과열',
+      heat: { perAttack: 1, damage: 1, limit: 5, burnHp: 8, coolTo: 0, onEvolve: 2 },
+    },
   },
   {
     id: 'gallantmon',
@@ -43,7 +46,10 @@ export const forms = [
     tempHp: 18,
     power: 1,
     signatureCardId: 'royal_saber',
-    passive: { name: '다스린 열기', heat: { perAttack: 1, damage: 1, limit: 10, burnHp: 0 } },
+    passive: {
+      name: '다스린 열기',
+      heat: { perAttack: 1, damage: 1, limit: 10, burnHp: 0, coolTo: 10 },
+    },
   },
   {
     // 폭주 진화 (02 13.2)
@@ -58,7 +64,7 @@ export const forms = [
     rampage: true,
     passive: {
       name: '폭주하는 열기',
-      heat: { perAttack: 1, damage: 1, limit: 7, burnHp: 6, uncapped: true },
+      heat: { perAttack: 1, damage: 1, limit: 7, burnHp: 6 },
     },
   },
   {
@@ -111,8 +117,8 @@ export const forms = [
     stage: 'rookie',
     attribute: 'vaccine',
     tempHp: 0,
-    power: 0,
-    passive: { name: '요새', shieldKeepPct: 40 },
+    power: 1,
+    passive: { name: '요새', shieldKeepPct: 60 },
   },
   {
     id: 'gargomon',
@@ -120,10 +126,10 @@ export const forms = [
     line: 'terriermon',
     stage: 'champion',
     attribute: 'vaccine',
-    tempHp: 12,
-    power: 0,
+    tempHp: 6,
+    power: 1,
     signatureCardId: 'gargo_laser',
-    passive: { name: '요새', shieldKeepPct: 60 },
+    passive: { name: '요새', shieldKeepPct: 75 },
   },
   {
     id: 'rapidmon',
@@ -131,10 +137,10 @@ export const forms = [
     line: 'terriermon',
     stage: 'ultimate',
     attribute: 'vaccine',
-    tempHp: 12,
+    tempHp: 8,
     power: 1,
     signatureCardId: 'rapid_fire',
-    passive: { name: '요새', shieldKeepPct: 65 },
+    passive: { name: '요새', shieldKeepPct: 90 },
   },
   {
     id: 'megagargomon',
@@ -142,10 +148,10 @@ export const forms = [
     line: 'terriermon',
     stage: 'mega',
     attribute: 'vaccine',
-    tempHp: 16,
+    tempHp: 12,
     power: 2,
     signatureCardId: 'mega_barrage',
-    passive: { name: '강철 요새', shieldKeepPct: 70 },
+    passive: { name: '강철 요새', shieldKeepPct: 100 },
   },
   // 임프몬 계열: 성장기와 궁극체만 (02 13.3)
   {
