@@ -33,6 +33,8 @@ export const constants = {
   EVOLVE_WAIT_DISCOUNT: 1,
   /** 건너뛴 단계마다 진화 비용에 더함 (02 13.3) */
   SKIP_EVOLVE_COST: 0,
+  /** 단계를 건너뛰는 진화는 기다린 턴마다 이만큼 더 싸짐 (02 13.3) */
+  SKIP_EVOLVE_WAIT_BONUS: 1,
 
   // ── 동료·형태 특성 (02 12.5, 12.6) ──
   COMPANION_SLOTS: 2,

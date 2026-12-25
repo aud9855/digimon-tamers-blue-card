@@ -108,7 +108,8 @@
 ```
 next = stage의 다음 단계
 cost = EVOLVE_BASE_COST[next] - (index(run.maxStage) - index(next))
-cost = max(1, cost - (EVOLVE_WAIT_DISCOUNT + 칩의 evolveWaitBonus 합) × (battle.turn - 1))   // 기다린 턴 할인 (1 아래로는 안 감)
+wait = EVOLVE_WAIT_DISCOUNT + 칩의 evolveWaitBonus 합 + (단계를 건너뛰는 진화면 SKIP_EVOLVE_WAIT_BONUS)   // 13.3
+cost = max(1, cost - wait × (battle.turn - 1))   // 기다린 턴 할인 (1 아래로는 안 감)
 cost = cost + (칩의 evolveCostDelta 합)
 cost = max(0, cost)
 freeEvolve가 true면 cost = 0
@@ -831,7 +832,8 @@ damage = max(0, floor(raw × mult))
 | 특성 | 두 사람의 카드 |
 
 - **임프몬 계열에는 성장기(임프몬)와 궁극체(베르몬)만 있습니다.** 3.7의 "다음 단계"는 그 계열에 형태가 있는 다음 단계입니다. 그래서 다영·진은 성장기에서 곧바로 궁극체로 진화합니다.
-- 건너뛴 단계마다 진화 비용 + `SKIP_EVOLVE_COST`. 초기값 1에서 T3-8에 **0**으로 바꿨습니다: 비용 6이면 메모리 카드가 겹칠 때만 진화할 수 있어 진화한 전투가 63%에 그쳤습니다. 지금 임프몬 → 베르몬은 `4 + 0 = 4`입니다 (메모리 3이면 1을 당겨써서 가능). 규칙은 그대로 두고 수치만 바꾼 것이라, 나중에 단계를 건너뛰는 계열이 생기면 다시 씁니다.
+- 건너뛴 단계마다 진화 비용 + `SKIP_EVOLVE_COST`. 초기값 1에서 T3-8에 **0**으로 바꿨습니다: 비용 6이면 메모리 카드가 겹칠 때만 진화할 수 있어 진화한 전투가 63%에 그쳤습니다. 지금 임프몬 → 베르몬은 1턴에 `5 + 0 = 5`입니다. 규칙은 그대로 두고 수치만 바꾼 것이라, 나중에 단계를 건너뛰는 계열이 생기면 다시 씁니다.
+- 단계를 건너뛰는 진화는 기다린 턴마다 `SKIP_EVOLVE_WAIT_BONUS`(1)만큼 더 싸집니다 (3.7, 건너뛴 단계 수와 상관없이 한 번). 그래서 임프몬 → 베르몬은 1턴 5, 2턴 3, 3턴부터 1입니다. 단계를 나눠 밟는 다른 테이머는 기다리면 그 턴에 카드도 낼 수 있는데, 다영·진은 2턴에도 4를 내야 해서 바로 진화하는 것이 늘 정답이었습니다 (2026-12-25 더함).
 - 처음부터 최고 단계가 궁극체이므로 막 보스 뒤 단계가 열리지 않고, 형태 특성(12.5)도 고르지 않습니다. 최대 메모리는 7.6대로 오릅니다.
 - **두 사람의 카드**: 턴 시작의 뽑기(3.3의 5번)를 두 번 해서 묶음 A와 B를 만들고 (각각 원래 뽑을 장수), 새 행동 `chooseHandGroup`(0 또는 1)으로 하나를 고릅니다. 고른 묶음이 손패가 되고, 다른 묶음은 버림 더미로 갑니다. 고르기 전에는 다른 행동을 할 수 없습니다. 3.3의 6·7번(칩)은 고른 뒤에 실행합니다.
   - 숨은 칩 `trait_two_tamers`의 수치 보정 `handGroups: 2`로 표현합니다.
@@ -929,7 +931,7 @@ damage = max(0, floor(raw × mult))
 | 국면 안 상태 | `battle.handChoice` | 고를 두 묶음 (고르기 전까지) |
 | 수치 보정 | `handGroups` | 2면 턴 시작에 두 묶음을 뽑음 |
 | 형태 표시 | `rampage` | 폭주 형태 (getForm이 찾지 않음) |
-| 상수 | `MATRIX_HAND_BONUS` 2, `MATRIX_MEMORY_BONUS` 1, `RAMPAGE_HP_PCT` 0.25, `RAMPAGE_HP_LOSS` 4, `SKIP_EVOLVE_COST` 0 (T3-8), 해저드 수치들 | |
+| 상수 | `MATRIX_HAND_BONUS` 2, `MATRIX_MEMORY_BONUS` 1, `RAMPAGE_HP_PCT` 0.25, `RAMPAGE_HP_LOSS` 4, `SKIP_EVOLVE_COST` 0 (T3-8), `SKIP_EVOLVE_WAIT_BONUS` 1, 해저드 수치들 | |
 
 ### 13.9 밸런스 목표 (3단계, T3-8)
 - 12.12의 목표를 테이머 4명에 그대로 씁니다 (다영·진 포함). 해저드 0 기준입니다.

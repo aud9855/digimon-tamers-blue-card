@@ -33,7 +33,9 @@ export function GuideContent() {
         공격력, 그리고 필살기 카드를 얻습니다. 진화는 그 전투가 끝나면 풀립니다.
         <br />
         진화 비용은 전투 턴이 지날 때마다 {constants.EVOLVE_WAIT_DISCOUNT}씩 싸집니다(1 아래로는 안
-        내려감). 일찍 진화해 오래 쓸지, 기다려 싸게 할지 고르세요.
+        내려감). 다영 · 진의 임프몬은 단계를 건너뛰어 진화하므로 턴마다{' '}
+        {constants.EVOLVE_WAIT_DISCOUNT + constants.SKIP_EVOLVE_WAIT_BONUS}씩 싸집니다. 일찍 진화해
+        오래 쓸지, 기다려 싸게 할지 고르세요.
         <br />
         <b>지금 카드를 낼까, 진화에 아껴 둘까</b>가 이 게임의 고민거리입니다.
       </Section>

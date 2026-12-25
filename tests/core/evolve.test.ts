@@ -282,6 +282,20 @@ describe('다영·진 (02 13.3)', () => {
     expect(battleOf(next).hand.some((c) => c.defId === 'death_slinger')).toBe(true);
   });
 
+  it('단계를 건너뛰는 진화는 기다린 턴마다 더 싸지고, 1 아래로는 안 감', () => {
+    const base = constants.EVOLVE_BASE_COST.mega ?? 0;
+    const perTurn = constants.EVOLVE_WAIT_DISCOUNT + constants.SKIP_EVOLVE_WAIT_BONUS;
+    expect(previewEvolveCost(aiMako({ turn: 2 }))).toBe(Math.max(1, base - perTurn));
+    expect(previewEvolveCost(aiMako({ turn: 9 }))).toBe(1);
+  });
+
+  it('단계를 하나씩 밟는 진화에는 건너뛴 진화의 할인이 없음', () => {
+    const state = makeBattle({ stage: 'ultimate', maxStage: 'mega', turn: 2 });
+    expect(previewEvolveCost(state)).toBe(
+      (constants.EVOLVE_BASE_COST.mega ?? 0) - constants.EVOLVE_WAIT_DISCOUNT,
+    );
+  });
+
   it('두 사람의 카드: 턴 시작에 두 묶음, 고르기 전에는 고르기만', () => {
     const state = aiMako({ hand: ['strike'] });
     const { state: next, events } = act(state, { type: 'endTurn' });
