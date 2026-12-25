@@ -26,7 +26,7 @@ import { SettingsButton } from '../components/Settings';
 import { enemyIndexAt, useCardPointer } from '../input/drag';
 import { useDisplayState, useGame, useIsPlaying, type InfoTarget } from '../store';
 import { battleBackground } from '../art/stage';
-import { ENEMY_STAGGER, enemyBoxSize } from '../enemyBoxSize';
+import { enemyLayout } from '../enemyBoxSize';
 import type { PlaybackSpeed } from '../playback';
 import type { PileKind } from '../pile';
 
@@ -162,9 +162,11 @@ export function BattleView({
   const enemyCount = battle.enemies.length;
   // 기세 (02 17.1): 조우의 모든 적이 같은 기세
   const battleAffix = battle.enemies.find((e) => e.affixId)?.affixId;
-  // 적 칸 한 변: 적 수·무대 크기로 정하고 보스는 더 크게 (../enemyBoxSize)
-  const enemySizes = battle.enemies.map((e) =>
-    enemyBoxSize(fieldWidth, fieldHeight, enemyCount, getEnemy(e.defId).tier === 'boss'),
+  // 적 칸 크기와 배치: 적 수·무대 크기로 정하고 보스는 더 크게 (../enemyBoxSize)
+  const layout = enemyLayout(
+    fieldWidth,
+    fieldHeight,
+    battle.enemies.map((e) => getEnemy(e.defId).tier === 'boss'),
   );
   return (
     <Screen>
@@ -236,14 +238,15 @@ export function BattleView({
                 key={i}
                 className="min-w-0 flex-1"
                 style={{
-                  maxWidth: enemySizes[i]! + 16,
-                  transform: `translateY(${(enemyCount - 1 - i) * ENEMY_STAGGER}px)`,
+                  maxWidth: layout.sizes[i]! + 16,
+                  transform: `translateY(${(enemyCount - 1 - i) * layout.stagger}px)`,
                 }}
               >
                 <EnemyView
                   state={state}
                   index={i}
-                  size={enemySizes[i]}
+                  size={layout.sizes[i]}
+                  compact={layout.compact}
                   targetable={targetable?.has(i) ?? false}
                   onSelect={
                     targetable?.has(i) && onEnemySelect ? () => onEnemySelect(i) : undefined

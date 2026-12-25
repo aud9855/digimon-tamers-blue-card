@@ -96,7 +96,7 @@ DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 ├─ scripts/
 │  ├─ upper-drive.mjs        dev·build·test·e2e 실행기 (Windows 소문자 드라이브 경로에서 vitest·Tailwind가 깨지는 문제를 피함)
 │  ├─ card-texts.ts          카드·칩 설명 글을 docs/balance/card-texts.md로 출력
-│  ├─ e2e/                   npm run e2e (battle.mjs 시나리오, browser.mjs 브라우저 조작)
+│  ├─ e2e/                   npm run e2e (battle.mjs 시나리오, overlap.mjs 적 칸 겹침 검사, browser.mjs 브라우저 조작)
 │  ├─ perf/bench.mjs         npm run perf (첫 화면·카드 끌기·턴 끝 연출의 메인 스레드 시간)
 │  └─ art/battle-bg.mjs      막별 전투 배경 도트를 그려 src/ui/art/stage/에 저장
 ├─ public/                   아이콘, manifest.webmanifest (9.1)
@@ -631,7 +631,7 @@ pwa/sw.js                     서비스 워커 템플릿 (빌드 때 vite.config
 | `npm test` | Vitest 전체 |
 | `npm run sim -- …` | 봇 측정 (7.2) |
 | `npm run card-texts` | 카드·칩 설명 글 출력 (`docs/balance/card-texts.md`) |
-| `npm run e2e` | 360px 화면에서 전투 하나를 화면 조작만으로 끝까지 (`scripts/e2e/`, Chrome DevTools Protocol을 Node 내장 WebSocket으로 직접 다룸. 새 라이브러리 없음) |
+| `npm run e2e` | 360px 화면에서 전투 하나를 화면 조작만으로 끝까지, 모든 조우에서 적 칸이 파트너 줄을 덮지 않는지 (`scripts/e2e/`, Chrome DevTools Protocol을 Node 내장 WebSocket으로 직접 다룸. 새 라이브러리 없음) |
 | `npm run perf` | 성능 측정: 확인용 훅을 켠 배포판(`VITE_DEBUG_HOOKS=1`, `node_modules/.perf-dist`)을 CPU 4배 느리게 해서 첫 화면·카드 끌기·턴 끝 연출의 메인 스레드 시간을 잼 (`scripts/perf/`) |
 | `npm run dev` / `npm run build` | (1단계) 개발 서버 / 빌드 |
 
