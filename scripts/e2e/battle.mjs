@@ -308,6 +308,20 @@ for (const HEIGHT of HEIGHTS) {
     if (overlap.bad.length === 0) {
       console.log(`높이 ${HEIGHT}: 적 칸 겹침 없음 (${overlap.seen}가지)`);
     }
+    // 업적 창 (02 20.3): 제목 화면에서 열고 닫기
+    await browser.goto(`${origin}/?seed=1`);
+    await sleep(SETTLE_MS);
+    if (
+      await checkPanel(
+        browser,
+        '[data-testid="title-achievements"]',
+        'achievements-panel',
+        `높이 ${HEIGHT} 업적`,
+        { contentId: 'achievements' },
+      )
+    ) {
+      console.log(`높이 ${HEIGHT}: 업적 창 확인`);
+    }
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임
     await browser.goto(`${origin}/?debug=bot&seed=1&actions=0&phase=mutation`);
     if ((await browser.eval('window.__game().phase')) !== 'mutation') {

@@ -1,5 +1,6 @@
 // 데이터를 찾는 길은 이 파일 하나입니다 (03 6절). core는 다른 data 파일을 직접 import하지 않습니다.
 import type {
+  AchievementDef,
   AffixDef,
   CardDef,
   ChipDef,
@@ -13,6 +14,7 @@ import type {
   TamerDef,
   TamerId,
 } from '../core/types';
+import { achievements } from './achievements';
 import { acts, type ActDef } from './acts';
 import { affixes } from './affixes';
 import { cards } from './cards';
@@ -209,6 +211,18 @@ export function getGoal(id: string): GoalDef {
 }
 export function getGoals(): readonly GoalDef[] {
   return registry.goals;
+}
+
+/** 업적 (02 20절) */
+export function getAchievement(id: string): AchievementDef {
+  return must(
+    achievements.find((a) => a.id === id),
+    '업적',
+    id,
+  );
+}
+export function getAchievements(): readonly AchievementDef[] {
+  return achievements;
 }
 
 export interface RegistryOverride {

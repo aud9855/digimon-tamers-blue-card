@@ -13,6 +13,7 @@ import { StartChipScreen } from './screens/StartChipScreen';
 import { ShopScreen } from './screens/ShopScreen';
 import { TitleScreen } from './screens/TitleScreen';
 import { TreasureScreen } from './screens/TreasureScreen';
+import { AchievementToast } from './components/Achievements';
 import { FxLayer } from './components/FxLayer';
 import { PlaybackOverlay } from './components/PlaybackOverlay';
 import { ErrorScreen } from './components/ErrorBoundary';
@@ -71,6 +72,7 @@ function useInputGuard(phase: Phase, turn: number | undefined) {
 const FxLayerMemo = memo(FxLayer);
 const PlaybackOverlayMemo = memo(PlaybackOverlay);
 const PanelHostMemo = memo(PanelHost);
+const AchievementToastMemo = memo(AchievementToast);
 
 export function App() {
   useBackButtonGuard();
@@ -88,6 +90,7 @@ export function App() {
       <FxLayerMemo />
       <PlaybackOverlayMemo />
       <PanelHostMemo />
+      <AchievementToastMemo />
     </>
   );
 }

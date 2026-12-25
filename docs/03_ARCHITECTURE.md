@@ -47,6 +47,7 @@ DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 │  │  ├─ rng.ts              시드 난수
 │  │  ├─ state.ts            createInitialState
 │  │  ├─ meta.ts             프로필·해금·도감 (02 13.5, 판 밖)
+│  │  ├─ achievements.ts     업적 확인 (02 20절, 판 밖)
 │  │  ├─ engine.ts           applyAction, getLegalActions (행동을 아래 모듈로 넘김)
 │  │  ├─ battle/
 │  │  │  ├─ start.ts         전투 시작 (02 3.2)
@@ -77,7 +78,7 @@ DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 │  ├─ data/                  수치와 이름 (TypeScript 객체)
 │  │  ├─ constants.ts        규칙 상수 (HAND_SIZE 등)
 │  │  ├─ forms.ts  cards.ts(공용·오유민)  cards-rika.ts  cards-henry.ts  cards-ai-mako.ts  cards-ryo.ts  cards-jeri.ts  enemies.ts  encounters.ts
-│  │  ├─ chips.ts  events.ts  tamers.ts  acts.ts(막 이름·시작 글)  mutations.ts(변이 카드, 02 15.1)  affixes.ts(기세, 02 17.1·17.5)  goals.ts(전투 목표, 02 19절)
+│  │  ├─ chips.ts  events.ts  tamers.ts  acts.ts(막 이름·시작 글)  mutations.ts(변이 카드, 02 15.1)  affixes.ts(기세, 02 17.1·17.5)  goals.ts(전투 목표, 02 19절)  achievements.ts(업적, 02 20절)
 │  │  ├─ meta.ts             처음 열린 테이머·시작 칩, 해금 순서 (02 13.5, 두 번째 승리 15.2, 세 번째 승리 16.1)
 │  │  └─ index.ts            id로 찾는 함수 (getCard, getEnemy…)
 │  ├─ sim/                   봇과 측정
@@ -289,6 +290,8 @@ export interface Profile {        // 판 밖의 기록 (02 13.5). GameState와 �
   runs: Partial<Record<TamerId, { played: number; won: number }>>;
   unlocks: Unlocks;
   codex: { forms: string[]; enemies: string[] };
+  achievements: string[];         // 달성한 업적 id (02 20절)
+  battleGuards: number;           // 이번 전투에서 수호와 단련이 발동한 횟수 (02 20.2)
 }
 export interface GameState {
   version: number;                 // 저장 형식 버전 (SAVE_VERSION)
@@ -384,6 +387,9 @@ createProfile(): Profile   defaultUnlocks(): Unlocks   fullUnlocks(): Unlocks   
 PROFILE_VERSION: number   // Profile.version
 applyRunResult(profile, finalState, events): Profile   // 판이 끝났을 때 판 수·해금·도감 갱신 (순수 함수)
 recordCodex(profile, events): Profile   // 도감만 (새로 본 것이 없으면 같은 객체)
+recordAchievements(profile, before, after, events): Profile   // 새로 달성한 업적을 적음 (02 20절, 바뀐 것이 없으면 같은 객체)
+backfillAchievements(profile): Profile   // 옛 기록으로 인정되는 업적 (프로필을 불러올 때)
+describeAchievement(id): string   achievementProgress(profile, id): { now, goal } | null   // 조건 글, 수집 업적의 모은 수
 totalWins(profile): number   tamerUnlockWins(tamerId): number   // 이긴 판 수(테이머별 승리 합), 테이머가 열리는 승리 수 0·1·2·3 (02 15.2, 16.1, 잠김 글용)
 currentForm(state): FormDef   // 지금 형태 (폭주 중이면 폭주 형태, 전투 밖이면 성장기). 화면 표시용
 isMatrix(state): boolean   // 매트릭스 에볼루션 중인지 (전투 중 궁극체이고 폭주가 아님, 02 13.1). 화면 표시용
