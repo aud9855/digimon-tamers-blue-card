@@ -74,6 +74,9 @@ export const constants = {
   BITS_NORMAL: { min: 12, max: 18 },
   BITS_ELITE: { min: 28, max: 35 },
   BITS_BOSS: { min: 60, max: 60 },
+  /** 전투 목표 (02 19절): 이 막의 일반 전투부터, 달성하면 받는 비트 */
+  GOAL_FROM_ACT: 2,
+  GOAL_BITS: 7,
   /** 받을 칩이 없을 때 대신 받는 비트 */
   NO_CHIP_BITS: 50,
 

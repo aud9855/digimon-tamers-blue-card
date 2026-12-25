@@ -110,6 +110,19 @@ describe('gainsFrom', () => {
     expect(gains.battle?.hpChange).toBe(0);
   });
 
+  it('전투 목표의 결과를 보상 화면에 보여 준다', () => {
+    const state = botRunState(1, 40, 'reward');
+    const goal = (achieved: boolean) =>
+      gainsFrom(before, [
+        ended,
+        { type: 'goalEnded', goalId: 'unhurt', achieved, bits: achieved ? 7 : 0 },
+      ]);
+    expect(html(state, goal(true))).toContain('목표 달성!');
+    expect(html(state, goal(true))).toContain('+7 비트 포함');
+    expect(html(state, goal(false))).toContain('목표 놓침');
+    expect(html(state, gainsFrom(before, [ended]))).not.toContain('gain-goal');
+  });
+
   it('비트가 줄면(변이) 얻었다고 하지 않고 빼기로 적는다', () => {
     const run = { ...before.run!, bits: 50 };
     const gains = gainsFrom({ ...before, run }, [{ type: 'bitsChanged', bits: 35 }]);

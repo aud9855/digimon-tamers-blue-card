@@ -5,6 +5,7 @@ import {
   getEndingLines,
   getEnemy,
   getEvent,
+  getGoal,
   getMutation,
   getTamer,
 } from '../data/index';
@@ -413,6 +414,14 @@ export function describeChip(chipId: string): string {
   }
   if (chip.modifiers) parts.push(...describeModifiers(chip.modifiers));
   return sentences(parts);
+}
+
+/** 전투 목표의 조건 (02 19.1) */
+export function describeGoal(goalId: string, act: number): string {
+  const goal = getGoal(goalId);
+  if (goal.maxTurns) return `${affixValue(goal.maxTurns, act)}턴 안에 이기기`;
+  if (goal.noHpLoss) return 'HP 안 잃고 이기기';
+  return '필살기로 끝내기';
 }
 
 /** 기세 설명 글: 그 막과 전투 종류의 수치로 (02 17.1, 17.5) */

@@ -7,16 +7,18 @@ export interface Gains {
   battle: { turns: number; hpChange: number; formId: string } | null;
   /** 비트가 바뀐 양과 바뀐 뒤의 값. 바뀌지 않았으면 null */
   bits: { change: number; total: number } | null;
+  /** 전투 목표의 결과. 목표가 없던 전투면 null (bits에 들어 있음) */
+  goal: { goalId: string; achieved: boolean; bits: number } | null;
   chips: string[];
   /** 덱에 들어온 저주 카드 (폭주의 대가 등) */
   curses: string[];
 }
 
 /** 아무것도 없음 (저장에서 이어 할 때 등) */
-export const NO_GAINS: Gains = { battle: null, bits: null, chips: [], curses: [] };
+export const NO_GAINS: Gains = { battle: null, bits: null, goal: null, chips: [], curses: [] };
 
 export function gainsFrom(before: GameState, events: readonly GameEvent[]): Gains {
-  const gains: Gains = { battle: null, bits: null, chips: [], curses: [] };
+  const gains: Gains = { battle: null, bits: null, goal: null, chips: [], curses: [] };
   // 이긴 순간의 형태: 행동 전 형태에서 시작해, 이 행동에서 진화했으면 그 형태
   let formId = before.battle ? currentForm(before).id : null;
   let total: number | null = null;
@@ -29,6 +31,9 @@ export function gainsFrom(before: GameState, events: readonly GameEvent[]): Gain
         if (e.won && formId) {
           gains.battle = { turns: e.turns, hpChange: e.hpAfter - e.hpBefore, formId };
         }
+        break;
+      case 'goalEnded':
+        gains.goal = { goalId: e.goalId, achieved: e.achieved, bits: e.bits };
         break;
       case 'bitsChanged':
         total = e.bits;

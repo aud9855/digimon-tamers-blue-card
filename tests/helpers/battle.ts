@@ -29,6 +29,8 @@ export interface BattleOptions {
   gauge?: number;
   /** 연계로 이은 장수 (02 18.3) */
   chain?: BattleState['chain'];
+  /** 전투 목표 (02 19절) */
+  goal?: BattleState['goal'];
   /** 고른 변이 id (02 15.1) */
   mutation?: string;
   seed?: number;
@@ -120,6 +122,7 @@ export function makeBattle(opts: BattleOptions = {}): GameState {
     companions: makeCards(state, opts.companions ?? []),
     enemies,
     ...(opts.gauge === undefined ? {} : { gauge: opts.gauge }),
+    ...(opts.goal === undefined ? {} : { goal: opts.goal }),
     ...(opts.chain === undefined ? {} : { chain: opts.chain }),
   };
   state.phase = 'battle';

@@ -77,7 +77,7 @@ DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 │  ├─ data/                  수치와 이름 (TypeScript 객체)
 │  │  ├─ constants.ts        규칙 상수 (HAND_SIZE 등)
 │  │  ├─ forms.ts  cards.ts(공용·오유민)  cards-rika.ts  cards-henry.ts  cards-ai-mako.ts  cards-ryo.ts  cards-jeri.ts  enemies.ts  encounters.ts
-│  │  ├─ chips.ts  events.ts  tamers.ts  acts.ts(막 이름·시작 글)  mutations.ts(변이 카드, 02 15.1)  affixes.ts(기세, 02 17.1·17.5)
+│  │  ├─ chips.ts  events.ts  tamers.ts  acts.ts(막 이름·시작 글)  mutations.ts(변이 카드, 02 15.1)  affixes.ts(기세, 02 17.1·17.5)  goals.ts(전투 목표, 02 19절)
 │  │  ├─ meta.ts             처음 열린 테이머·시작 칩, 해금 순서 (02 13.5, 두 번째 승리 15.2, 세 번째 승리 16.1)
 │  │  └─ index.ts            id로 찾는 함수 (getCard, getEnemy…)
 │  ├─ sim/                   봇과 측정
@@ -236,6 +236,7 @@ export interface BattleState {
   handChoice: CardInstance[][] | null;   // 두 사람의 카드: 고를 두 묶음 (고르기 전까지, 02 13.3)
   cardsPlayedThisTurn: number;           // 이번 턴에 낸 카드 수. 카드를 옮긴 뒤 올림 (02 12.3)
   chain?: { length: number; attack: boolean }; // 연계로 이은 장수와 마지막 카드가 공격인지 (02 18.3)
+  goal?: { id: string; failed: boolean; bySignature?: true }; // 전투 목표 (02 19절). 없는 전투도 있음
   gauge?: number;                        // 패시브 게이지 (02 18.1). 옛 저장에는 없음
   drawPile: CardInstance[]; hand: CardInstance[]; discardPile: CardInstance[]; exhaustPile: CardInstance[];
   companions: CardInstance[];            // 동료 자리 (02 12.6)

@@ -8,7 +8,7 @@ import {
   type GameState,
   type Profile,
 } from '../core/index';
-import { constants, getCard, getEnemy, getMutation, getTamer } from '../data/index';
+import { constants, getCard, getEnemy, getGoal, getMutation, getTamer } from '../data/index';
 import type { TamerId } from '../core/index';
 import { renameSavedIds } from './saveRenames';
 import type { PlaybackSpeed } from './playback';
@@ -134,6 +134,7 @@ export function isConsistentState(state: GameState): boolean {
     for (const e of state.battle?.enemies ?? []) getEnemy(e.defId);
     getTamer(run.tamerId as TamerId);
     if (run.mutation) getMutation(run.mutation);
+    if (state.battle?.goal) getGoal(state.battle.goal.id);
     if (state.pending?.kind === 'mutation') state.pending.mutationIds.forEach(getMutation);
   } catch {
     return false;
@@ -162,6 +163,8 @@ export function fillMissingFields(state: GameState): void {
   // 새 난수 줄기 mutation (02 15.1): 다른 줄기와 따로라 시드에서 처음 값을 만들어 채움
   const rng = state.rng as Partial<GameState['rng']>;
   rng.mutation ??= initialRngState(state.seed).mutation;
+  // 전투 목표의 줄기 (02 19.1)
+  rng.goal ??= initialRngState(state.seed).goal;
   const battle = state.battle as (Partial<NonNullable<GameState['battle']>> & object) | null;
   if (battle) {
     battle.companions ??= [];

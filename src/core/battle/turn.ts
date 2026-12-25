@@ -5,6 +5,7 @@ import { currentPassive, gaugeOf, setGauge } from '../passive';
 import { handGroups, triggerChips } from '../chips';
 import type { GameEvent, GameState } from '../types';
 import { loseHp } from './damage';
+import { goalOnTurnStart } from './goal';
 import { enemyTakeTurn } from './enemy';
 import { battleStopped, winIfCleared } from './outcome';
 import { drawCards, drawGroup, putInHandOrDiscard, turnDrawCount } from './piles';
@@ -18,6 +19,7 @@ export function startPlayerTurn(state: GameState, events: GameEvent[]): void {
   // 1.
   battle.turn += 1;
   events.push({ type: 'turnStarted', turn: battle.turn });
+  goalOnTurnStart(state, events);
   // 폭주의 대가: 폭주한 다음 턴부터 HP를 잃음 (02 13.2)
   if (battle.rampage) {
     loseHp(state, events, constants.RAMPAGE_HP_LOSS);

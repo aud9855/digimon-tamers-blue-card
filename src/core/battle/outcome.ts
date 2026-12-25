@@ -1,8 +1,9 @@
 // 02 3.11 승패
 import { requireBattle, requireRun } from '../helpers';
 import { constants } from '../../data/index';
-import { addCardToDeck, enterBattleReward } from '../run/reward';
+import { addCardToDeck, enterBattleReward, gainBits } from '../run/reward';
 import { setPhase } from '../phase';
+import { goalResult } from './goal';
 import type { GameEvent, GameState } from '../types';
 
 /** 플레이어 hp <= 0이면 패배. 남은 처리를 모두 멈추고 국면은 runLost (전투 밖에서도 씀) */
@@ -66,6 +67,12 @@ export function winBattle(state: GameState, events: GameEvent[]): void {
     evolveCount: battle.evolveCount,
   });
   state.battle = null;
+  // 전투 목표: 보상보다 먼저 (02 19.2)
+  if (battle.goal) {
+    const result = goalResult(battle.goal);
+    events.push({ type: 'goalEnded', goalId: battle.goal.id, ...result });
+    if (result.bits > 0) gainBits(state, events, result.bits);
+  }
   // 폭주의 대가: 저주 카드 (보상보다 먼저, 02 13.2)
   if (battle.rampage) addCardToDeck(state, events, constants.RAMPAGE_CURSE_ID, false);
   enterBattleReward(state, events, battle.kind);

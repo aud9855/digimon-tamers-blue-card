@@ -147,6 +147,9 @@ export function applyEventToView(view: GameState, event: GameEvent): void {
       }
       return;
     }
+    case 'goalFailed':
+      if (battle.goal) battle.goal.failed = true;
+      return;
     case 'gaugeChanged':
       battle.gauge = event.gauge;
       return;

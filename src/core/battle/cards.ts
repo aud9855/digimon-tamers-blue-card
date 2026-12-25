@@ -89,6 +89,8 @@ export function playCard(
   const card = battle.hand[handIndex];
   if (!card) throw new Error(`손패에 없는 카드: ${cardUid}`);
   const face = cardFace(card);
+  // 이 카드를 처리하는 동안 이기면 필살기 마무리 (02 19.1)
+  if (battle.goal && getCard(card.defId).type === 'signature') battle.goal.bySignature = true;
 
   // 1.
   battle.memory -= cardCost(state, card);
@@ -122,5 +124,9 @@ export function playCard(
   triggerChips(state, events, 'onCardPlayed');
   if (battleStopped(state)) return;
   // 승리 (02 3.11)
-  if (allEnemiesDead(state)) winBattle(state, events);
+  if (allEnemiesDead(state)) {
+    winBattle(state, events);
+    return;
+  }
+  delete battle.goal?.bySignature;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   describeAffix,
+  describeGoal,
   getLegalActions,
   previewAttack,
   previewIncoming,
@@ -13,7 +14,7 @@ import {
   type GameState,
   type IncomingPreview,
 } from '../../core/index';
-import { getAffix, getCard, getEnemy } from '../../data/index';
+import { constants, getAffix, getCard, getEnemy } from '../../data/index';
 import { CardView } from '../components/CardView';
 import { EnemyView } from '../components/EnemyView';
 import { Hand } from '../components/Hand';
@@ -187,22 +188,42 @@ export function BattleView({
             {headerRightExtra}
           </span>
         </div>
-        {battleAffix && (
-          <p
-            className="px-4 text-[11px] leading-tight text-rose-200 [text-shadow:0_1px_0_#000]"
-            data-testid="battle-affix"
-          >
-            기세 <b>{getAffix(battleAffix).name}</b>:{' '}
-            {describeAffix(battleAffix, run.act, battle.kind)}
-          </p>
+        {/* 기세와 전투 목표: 무대를 줄이지 않게 되도록 한 줄에 (안 들어가면 다음 줄로) */}
+        {(battleAffix || battle.goal) && (
+          <div className="flex flex-wrap justify-between gap-x-2 px-4 text-[11px] leading-tight [text-shadow:0_1px_0_#000]">
+            {battleAffix && (
+              <p className="text-rose-200" data-testid="battle-affix">
+                기세 <b>{getAffix(battleAffix).name}</b>:{' '}
+                {describeAffix(battleAffix, run.act, battle.kind)}
+              </p>
+            )}
+            {battle.goal && (
+              <p
+                className={battle.goal.failed ? 'text-slate-400' : 'text-amber-200'}
+                data-testid="battle-goal"
+              >
+                목표{' '}
+                {battle.goal.failed ? (
+                  <>
+                    <s>{describeGoal(battle.goal.id, run.act)}</s> 놓침
+                  </>
+                ) : (
+                  <>
+                    <b>{describeGoal(battle.goal.id, run.act)}</b> +{constants.GOAL_BITS}비트
+                  </>
+                )}
+              </p>
+            )}
+          </div>
         )}
 
         {/* 무대: 적은 오른쪽 위(왼쪽 적일수록 조금 아래로, 대각선), 파트너는 왼쪽 아래 */}
         {/* 무대 높이는 남는 만큼. 낮은 화면(568px 등)에서도 턴 끝 버튼이 화면 안에 있게 최소 높이는 작게 */}
+        {/* 전투 목표가 다음 줄로 넘어가면(14px) 턴 끝 버튼이 밀리므로 그만큼 더 작게 */}
         {/* 전투 시작에 적이 오른쪽 밖에서 달려 들어오는 동안만 가로 넘침을 자름 (평소엔 행동 표시가 넘쳐도 보이게) */}
         <div
           ref={fieldRef}
-          className={`relative min-h-[220px] flex-1 ${introRunning ? 'overflow-x-clip' : ''}`}
+          className={`relative ${battle.goal ? 'min-h-[206px]' : 'min-h-[220px]'} flex-1 ${introRunning ? 'overflow-x-clip' : ''}`}
           data-testid="field"
         >
           {/* 적 칸 사이와 아래의 빈 곳은 누르기가 뒤(파트너 줄)로 통과함 */}

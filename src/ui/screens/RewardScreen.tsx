@@ -1,7 +1,7 @@
 // 카드 고르기 (02 7.1): 전투 보상, 테이머 특성, 이벤트
 import { useState } from 'react';
-import { describeChip, getLegalActions, type GameState } from '../../core/index';
-import { getCard, getChip } from '../../data/index';
+import { describeChip, describeGoal, getLegalActions, type GameState } from '../../core/index';
+import { getCard, getChip, getGoal } from '../../data/index';
 import { CardView } from '../components/CardView';
 import { CardZoom, PrimaryButton, ScreenTitle } from '../components/common';
 import { RunHeader } from '../components/RunHeader';
@@ -48,7 +48,7 @@ export function RewardView({
   if (!pending) return null;
   const offer = pending.offers[0];
   const legal = getLegalActions(state);
-  const { battle, bits, chips, curses } = gains;
+  const { battle, bits, goal, chips, curses } = gains;
 
   return (
     <Screen backdrop={state.run?.act}>
@@ -83,6 +83,16 @@ export function RewardView({
             </div>
           )}
         </div>
+        {goal && (
+          <p
+            className={`text-xs ${goal.achieved ? 'text-amber-200' : 'text-slate-400'}`}
+            data-testid="gain-goal"
+          >
+            {goal.achieved ? <b>목표 달성!</b> : '목표 놓침:'} {getGoal(goal.goalId).name} ·{' '}
+            {describeGoal(goal.goalId, state.run?.act ?? 1)}
+            {goal.achieved && ` (+${goal.bits} 비트 포함)`}
+          </p>
+        )}
         {chips.map((id) => (
           <div
             key={id}
