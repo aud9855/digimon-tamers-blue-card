@@ -9,14 +9,27 @@ import {
 import { getAchievement, getAchievements } from '../../data/index';
 import { useGame, useIsPlaying } from '../store';
 
-const GROUPS = ['승리', '패시브 달인', '디지털 해저드', '수집'] as const;
+const GROUPS = ['승리', '패시브 달인', '전투 솜씨', '특별한 판', '디지털 해저드', '수집'] as const;
 
-function groupOf(kind: AchievementCondition['kind']): (typeof GROUPS)[number] {
-  if (kind === 'win') return '승리';
-  if (kind === 'hazard') return '디지털 해저드';
-  if (kind === 'codex') return '수집';
-  return '패시브 달인';
-}
+const GROUP_OF: Record<AchievementCondition['kind'], (typeof GROUPS)[number]> = {
+  win: '승리',
+  heat: '패시브 달인',
+  chain: '패시브 달인',
+  shield: '패시브 달인',
+  weakHit: '패시브 달인',
+  debtHit: '패시브 달인',
+  guards: '패시브 달인',
+  bossTurns: '전투 솜씨',
+  unhurt: '전투 솜씨',
+  runGoals: '전투 솜씨',
+  turnKills: '전투 솜씨',
+  smallDeck: '특별한 판',
+  shopNoSpend: '특별한 판',
+  runElites: '특별한 판',
+  mutantWin: '특별한 판',
+  hazard: '디지털 해저드',
+  codex: '수집',
+};
 
 /** 배지 (직접 그림): 파란 카드 모양 안의 별. 못 얻었으면 회색 */
 function Badge({ done }: { done: boolean }) {
@@ -55,7 +68,7 @@ export function AchievementsContent() {
           <p className="mb-2 text-slate-400">{group}</p>
           <ul className="space-y-1">
             {all
-              .filter((a) => groupOf(a.condition.kind) === group)
+              .filter((a) => GROUP_OF[a.condition.kind] === group)
               .map((a) => (
                 <Row key={a.id} def={a} done={done.has(a.id)} />
               ))}

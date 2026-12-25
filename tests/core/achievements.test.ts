@@ -60,16 +60,16 @@ function finished(tamerId: TamerId, won: boolean, hazard = 0): GameState {
   const s = applyAction(createInitialState(1, fullUnlocks()), {
     type: 'startRun',
     tamerId,
-    hazard,
+    ...(hazard > 0 ? { hazard } : {}),
   }).state;
   return { ...s, phase: won ? 'runWon' : 'runLost', pending: null };
 }
 
 describe('업적 데이터', () => {
-  it('17개, id가 겹치지 않고 모두 설명이 있음', () => {
+  it('26개, id가 겹치지 않고 모두 설명이 있음', () => {
     const ids = getAchievements().map((a) => a.id);
-    expect(ids).toHaveLength(17);
-    expect(new Set(ids).size).toBe(17);
+    expect(ids).toHaveLength(26);
+    expect(new Set(ids).size).toBe(26);
     for (const id of ids) expect(describeAchievement(id).length).toBeGreaterThan(5);
   });
 
@@ -173,7 +173,7 @@ describe('승리·난이도·수집 업적', () => {
   it('해저드 5로 이기면 3과 5, 10으로 이기면 셋 다. 지면 없음', () => {
     const at = (hazard: number, won = true) => {
       const s = finished('takato', won, hazard);
-      return earned(s, [], s);
+      return earned(s, [], s).filter((id) => id.startsWith('hazard_'));
     };
     expect(at(2)).toEqual([]);
     expect(at(5)).toEqual(['hazard_3', 'hazard_5']);
@@ -222,5 +222,143 @@ describe('업적 기록', () => {
     const once = recordAchievements(p, s, s, heat);
     expect(recordAchievements(once, s, s, heat)).toBe(once);
     expect(p.achievements).toEqual([]);
+  });
+});
+
+describe('전투 솜씨 업적 (02 20.2)', () => {
+  useFixtures();
+
+  const started: GameEvent = { type: 'battleStarted', encounterId: 'x' };
+  const won = (kind: 'normal' | 'elite' | 'boss', turns = 9): GameEvent => ({
+    type: 'battleEnded',
+    won: true,
+    kind,
+    encounterId: 'x',
+    turns,
+    hpBefore: 50,
+    hpAfter: 50,
+    evolveCount: 0,
+  });
+  const inAct = (n: number) => {
+    const s = battleFor('takato');
+    s.run!.act = n;
+    return s;
+  };
+
+  it('보스를 4턴 안에: 5턴이거나 강적이면 아님', () => {
+    const s = inAct(1);
+    expect(earned(s, [won('boss', 5)])).toEqual([]);
+    expect(earned(s, [won('elite', 2)])).toEqual([]);
+    expect(earned(s, [won('boss', 4)])).toEqual(['swift_boss']);
+  });
+
+  it('3막 강적·보스를 HP를 잃지 않고: 다른 막, 맞은 것, 스스로 잃은 HP는 아님', () => {
+    const s = inAct(3);
+    expect(earned(s, [started, won('elite')])).toEqual(['unhurt_elite']);
+    expect(earned(s, [started, won('boss')])).toEqual(['unhurt_boss']);
+    expect(earned(inAct(2), [started, won('elite')])).toEqual([]);
+    expect(earned(s, [started, { type: 'hpLost', amount: 1 }, won('elite')])).toEqual([]);
+    const struck: GameEvent = {
+      ...(hit(5) as Extract<GameEvent, { type: 'damage' }>),
+      source: 0,
+      target: 'player',
+    };
+    expect(earned(s, [started, struck, won('elite')])).toEqual([]);
+    expect(earned(s, [started, { ...struck, hpLost: 0, blocked: 5 }, won('elite')])).toEqual([
+      'unhurt_elite',
+    ]);
+  });
+
+  it('HP를 잃은 것은 다음 행동까지 기억하고, 처음부터 보지 못한 전투는 주지 않음', () => {
+    const s = inAct(3);
+    let p = recordAchievements(createProfile(), s, s, [started]);
+    p = recordAchievements(p, s, s, [{ type: 'hpLost', amount: 1 }]);
+    expect(recordAchievements(p, s, s, [won('elite')]).achievements).toEqual([]);
+    expect(earned(s, [won('elite')])).toEqual([]);
+  });
+
+  it('한 턴에 적 셋: 여러 카드로 나눠도 되고, 턴이 바뀌면 처음부터', () => {
+    const s = inAct(1);
+    const died: GameEvent = { type: 'enemyDied', enemyIndex: 0 };
+    const two = recordAchievements(createProfile(), s, s, [died, died]);
+    expect(two.achievements).toEqual([]);
+    expect(recordAchievements(two, s, s, [died]).achievements).toEqual(['triple_kill']);
+    expect(
+      recordAchievements(two, s, s, [{ type: 'turnStarted', turn: 2 }, died]).achievements,
+    ).toEqual([]);
+  });
+
+  it('전투 목표 5번: 처음부터 본 판에서만', () => {
+    const s = inAct(2);
+    const goal = (achieved: boolean): GameEvent => ({
+      type: 'goalEnded',
+      goalId: 'swift',
+      achieved,
+      bits: 0,
+    });
+    const title = createInitialState(1);
+    let p = recordAchievements(createProfile(), title, s, []);
+    for (let i = 0; i < 4; i++) p = recordAchievements(p, s, s, [goal(true)]);
+    expect(recordAchievements(p, s, s, [goal(false)]).achievements).toEqual([]);
+    expect(recordAchievements(p, s, s, [goal(true)]).achievements).toEqual(['goal_hunter']);
+    // 새 판이면 처음부터
+    expect(recordAchievements(p, title, s, []).tracking.run?.goals).toBe(0);
+    let old = createProfile();
+    for (let i = 0; i < 6; i++) old = recordAchievements(old, s, s, [goal(true)]);
+    expect(old.achievements).toEqual([]);
+  });
+});
+
+describe('특별한 판 업적 (02 20.2)', () => {
+  const log = { goals: 0, elites: 0, shops: 0, shopSpent: false };
+  /** 이 셈을 가진 판을 이겼을 때 (덱은 20장으로) */
+  function wonWith(run: Profile['tracking']['run'], change?: (s: GameState) => void) {
+    const s = finished('takato', true);
+    while (s.run!.deck.length < 20)
+      s.run!.deck.push({ ...s.run!.deck[0]!, uid: 1000 + s.run!.deck.length });
+    change?.(s);
+    const p = createProfile();
+    p.tracking.run = run;
+    return recordAchievements(p, s, s, []).achievements;
+  }
+
+  it('덱 13장 이하', () => {
+    expect(wonWith(log)).toEqual([]);
+    expect(wonWith(log, (s) => s.run!.deck.splice(14))).toEqual([]);
+    expect(wonWith(log, (s) => s.run!.deck.splice(13))).toEqual(['small_deck']);
+  });
+
+  it('상점에 들르고 쓰지 않음. 안 들렀거나 셈이 없던 판은 아님', () => {
+    expect(wonWith({ ...log, shops: 1 })).toEqual(['shop_no_spend']);
+    expect(wonWith({ ...log, shops: 1, shopSpent: true })).toEqual([]);
+    expect(wonWith(null)).toEqual([]);
+  });
+
+  it('강적 4번, 변이', () => {
+    expect(wonWith({ ...log, elites: 3 })).toEqual([]);
+    expect(wonWith({ ...log, elites: 4 })).toEqual(['elite_hunter']);
+    expect(wonWith(log, (s) => (s.run!.mutation = 'weak_wilds'))).toEqual(['mutant_win']);
+  });
+
+  it('지면 아무것도 없음', () => {
+    const s = finished('takato', false);
+    s.run!.mutation = 'weak_wilds';
+    const p = createProfile();
+    p.tracking.run = { ...log, elites: 9, shops: 1 };
+    expect(recordAchievements(p, s, s, []).achievements).toEqual([]);
+  });
+
+  it('상점: 들어가면 세고, 상점 안에서 비트가 줄면 쓴 것', () => {
+    const map = { ...finished('takato', true), phase: 'map' as const };
+    const shop = { ...structuredClone(map), phase: 'shop' as const };
+    const bought = structuredClone(shop);
+    shop.run!.bits = 100;
+    bought.run!.bits = 40;
+    let p = createProfile();
+    p.tracking.run = log;
+    p = recordAchievements(p, map, shop, []);
+    expect(p.tracking.run).toEqual({ ...log, shops: 1 });
+    p = recordAchievements(p, shop, bought, []);
+    expect(p.tracking.run).toEqual({ ...log, shops: 1, shopSpent: true });
   });
 });

@@ -86,10 +86,12 @@ describe('프로필 저장 (02 13.5)', () => {
     const old: Partial<Profile> = createProfile();
     delete old.achievements;
     delete old.battleGuards;
+    delete old.tracking;
     const saved = { ...old, runs: { rika: { played: 2, won: 1 } } };
     const p = parseProfile(JSON.stringify(saved));
     expect(p.achievements).toEqual(['win_rika']);
     expect(p.battleGuards).toBe(0);
+    expect(p.tracking).toEqual(createProfile().tracking);
     expect(p.runs).toEqual(saved.runs);
   });
 

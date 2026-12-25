@@ -466,6 +466,17 @@ export interface Profile {
   achievements: string[];
   /** 이번 전투에서 수호와 단련이 발동한 횟수 (02 20.2) */
   battleGuards: number;
+  tracking: Tracking;
+}
+
+/** 업적에 필요한 셈 (02 20.2). 처음부터 보지 못한 전투·판은 null */
+export interface Tracking {
+  /** 이번 전투에서 HP를 잃었는지 */
+  battleHurt: boolean | null;
+  /** 이번 턴에 쓰러뜨린 적 */
+  turnKills: number;
+  /** 이번 판에서 해낸 목표, 이긴 강적, 들른 상점, 상점에서 비트를 썼는지 */
+  run: { goals: number; elites: number; shops: number; shopSpent: boolean } | null;
 }
 
 /** 업적의 조건 (02 20.2) */
@@ -484,7 +495,23 @@ export type AchievementCondition =
   /** 한 전투에서 수호와 단련이 발동한 횟수 */
   | { kind: 'guards'; tamerId: TamerId; value: number }
   | { kind: 'hazard'; level: number }
-  | { kind: 'codex'; list: 'forms' | 'enemies' };
+  | { kind: 'codex'; list: 'forms' | 'enemies' }
+  /** 보스를 이 턴 안에 */
+  | { kind: 'bossTurns'; turns: number }
+  /** 그 막의 강적·보스를 HP를 잃지 않고 */
+  | { kind: 'unhurt'; battle: 'elite' | 'boss'; act: number }
+  /** 한 판에서 해낸 전투 목표 */
+  | { kind: 'runGoals'; count: number }
+  /** 한 턴에 쓰러뜨린 적 */
+  | { kind: 'turnKills'; count: number }
+  /** 이 장수 이하의 덱으로 판을 이김 */
+  | { kind: 'smallDeck'; max: number }
+  /** 상점에 들르고도 비트를 쓰지 않고 판을 이김 */
+  | { kind: 'shopNoSpend' }
+  /** 강적을 이만큼 이기고 판을 이김 */
+  | { kind: 'runElites'; count: number }
+  /** 변이를 고르고 판을 이김 */
+  | { kind: 'mutantWin' };
 
 export interface AchievementDef {
   id: string;

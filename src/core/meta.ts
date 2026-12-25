@@ -34,6 +34,7 @@ export function createProfile(): Profile {
     codex: { forms: [], enemies: [] },
     achievements: [],
     battleGuards: 0,
+    tracking: { battleHurt: null, turnKills: 0, run: null },
   };
 }
 
