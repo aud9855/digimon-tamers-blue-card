@@ -39,6 +39,10 @@ export function GuideContent() {
         <br />
         <b>지금 카드를 낼까, 진화에 아껴 둘까</b>가 이 게임의 고민거리입니다.
       </Section>
+      <Section title="전투 목표">
+        {constants.GOAL_FROM_ACT}막부터 일반 전투마다 목표가 하나 뜹니다. 해내고 이기면{' '}
+        {constants.GOAL_BITS} 비트를 더 받습니다. 놓쳐도 잃는 것은 없습니다.
+      </Section>
       <Section title="파트너 패시브">
         파트너마다 싸우는 법이 다릅니다. 진화하면 패시브도 세집니다.
         {getTamers().map((t) => (

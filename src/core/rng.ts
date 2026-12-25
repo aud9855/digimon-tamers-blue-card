@@ -9,6 +9,7 @@ const STREAM_KEYS: Record<RngStream, number> = {
   reward: 3,
   event: 4,
   mutation: 5,
+  goal: 6,
 };
 const GOLDEN_RATIO_32 = 0x9e3779b9;
 const UINT32_RANGE = 0x100000000;
@@ -22,6 +23,7 @@ export function initialRngState(seed: number): Record<RngStream, number> {
     reward: init(STREAM_KEYS.reward),
     event: init(STREAM_KEYS.event),
     mutation: init(STREAM_KEYS.mutation),
+    goal: init(STREAM_KEYS.goal),
   };
 }
 

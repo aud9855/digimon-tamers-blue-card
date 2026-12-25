@@ -10,6 +10,7 @@ import {
 } from '../helpers';
 import type { Attribute, GameEvent, GameState } from '../types';
 import { passiveHitBonus, preyBonus, currentPassive } from '../passive';
+import { goalOnHpLost } from './goal';
 import { checkDefeat } from './outcome';
 import { mutationEnemyDamageMult } from '../mutation';
 
@@ -138,6 +139,7 @@ export function hitPlayer(
     hpLost,
     attrMult,
   });
+  if (hpLost > 0) goalOnHpLost(state, events);
   checkDefeat(state, events);
 }
 
@@ -146,6 +148,7 @@ export function loseHp(state: GameState, events: GameEvent[], amount: number): v
   const run = requireRun(state);
   run.hp -= amount;
   events.push({ type: 'hpLost', amount });
+  if (amount > 0) goalOnHpLost(state, events);
   checkDefeat(state, events);
 }
 

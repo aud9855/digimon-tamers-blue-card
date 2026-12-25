@@ -307,6 +307,27 @@ export interface EnemyState {
   affixId?: string;
 }
 
+/** 전투 목표의 정의 (02 19.1). 조건은 하나만 */
+export interface GoalDef {
+  id: string;
+  name: string;
+  /** 이 턴 수 안에 이김 (막별) */
+  maxTurns?: readonly [number, number, number];
+  /** HP를 잃지 않고 이김 */
+  noHpLoss?: true;
+  /** 필살기로 이김 */
+  signatureFinish?: true;
+}
+
+/** 이번 전투의 목표 */
+export interface BattleGoal {
+  id: string;
+  /** 이미 놓침 */
+  failed: boolean;
+  /** 필살기 카드를 처리하는 중 */
+  bySignature?: true;
+}
+
 /** 연계로 이은 장수와 마지막 카드가 공격(공격 카드·필살기)인지 (02 18.3) */
 export interface ComboChain {
   length: number;
@@ -334,6 +355,8 @@ export interface BattleState {
   cardsPlayedThisTurn: number;
   /** 연계: 이번 턴에 번갈아 이은 장수와 마지막 카드의 종류 (02 18.3). 아직 안 냈으면 없음 */
   chain?: ComboChain;
+  /** 전투 목표 (02 19절). 1막, 강적·보스, 옛 저장의 전투에는 없음 */
+  goal?: BattleGoal;
   /** 패시브 게이지 (02 18.1). 0이거나 옛 저장이면 없을 수 있음 */
   gauge?: number;
   drawPile: CardInstance[];
@@ -424,7 +447,7 @@ export type Phase =
   | 'actClear'
   | 'runWon'
   | 'runLost';
-export type RngStream = 'map' | 'battle' | 'reward' | 'event' | 'mutation';
+export type RngStream = 'map' | 'battle' | 'reward' | 'event' | 'mutation' | 'goal';
 /** 판 시작에 받는 해금 정보 (02 13.5) */
 export interface Unlocks {
   tamers: TamerId[];
@@ -548,6 +571,9 @@ export type GameEvent =
       hpAfter: number;
       evolveCount: number;
     }
+  /** 전투 목표 (02 19.2) */
+  | { type: 'goalFailed'; goalId: string }
+  | { type: 'goalEnded'; goalId: string; achieved: boolean; bits: number }
   | { type: 'turnEnded'; turn: number; memory: number } // 플레이어 턴 끝. memory < 0이면 당겨쓴 턴
   | { type: 'bitsChanged'; bits: number }
   | { type: 'cardGained'; cardUid: number; defId: string }

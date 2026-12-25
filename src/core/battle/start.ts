@@ -18,6 +18,7 @@ import { createEnemy } from './enemy';
 import { applyStatus } from './effects';
 import { createTempCards } from './piles';
 import { setPhase } from '../phase';
+import { pickGoal } from './goal';
 import { startPlayerTurn } from './turn';
 
 /** 해저드 1·9: 적의 최대 HP (02 13.6) */
@@ -142,7 +143,9 @@ export function startBattle(
     events.push({ type: 'enemyIntent', enemyIndex, moveId: enemy.intentMoveId }),
   );
 
-  // 3 다음: 기세 (02 17.1)
+  // 3 다음: 전투 목표 (02 19.1), 기세 (02 17.1)
+  const goal = pickGoal(state, kind);
+  if (goal) state.battle.goal = goal;
   applyAffixStart(state, events);
   // 4.
   triggerChips(state, events, 'onBattleStart');

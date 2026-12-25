@@ -7,6 +7,7 @@ import type {
   EnemyDef,
   EventDef,
   FormDef,
+  GoalDef,
   MutationDef,
   Stage,
   TamerDef,
@@ -27,6 +28,7 @@ import { enemies } from './enemies';
 import { endings } from './endings';
 import { events } from './events';
 import { forms } from './forms';
+import { goals } from './goals';
 import { meta, type MetaDef } from './meta';
 import { mutations } from './mutations';
 import { tamers } from './tamers';
@@ -44,6 +46,7 @@ interface Registry {
   tamers: TamerDef[];
   mutations: MutationDef[];
   affixes: AffixDef[];
+  goals: GoalDef[];
 }
 
 const registry: Registry = {
@@ -56,6 +59,7 @@ const registry: Registry = {
   tamers: [...tamers],
   mutations: [...mutations],
   affixes: [...affixes],
+  goals: [...goals],
 };
 
 // 자주 찾는 것은 id로 바로 찾도록 색인을 둡니다. registry가 바뀌면 다시 만듭니다.
@@ -194,6 +198,18 @@ export function getAct(act: number): ActDef {
   );
 }
 export type { ActDef };
+
+/** 전투 목표 (02 19절) */
+export function getGoal(id: string): GoalDef {
+  return must(
+    registry.goals.find((g) => g.id === id),
+    '전투 목표',
+    id,
+  );
+}
+export function getGoals(): readonly GoalDef[] {
+  return registry.goals;
+}
 
 export interface RegistryOverride {
   cards?: CardDef[];

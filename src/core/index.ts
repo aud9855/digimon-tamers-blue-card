@@ -21,6 +21,7 @@ export { restHealPct } from './run/rest';
 export { totalNodesVisited } from './run/act';
 export {
   describeAffix,
+  describeGoal,
   describeCard,
   describeChip,
   describeEventChoice,
