@@ -79,7 +79,7 @@ export interface FormPassive {
   shieldKeepPct?: number;
   /** 약점 사냥 */
   prey?: { damage: number; killStrength?: number };
-  /** 한계 돌파: 빚 1마다 피해. 당겨쓴 만큼 다음 턴 메모리로 갚음 */
+  /** 한계 돌파: 빚 1마다 피해. 빚은 다음 턴까지 이어짐 */
   debt?: { damage: number };
   /** 수호와 단련: 공격을 실드로 다 막으면 힘. turnShield는 턴 시작 실드 */
   guard?: { strength: number; turnShield?: number };

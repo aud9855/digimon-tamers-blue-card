@@ -364,7 +364,7 @@ export function describePassive(passive: FormPassive): string {
   }
   if (debt) {
     parts.push(`빚 1마다 피해 +${debt.damage}`);
-    parts.push('빚: 당겨쓴 메모리. 다음 턴까지 이어지고 그 턴의 메모리로 갚음');
+    parts.push('빚: 당겨쓴 메모리. 다음 턴 끝까지 이어짐');
   }
   if (guard) {
     parts.push(`적의 공격을 실드로 모두 막으면 힘 +${guard.strength}`);
