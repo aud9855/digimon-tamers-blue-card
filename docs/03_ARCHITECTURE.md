@@ -359,6 +359,7 @@ export type GameEvent =
   | { type: 'shieldGained'; target: Who; amount: number }
   | { type: 'statusApplied'; target: Who; status: StatusId; amount: number }
   | { type: 'accelChanged'; enemyIndex: number; accel: number }   // 얻었을 때와 0이 됐을 때
+  | { type: 'decayed'; target: Who; shield: number; weak: number; vulnerable: number }   // 턴이 지나 실드·약화·취약이 줄었을 때, 줄어든 뒤의 값 (02 3.3의 2번, 3.10의 3·4번)
   | { type: 'gaugeChanged'; gauge: number } | { type: 'passiveTriggered'; formId: string }   // 02 18.1
   | { type: 'evolved'; from: Stage; to: Stage; cost: number; tempHpGained: number;
       formId: string }                                      // formId: 된 형태 (폭주면 폭주 형태)
