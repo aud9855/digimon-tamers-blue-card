@@ -5,6 +5,7 @@ import { currentPassive, gaugeOf, setGauge } from '../passive';
 import { handGroups, triggerChips } from '../chips';
 import type { GameEvent, GameState } from '../types';
 import { loseHp } from './damage';
+import { decayShield, decayStatuses } from './decay';
 import { goalOnTurnStart } from './goal';
 import { enemyTakeTurn } from './enemy';
 import { battleStopped, winIfCleared } from './outcome';
@@ -28,7 +29,8 @@ export function startPlayerTurn(state: GameState, events: GameEvent[]): void {
   // 2. 첫 턴에는 실드를 지우지 않음 (전투 시작 칩이 준 실드를 살림)
   //    요새 사격은 일부가 남음 (02 18.4)
   if (battle.turn >= 2) {
-    battle.shield = pctFloor(battle.shield, currentPassive(state)?.shieldKeepPct ?? 0);
+    const keepPct = currentPassive(state)?.shieldKeepPct ?? 0;
+    decayShield(state, events, 'player', pctFloor(battle.shield, keepPct));
   }
   // 3.
   // 매트릭스 에볼루션 중이면 메모리 +1 (02 13.1)
@@ -145,8 +147,7 @@ export function endTurn(state: GameState, events: GameEvent[]): void {
   battle.hand = kept;
 
   // 3. 플레이어 약화·취약 1씩 감소
-  battle.statuses.weak = Math.max(0, battle.statuses.weak - 1);
-  battle.statuses.vulnerable = Math.max(0, battle.statuses.vulnerable - 1);
+  decayStatuses(state, events, 'player');
 
   // 4. 살아 있는 적을 앞에서부터 한 마리씩
   const enemyTurnStart = events.length;
