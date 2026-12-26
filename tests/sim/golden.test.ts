@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { runOne } from '../../src/sim/runner';
 
 // 골든 값: 규칙이나 수치를 일부러 바꿨을 때만, 이유를 커밋 메시지에 적고 갱신합니다 (03 8.1).
-// 마지막 갱신: 2026-12-25 과열이 넘치면 크게 식게 바꿈, 봇이 한도를 살핌 (02 18.2)
+// 마지막 갱신: 2026-12-26 2·3막 강적·보스 HP와 테이머 HP를 다시 맞춤 (docs/balance/M2.md "2·3막 턴 수 조정")
 const GOLDEN_SEED_12345 = {
   won: true,
   battles: 16,
-  finalHp: 55,
+  finalHp: 50,
   deck: [
     'attack_plugin',
     'attack_plugin',
