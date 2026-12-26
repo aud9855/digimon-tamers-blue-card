@@ -12,6 +12,7 @@ import {
 } from '../helpers';
 import type { EnemyCondition, EnemyMove, EnemyState, GameEvent, GameState } from '../types';
 import { hitPlayer } from './damage';
+import { decayShield, decayStatuses } from './decay';
 import { applyStatus } from './effects';
 import { battleStopped } from './outcome';
 import { createTempCards } from './piles';
@@ -55,7 +56,7 @@ export function enemyTakeTurn(state: GameState, events: GameEvent[], enemyIndex:
   if (!enemy || !enemy.alive) return;
 
   // 1. 실드를 지움
-  enemy.shield = 0;
+  decayShield(state, events, enemyIndex, 0);
 
   // 2. 인텐트 행동의 효과를 순서대로
   const move = getMove(enemy, enemy.intentMoveId);
@@ -117,8 +118,7 @@ export function enemyTakeTurn(state: GameState, events: GameEvent[], enemyIndex:
   }
 
   // 4. 약화·취약 1씩 감소
-  enemy.statuses.weak = Math.max(0, enemy.statuses.weak - 1);
-  enemy.statuses.vulnerable = Math.max(0, enemy.statuses.vulnerable - 1);
+  decayStatuses(state, events, enemyIndex);
 
   // 5. 다음 인텐트
   chooseNextIntent(state, events, enemyIndex);
