@@ -53,7 +53,7 @@ export function RewardView({
   return (
     <Screen backdrop={state.run?.act}>
       <RunHeader state={state} />
-      <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 pt-3 pb-2">
+      <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 pt-2 pb-1">
         {/* 제목 옆에 전투 결과와 비트를 두어, 낮은 화면(568px)에서도 카드가 잘리지 않게 */}
         <div className="flex items-end gap-3">
           <ScreenTitle
@@ -93,19 +93,19 @@ export function RewardView({
             {goal.achieved && ` (+${goal.bits} 비트 포함)`}
           </p>
         )}
-        {chips.map((id) => (
-          <div
-            key={id}
-            className="ui-panel flex items-center gap-2 px-3 py-1.5"
-            data-testid="gain-chip"
-          >
-            <ChipIcon chipId={id} className="h-8 w-8 shrink-0" />
-            <div className="min-w-0 text-xs leading-tight">
-              <p className="text-sm font-bold text-sky-200">{getChip(id).name}</p>
-              <p className="text-slate-300">{describeChip(id)}</p>
-            </div>
+        {chips.length > 0 && (
+          <div className="ui-panel space-y-1.5 px-3 py-1.5">
+            {chips.map((id) => (
+              <div key={id} className="flex items-center gap-2" data-testid="gain-chip">
+                <ChipIcon chipId={id} className="h-8 w-8 shrink-0" />
+                <div className="min-w-0 text-xs leading-tight">
+                  <p className="text-sm font-bold text-sky-200">{getChip(id).name}</p>
+                  <p className="text-slate-300">{describeChip(id)}</p>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
         {curses.map((id, i) => (
           <p key={`${id}-${i}`} className="text-xs text-rose-300" data-testid="gain-curse">
             저주 카드가 덱에 들어옴: {getCard(id).name}

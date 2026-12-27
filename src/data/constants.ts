@@ -73,6 +73,8 @@ export const constants = {
   UPGRADE_CHANCE: { 1: 0, 2: 15, 3: 30 } as Record<number, number>,
   BITS_NORMAL: { min: 12, max: 18 },
   BITS_ELITE: { min: 28, max: 35 },
+  /** 강적을 이기면 받는 칩의 수 */
+  ELITE_CHIPS: 2,
   BITS_BOSS: { min: 60, max: 60 },
   /** 전투 목표 (02 19절): 이 막의 일반 전투부터, 달성하면 받는 비트 */
   GOAL_FROM_ACT: 2,

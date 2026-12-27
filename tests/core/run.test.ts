@@ -66,25 +66,31 @@ describe('7.1 전투 보상', () => {
     expect(bits.size).toBe(7); // 양끝 포함
   });
 
-  it('강적: 비트 28~35와 가지지 않은 칩 1개', () => {
+  it('강적: 비트 28~35와 가지지 않은 칩 2개', () => {
     for (let seed = 1; seed <= 50; seed++) {
       const { state, events } = winBattle('elite', { seed, chips: ['cube_shield'] });
       const bitsGained = eventsOf(events, 'bitsChanged')[0]?.bits ?? -1;
       expect(bitsGained).toBeGreaterThanOrEqual(28);
       expect(bitsGained).toBeLessThanOrEqual(35);
-      expect(state.run?.chips).toHaveLength(2);
-      expect(state.run?.chips[1]).not.toBe('cube_shield');
+      const chips = state.run?.chips ?? [];
+      expect(chips).toHaveLength(3);
+      expect(new Set(chips).size).toBe(3); // 서로 다르고 가진 것과도 다름
     }
   });
 
-  it('칩을 받을 차례인데 가지지 않은 칩이 없으면 비트 50', () => {
+  it('칩을 받을 차례인데 가지지 않은 칩이 없으면 모자란 칩마다 비트 50', () => {
     const allChips = randomChipIds();
     const { state } = winBattle('elite', { seed: 1, chips: allChips });
     expect(state.run?.chips).toEqual(allChips);
     const bits = state.run?.bits ?? 0;
     // 비트 주머니(+5)도 가졌음
-    expect(bits).toBeGreaterThanOrEqual(28 + 50 + 5);
-    expect(bits).toBeLessThanOrEqual(35 + 50 + 5);
+    expect(bits).toBeGreaterThanOrEqual(28 + 50 * 2 + 5);
+    expect(bits).toBeLessThanOrEqual(35 + 50 * 2 + 5);
+    // 하나만 남았으면 칩 하나와 비트 50
+    const almost = allChips.filter((id) => id !== 'cube_shield');
+    const last = winBattle('elite', { seed: 1, chips: almost }).state.run!;
+    expect(last.chips).toEqual([...almost, 'cube_shield']);
+    expect(last.bits).toBe(bits - 50);
   });
 
   it('보스 (마지막 막 아님): 비트 60, 희귀 카드 3장, 고르기 뒤 actClear', () => {
