@@ -9,6 +9,7 @@ import {
   createInitialState,
   createProfile,
   getLegalActions,
+  mergeProfiles,
   recordAchievements,
   recordCodex,
   summarizeRun,
@@ -28,7 +29,7 @@ import {
   type PlaybackSpeed,
 } from './playback';
 import { gainsFrom, NO_GAINS, type Gains } from './gains';
-import { addHistory, type HistoryEntry } from './history';
+import { addHistory, mergeHistory, type HistoryEntry } from './history';
 import type { PileKind } from './pile';
 import {
   endingSound,
@@ -40,10 +41,19 @@ import {
   soundsForBatch,
   type SoundLevel,
 } from './sound';
+import type { Records } from './transfer';
 
 /** 열 수 있는 창. PileKind는 덱·카드 더미 보기, battleInfo는 전투의 적·파트너·동료 정보 */
 export type Panel =
-  'settings' | 'guide' | 'info' | 'codex' | 'achievements' | 'history' | 'battleInfo' | PileKind;
+  | 'settings'
+  | 'guide'
+  | 'info'
+  | 'codex'
+  | 'achievements'
+  | 'history'
+  | 'transfer'
+  | 'battleInfo'
+  | PileKind;
 
 /** 전투 정보 창이 보여 줄 것 */
 export type InfoTarget =
@@ -72,6 +82,8 @@ export interface GameStore {
   openHistory: (id: number | null) => void;
   /** 같은 시드·테이머·해저드로 새 판. 하던 판이 있으면 아무것도 하지 않음 */
   replayRun: (entry: HistoryEntry) => void;
+  /** 가져온 기록을 이 기기의 기록에 합치고, 늘어난 것을 글로 돌려줌 (02 22절) */
+  importRecords: (records: Records) => string[];
   /** 이번 판이 끝나며 새로 열린 것 (결과 화면에 보임) */
   unlockNotice: string[];
   /** 알림을 기다리는 새 업적 id (앞에서부터 하나씩 보임, 02 20.3) */
@@ -136,6 +148,23 @@ export function unlockNotice(before: Profile, after: Profile): string[] {
   return notes;
 }
 
+/** 가져오기로 늘어난 것을 글로 (화면 표시용) */
+function importNotice(before: Records, after: Records): string[] {
+  const had = new Set(before.history.map((e) => e.endedAt));
+  const codexSize = ({ codex }: Profile) => codex.forms.length + codex.enemies.length;
+  const counts: [string, number][] = [
+    ['판 기록', after.history.filter((e) => !had.has(e.endedAt)).length],
+    ['업적', after.profile.achievements.length - before.profile.achievements.length],
+    ['도감', codexSize(after.profile) - codexSize(before.profile)],
+  ];
+  const added = counts.filter(([, n]) => n > 0).map(([name, n]) => `${name} ${n}개`);
+  const notes = unlockNotice(before.profile, after.profile);
+  if (added.length > 0) notes.unshift(`더한 것: ${added.join(', ')}`);
+  if (notes.length > 0) return ['합쳤습니다.', ...notes];
+  const same = JSON.stringify(before.profile) === JSON.stringify(after.profile);
+  return [same ? '이미 모두 들어 있는 기록입니다.' : '합쳤습니다.'];
+}
+
 let timer: ReturnType<typeof setTimeout> | null = null;
 let seq = 0;
 
@@ -195,6 +224,19 @@ export const useGame = create<GameStore>((set, get) => {
       );
       // 열려 있지 않으면(기록을 지운 뒤 등) 제목 화면에서 고르게 둠
       if (start) get().dispatch(start);
+    },
+    importRecords: (records) => {
+      const { profile, history, state } = get();
+      const after = {
+        profile: mergeProfiles(profile, records.profile),
+        history: mergeHistory(history, records.history),
+      };
+      set(after);
+      // 제목 화면의 판은 이미 옛 해금으로 만들어져 있으므로 다시 만듦. 하던 판은 그대로 둠
+      if (state.phase === 'title') {
+        set({ state: createInitialState(state.seed, after.profile.unlocks) });
+      }
+      return importNotice({ profile, history }, after);
     },
     unlockNotice: [],
     newAchievements: [],

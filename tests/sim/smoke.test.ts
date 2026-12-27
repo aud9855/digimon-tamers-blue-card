@@ -16,13 +16,13 @@ describe('봇 스모크 (03 8절)', () => {
     },
   );
 
-  it('greedy 봇 세 가지 진화 방식이 각각 20판을 끝낸다', () => {
-    for (const evolve of ['asap', 'turn2', 'never'] as const) {
-      const records = runMany({ policy: 'greedy', tamerId: 'takato', evolve }, 20, 1);
-      for (const r of records) expect(r.timedOut, `${evolve} 시드 ${r.seed}`).toBe(false);
-      if (evolve === 'never') {
-        expect(records.flatMap((r) => r.battles).every((b) => b.evolveCount === 0)).toBe(true);
-      }
+  // 진화 방식마다 나눔: 위와 같은 까닭
+  it.each(['asap', 'turn2', 'never'] as const)('greedy 봇이 20판을 끝낸다 (진화 %s)', (evolve) => {
+    const records = runMany({ policy: 'greedy', tamerId: 'takato', evolve }, 20, 1);
+    expect(records).toHaveLength(20);
+    for (const r of records) expect(r.timedOut, `시드 ${r.seed}`).toBe(false);
+    if (evolve === 'never') {
+      expect(records.flatMap((r) => r.battles).every((b) => b.evolveCount === 0)).toBe(true);
     }
   });
 });
