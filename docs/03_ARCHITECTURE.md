@@ -581,7 +581,7 @@ src/ui/
 ├─ main.tsx  App.tsx          국면(phase)에 따라 화면을 바꿈
 ├─ store.ts                   GameState 보관, dispatch(action), 일어난 일 재생 줄
 ├─ playback.ts                GameEvent를 차례로 재생 (종류마다 걸리는 시간)
-├─ save.ts                    IndexedDB 저장·불러오기 (게임 상태, 설정, 프로필, 판 기록은 따로)
+├─ save.ts                    IndexedDB 저장·불러오기 (게임 상태, 설정, 프로필, 판 기록, 오늘의 판은 따로). 쌓이는 기록은 저장된 것과 합쳐서 씀
 ├─ history.ts                 판 기록의 목록과 저장 형식 (02 21절)
 ├─ transfer.ts                기록 코드: 프로필과 판 기록을 글자로 바꾸고 되돌림 (02 22절)
 ├─ daily.ts                   오늘의 판의 날짜 세기·기록·이어서 한 날 (02 23절)
