@@ -83,6 +83,7 @@ export function afterRunEffects(state: GameState, events: GameEvent[]): void {
 
 export function enterEvent(state: GameState, events: GameEvent[], eventId: string): void {
   getEvent(eventId); // 없는 id면 예외
+  requireRun(state).seenEvents.push(eventId);
   state.pending = { kind: 'event', eventId };
   setPhase(state, events, 'event');
 }

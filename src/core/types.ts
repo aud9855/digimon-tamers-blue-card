@@ -404,6 +404,8 @@ export interface RunState {
   formTraits: Partial<Record<Stage, FormTraitId>>;
   /** 고른 변이 id (없으면 null, 02 15.1) */
   mutation: string | null;
+  /** 이번 판에서 들어간 이벤트 id. 다음 막의 지도에서 뺌 (02 24.1) */
+  seenEvents: string[];
 }
 // 플레이어 HP는 run.hp 하나뿐입니다. 전투 중에도 run.hp를 직접 고칩니다.
 // 지금 형태는 getForm(tamer.line, battle.stage)로 찾습니다. 전투 밖에서는 성장기입니다.

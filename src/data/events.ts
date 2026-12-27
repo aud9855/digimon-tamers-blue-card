@@ -245,4 +245,129 @@ export const events = [
       { label: '벗어 둔다', effects: [] },
     ],
   },
+  // ── 새 이벤트 10개 (02 24.2): 한 막에만 나오고, 양쪽 선택지 모두 얻는 것이 있음 ──
+  {
+    id: 'rainy_stop',
+    acts: [1],
+    title: '비 오는 정류장',
+    text: '갑자기 쏟아진 소나기에 버스 정류장으로 뛰어들었다. 빗소리에 묻혀 둘만 남으니, 쉬어 가기에도 몰래 연습하기에도 좋아 보인다.',
+    choices: [
+      { label: '비를 피한다', effects: [{ op: 'heal', amount: 12 }] },
+      {
+        label: '빗속에서 연습한다',
+        effects: [
+          { op: 'loseHp', amount: 4 },
+          { op: 'offerCards', count: 3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'street_tournament',
+    acts: [1],
+    title: '동네 카드 대회',
+    text: '가게 앞에 접이식 탁자를 놓고 작은 카드 대회가 열렸다. 아슬아슬하게 이기고 나니, 주인이 상품을 고르라며 상자 두 개를 내민다.',
+    choices: [
+      { label: '카드 상자', effects: [{ op: 'offerCards', count: 3 }] },
+      { label: '비트 상자', effects: [{ op: 'gainBits', amount: 45 }] },
+    ],
+  },
+  {
+    id: 'foggy_alley',
+    acts: [1],
+    title: '안개 낀 골목',
+    text: '골목을 메운 안개 속에서 칩 하나가 깜빡인다. 안쪽에서는 낮은 으르렁거림이 들리고, 뒤에서는 사람들이 무슨 일이냐며 다가온다.',
+    choices: [
+      {
+        label: '안개로 들어간다',
+        effects: [{ op: 'loseHp', amount: 12 }, { op: 'addRandomChip' }],
+      },
+      { label: '사람들을 돌려보낸다', effects: [{ op: 'gainBits', amount: 30 }] },
+    ],
+  },
+  {
+    id: 'night_classroom',
+    acts: [1],
+    title: '밤의 교실',
+    text: '아무도 없는 교실 책상에 덱을 전부 펼쳐 놓았다. 달빛 아래에서 보니 빼야 할 카드와 더 갈고닦을 카드가 또렷이 보인다.',
+    choices: [
+      { label: '덜어 낸다', effects: [{ op: 'removeCard' }] },
+      { label: '밤새 다듬는다', effects: [{ op: 'loseHp', amount: 5 }, { op: 'upgradeCard' }] },
+    ],
+  },
+  {
+    id: 'broken_bridge',
+    acts: [2],
+    title: '끊어진 데이터 다리',
+    text: '다리 한가운데가 뚝 끊겨 있고, 건너편에는 비트가 수북하다. 힘껏 뛰면 닿을 것 같지만, 짐을 줄여 아래로 돌아가는 길도 있다.',
+    choices: [
+      {
+        label: '뛰어넘는다',
+        effects: [
+          { op: 'loseHp', amount: 6 },
+          { op: 'gainBits', amount: 60 },
+        ],
+      },
+      { label: '짐을 줄여 돌아간다', effects: [{ op: 'removeCard' }] },
+    ],
+  },
+  {
+    id: 'small_village',
+    acts: [2],
+    title: '작은 디지몬 마을',
+    text: '비바람에 지붕이 날아간 마을에서 작은 디지몬들이 분주하다. 쉬어 가라며 자리를 내주지만, 일손이 모자란 것도 한눈에 보인다.',
+    choices: [
+      { label: '쉬어 간다', effects: [{ op: 'heal', amount: 18 }] },
+      { label: '일을 돕는다', effects: [{ op: 'loseHp', amount: 5 }, { op: 'upgradeCard' }] },
+    ],
+  },
+  {
+    id: 'shaking_dark',
+    acts: [2],
+    title: '흔들리는 디아크',
+    text: '디아크가 낯선 신호를 잡고 손안에서 떨린다. 그대로 받아들이면 큰 힘이 되겠지만 파트너의 몸에 무리가 갈 것 같다.',
+    choices: [
+      {
+        label: '받아들인다',
+        effects: [{ op: 'changeMaxHp', amount: -8 }, { op: 'addRandomChip' }],
+      },
+      { label: '걸러서 듣는다', effects: [{ op: 'offerCards', count: 3 }] },
+    ],
+  },
+  {
+    id: 'shelter_night',
+    acts: [3],
+    title: '대피소의 밤',
+    text: '체육관 바닥에 담요가 빼곡하고, 창밖은 붉게 물들어 있다. 잠들지 못한 아이가 파트너의 손을 꼭 쥐고 놓지 않는다.',
+    choices: [
+      { label: '곁을 지킨다', effects: [{ op: 'changeMaxHp', amount: 6 }] },
+      { label: '함께 눈을 붙인다', effects: [{ op: 'heal', amount: 16 }] },
+    ],
+  },
+  {
+    id: 'dark_card_shop',
+    acts: [3],
+    title: '불 꺼진 카드 가게',
+    text: '늘 다니던 카드 가게의 진열장이 가장자리부터 붉게 물들고 있다. 귀한 카드가 아직 남아 있지만, 꺼내면 얼룩도 함께 묻어 나올 것이다.',
+    choices: [
+      {
+        label: '카드를 꺼낸다',
+        effects: [
+          { op: 'addCard', cardId: 'bug_data' },
+          { op: 'offerCards', count: 3, rarity: 'rare' },
+        ],
+      },
+      { label: '내 덱을 지킨다', effects: [{ op: 'removeCard' }] },
+    ],
+  },
+  {
+    id: 'red_fog_signal',
+    acts: [3],
+    title: '붉은 안개 속 신호',
+    text: '붉은 얼룩 너머에서 칩 하나가 끊어질 듯 신호를 보낸다. 손을 넣으면 타는 듯이 아프겠지만, 신호는 점점 약해지고 있다.',
+    choices: [
+      { label: '손을 뻗는다', effects: [{ op: 'loseHp', amount: 12 }, { op: 'addRandomChip' }] },
+      { label: '물러나 숨을 고른다', effects: [{ op: 'heal', amount: 10 }] },
+    ],
+  },
 ] satisfies EventDef[];

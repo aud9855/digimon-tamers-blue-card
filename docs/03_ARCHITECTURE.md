@@ -267,6 +267,7 @@ export interface RunState {
   hazard: number;                                    // 디지털 해저드 단계 (02 13.6)
   formTraits: Partial<Record<Stage, FormTraitId>>;   // 단계별로 고른 형태 특성 (02 12.5)
   mutation: string | null;                           // 고른 변이 id (02 15.1, 건너뛰면 null)
+  seenEvents: string[];                              // 이번 판에서 들어간 이벤트, 다음 막에서 뺌 (02 24.1)
 }
 // 플레이어 HP는 run.hp 하나뿐입니다. 전투 중에도 run.hp를 직접 고칩니다.
 // 지금 형태는 getForm(tamer.line, battle.stage)로 찾습니다. 전투 밖에서는 성장기입니다.
