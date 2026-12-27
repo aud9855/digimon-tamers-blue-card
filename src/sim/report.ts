@@ -1,4 +1,5 @@
 // 지표 계산·목표와 비교 (02 10절, 03 7.2)
+import type { TamerId } from '../core/index';
 import { getCard, getEncounter } from '../data/index';
 import type { BattleRecord, RunRecord } from './runner';
 
@@ -132,8 +133,23 @@ export function m0Metrics(m: M0Inputs): Metric[] {
 
 // ── 02 12.12 지표 (2단계, 테이머마다) ──
 
+/** 테이머마다 따로 두는 목표 [최소, 최대] (02 12.12의 표). 없으면 공통 목표 */
+const M2_TARGETS: Partial<
+  Record<TamerId, { evolveWorth?: [number, number]; normalHpLoss?: [number, number] }>
+> = {
+  takato: { evolveWorth: [10, 40] },
+  ryo: { evolveWorth: [10, 75] },
+  henry: { normalHpLoss: [3, 12] },
+};
+
 /** act1: 진화의 보람은 1막 기준으로 잼 (02 12.12, T2-7 사용자 결정) */
-export function m2Metrics(m: M0Inputs, act1: { greedy: Summary; greedyNever: Summary }): Metric[] {
+export function m2Metrics(
+  m: M0Inputs,
+  act1: { greedy: Summary; greedyNever: Summary },
+  tamerId: TamerId,
+): Metric[] {
+  const [worthMin, worthMax] = M2_TARGETS[tamerId]?.evolveWorth ?? [10, 30];
+  const [lossMin, lossMax] = M2_TARGETS[tamerId]?.normalHpLoss ?? [5, 12];
   const pct = (v: number | null) => (v === null ? null : v * 100);
   const lateBoss = [m.greedy.bossTurnsByAct[2], m.greedy.bossTurnsByAct[3]].filter(
     (v): v is number => v !== null && v !== undefined,
@@ -157,7 +173,13 @@ export function m2Metrics(m: M0Inputs, act1: { greedy: Summary; greedyNever: Sum
       max: 12,
       unit: '',
     },
-    { name: '일반 전투 HP 손실 평균', value: m.greedy.normalHpLoss, min: 5, max: 12, unit: '' },
+    {
+      name: '일반 전투 HP 손실 평균',
+      value: m.greedy.normalHpLoss,
+      min: lossMin,
+      max: lossMax,
+      unit: '',
+    },
     {
       name: '진화한 전투의 비율',
       value: pct(m.greedy.evolvedBattleRatio),
@@ -175,8 +197,8 @@ export function m2Metrics(m: M0Inputs, act1: { greedy: Summary; greedyNever: Sum
     {
       name: '진화의 보람 (asap - never, 1막)',
       value: (act1.greedy.winRate - act1.greedyNever.winRate) * 100,
-      min: 10,
-      max: 30,
+      min: worthMin,
+      max: worthMax,
       unit: '%p',
     },
     {
