@@ -54,15 +54,17 @@ describe('보상 화면: 얻은 것', () => {
     expect(out).toContain(`${ended.turns}턴`);
   });
 
-  it('강적에게서 받은 칩은 이름과 효과가 함께 보인다', () => {
+  it('강적에게서 받은 칩은 모두 이름과 효과가 함께 보인다', () => {
     const { before } = playToReward('elite');
     const { state, gains } = useGame.getState();
     const added = state.run!.chips.filter((id) => !before.run!.chips.includes(id));
-    expect(added.length).toBe(1);
+    expect(added.length).toBe(2);
     expect(gains.chips).toEqual(added);
     const out = html(state);
-    expect(out).toContain(getChip(added[0]!).name);
-    expect(out).toContain(describeChip(added[0]!));
+    for (const id of added) {
+      expect(out).toContain(getChip(id).name);
+      expect(out).toContain(describeChip(id));
+    }
   });
 
   it('저장에서 이어 해 지난 일이 없어도 카드와 건너뛰기가 보인다', () => {

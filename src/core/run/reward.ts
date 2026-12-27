@@ -171,7 +171,7 @@ export function enterBattleReward(
     pushOffer(state, battleOffer(state, constants.REWARD_WEIGHTS_NORMAL), false);
   } else if (kind === 'elite') {
     gainBits(state, events, rollBits(state, constants.BITS_ELITE) + bonus);
-    gainRandomChip(state, events, 'reward');
+    for (let i = 0; i < constants.ELITE_CHIPS; i++) gainRandomChip(state, events, 'reward');
     pushOffer(state, battleOffer(state, constants.REWARD_WEIGHTS_ELITE), false);
   } else {
     gainBits(state, events, rollBits(state, constants.BITS_BOSS) + bonus);
