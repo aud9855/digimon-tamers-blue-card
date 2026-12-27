@@ -187,6 +187,10 @@ export function fillMissingFields(state: GameState): void {
     // 변이가 생기기 전의 판은 변이 없음 (02 15.1)
     run.mutation ??= null;
     // 지난 막은 끝까지(지도 줄 + 보스) 지나왔으므로 그 수로 채움
+    // 본 이벤트를 적기 전의 판: 이번 막에서 지나온 이벤트 칸만 알 수 있음 (02 24.1)
+    run.seenEvents ??= (run.map?.nodes ?? []).flatMap((n) =>
+      n.eventId && run.path?.includes(n.id) ? [n.eventId] : [],
+    );
     run.pastNodes ??= ((run.act ?? 1) - 1) * (constants.MAP_ROWS + 1);
   }
   // 새 난수 줄기 mutation (02 15.1): 다른 줄기와 따로라 시드에서 처음 값을 만들어 채움

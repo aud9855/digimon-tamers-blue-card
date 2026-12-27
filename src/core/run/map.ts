@@ -2,7 +2,7 @@
 import { constants, getAffixes, getEncounters, getEvents } from '../../data/index';
 import { hazardOn } from '../helpers';
 import { nextInt, shuffle, weightedPick } from '../rng';
-import type { ActMap, EncounterDef, GameState, MapNode, NodeType } from '../types';
+import type { ActMap, EncounterDef, EventDef, GameState, MapNode, NodeType } from '../types';
 
 function nodeId(act: number, row: number, col: number): string {
   return `a${act}_r${row}_c${col}`;
@@ -22,6 +22,13 @@ function makeBag<T>(state: GameState, items: readonly T[]): () => T {
     if (item === undefined) throw new Error('주머니가 비었습니다');
     return item;
   };
+}
+
+/** 그 막의 이벤트에서 이번 판에 본 것을 뺌. 모두 봤으면 빼지 않음 (02 24.1) */
+function eventsFor(state: GameState, act: number): EventDef[] {
+  const all = getEvents().filter((e) => e.acts.includes(act));
+  const fresh = all.filter((e) => !state.run?.seenEvents.includes(e.id));
+  return fresh.length > 0 ? fresh : all;
 }
 
 /** 해저드 3: 정해진 행에서 강적 +15, 전투 -15 (0 아래로는 안 내려감, 02 13.6) */
@@ -108,10 +115,7 @@ export function generateMap(state: GameState, act: number): ActMap {
       } else if (node.type === 'elite') {
         node.encounterId = encounterBag('elite')().id;
       } else if (node.type === 'event') {
-        eventBag ??= makeBag(
-          state,
-          getEvents().filter((e) => e.acts.includes(act)),
-        );
+        eventBag ??= makeBag(state, eventsFor(state, act));
         node.eventId = eventBag().id;
       }
     }

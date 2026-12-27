@@ -89,6 +89,7 @@ export function makeBattle(opts: BattleOptions = {}): GameState {
     nodeId: null,
     path: [],
     pastNodes: 0,
+    seenEvents: [],
     removalsBought: 0,
     hazard: opts.hazard ?? 0,
     formTraits: opts.formTraits ?? {},

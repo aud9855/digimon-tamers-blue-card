@@ -39,6 +39,7 @@ export function startRun(
     nodeId: null,
     path: [],
     pastNodes: 0,
+    seenEvents: [],
     removalsBought: 0,
     hazard,
     formTraits: {},
