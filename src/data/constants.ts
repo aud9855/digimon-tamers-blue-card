@@ -82,6 +82,9 @@ export const constants = {
   /** 받을 칩이 없을 때 대신 받는 비트 */
   NO_CHIP_BITS: 50,
 
+  /** 판 기록에 남기는 최근 판 수 (02 21절) */
+  RUN_HISTORY_MAX: 30,
+
   // ── 상점 (02 7.2) ──
   SHOP_CARD_COUNT: 5,
   SHOP_CHIP_COUNT: 2,

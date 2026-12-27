@@ -161,6 +161,14 @@ export function TitleScreen() {
             </button>
             <button
               type="button"
+              data-testid="title-history"
+              onClick={() => setPanel('history')}
+              className="ui-btn ui-btn-slate min-h-11 text-sm"
+            >
+              판 기록
+            </button>
+            <button
+              type="button"
               data-testid="title-guide"
               onClick={() => setPanel('guide')}
               className="ui-btn ui-btn-slate min-h-11 text-sm"
@@ -171,7 +179,7 @@ export function TitleScreen() {
               type="button"
               data-testid="title-info"
               onClick={() => setPanel('info')}
-              className="ui-btn ui-btn-slate min-h-11 text-sm"
+              className="col-span-2 ui-btn ui-btn-slate min-h-11 text-sm"
             >
               정보·저작권
             </button>

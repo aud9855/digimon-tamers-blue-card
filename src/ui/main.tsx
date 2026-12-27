@@ -12,9 +12,11 @@ import { NO_GAINS } from './gains';
 import {
   isResumable,
   loadGame,
+  loadHistory,
   loadProfile,
   loadSettings,
   saveGame,
+  saveHistory,
   saveProfile,
   saveSettings,
 } from './save';
@@ -35,7 +37,7 @@ try {
   useGame.getState().setSound(settings.sound);
   useGame.getState().setVibration(settings.vibration);
   // 프로필(해금·도감)을 먼저 불러와 제목 화면의 판이 해금 정보를 갖게 함 (02 13.5)
-  useGame.setState({ profile: await loadProfile() });
+  useGame.setState({ profile: await loadProfile(), history: await loadHistory() });
   useGame.getState().newGame();
   if (!devOverride) {
     const saved = await loadGame();
@@ -79,6 +81,9 @@ useGame.subscribe((s, prev) => {
   }
   if (s.profile !== prev.profile) {
     saveProfile(s.profile).catch((e: unknown) => console.warn('기록 저장 실패', e));
+  }
+  if (s.history !== prev.history) {
+    saveHistory(s.history).catch((e: unknown) => console.warn('판 기록 저장 실패', e));
   }
   if (
     s.speed !== prev.speed ||

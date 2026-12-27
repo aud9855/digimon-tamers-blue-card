@@ -11,6 +11,7 @@ import {
 } from '../core/index';
 import { constants, getCard, getEnemy, getGoal, getMutation, getTamer } from '../data/index';
 import type { TamerId } from '../core/index';
+import { parseHistory, type HistoryEntry } from './history';
 import { renameSavedIds } from './saveRenames';
 import type { PlaybackSpeed } from './playback';
 import type { SoundLevel } from './sound';
@@ -20,6 +21,7 @@ const STORE = 'save';
 const GAME_KEY = 'game';
 const SETTINGS_KEY = 'settings';
 const PROFILE_KEY = 'profile';
+const HISTORY_KEY = 'history';
 
 export interface Settings {
   speed: PlaybackSpeed;
@@ -261,6 +263,19 @@ export async function loadProfile(): Promise<Profile> {
     return parseProfile(await get(PROFILE_KEY));
   } catch {
     return createProfile();
+  }
+}
+
+/** 판 기록 (02 21절) */
+export async function saveHistory(history: readonly HistoryEntry[]): Promise<void> {
+  await put(HISTORY_KEY, JSON.stringify(history));
+}
+
+export async function loadHistory(): Promise<HistoryEntry[]> {
+  try {
+    return parseHistory(await get(HISTORY_KEY));
+  } catch {
+    return [];
   }
 }
 

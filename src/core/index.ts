@@ -14,6 +14,7 @@ export {
   totalWins,
 } from './meta';
 export { achievementProgress, backfillAchievements, recordAchievements } from './achievements';
+export { summarizeRun } from './history';
 export { chooseCosmetic, chosenCosmetic, isCosmeticOpen } from './cosmetics';
 /** 지금 형태 (폭주 중이면 폭주 형태)와 매트릭스 여부: 화면 표시용 */
 export { currentForm, formPower, isMatrix } from './helpers';

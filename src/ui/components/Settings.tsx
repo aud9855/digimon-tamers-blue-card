@@ -14,6 +14,7 @@ import { BattleInfoContent } from './BattleInfo';
 import { AchievementsContent } from './Achievements';
 import { CodexContent } from './Codex';
 import { GuideContent } from './Guide';
+import { HistoryContent } from './History';
 import { InfoContent } from './Info';
 import { PileContent } from './PileView';
 import { PILE_TITLE, type PileKind } from '../pile';
@@ -180,6 +181,14 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
         </button>
         <button
           type="button"
+          data-testid="open-history"
+          onClick={() => open('history')}
+          className="min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
+        >
+          판 기록
+        </button>
+        <button
+          type="button"
           data-testid="open-guide"
           onClick={() => open('guide')}
           className="min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
@@ -190,7 +199,7 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
           type="button"
           data-testid="open-info"
           onClick={() => open('info')}
-          className="min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
+          className="col-span-2 min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
         >
           정보·저작권
         </button>
@@ -293,6 +302,7 @@ const TITLES: Record<Panel, string> = {
   info: '정보',
   codex: '도감',
   achievements: '업적',
+  history: '판 기록',
   battleInfo: '전투 정보',
   ...PILE_TITLE,
 };
@@ -313,6 +323,7 @@ export function PanelHost() {
       {panel === 'info' && <InfoContent />}
       {panel === 'codex' && <CodexContent />}
       {panel === 'achievements' && <AchievementsContent />}
+      {panel === 'history' && <HistoryContent />}
       {panel === 'battleInfo' && <BattleInfoContent />}
       {isPilePanel(panel) && <PileContent kind={panel} />}
     </Modal>
