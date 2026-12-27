@@ -745,7 +745,7 @@ export function describeHazardRule(level: number): string {
     case L.restHeal:
       return `휴식의 회복이 최대 HP의 ${pct(c.HAZARD_REST_HEAL_PCT)}`;
     case L.mapRows:
-      return `지도 ${c.HAZARD_MAP_ROWS.map((r) => r + 1).join('·')}행에 강적이 더 자주 나옴`;
+      return `지도 ${c.HAZARD_MAP_ROWS.map((r) => r + 1).join('·')}행에 강적이 더 자주 나오고, 강적의 칩이 ${c.HAZARD_ELITE_CHIPS}개`;
     case L.maxHp:
       return `최대 HP -${100 - c.HAZARD_MAX_HP_PCT}%`;
     case L.startCurse:

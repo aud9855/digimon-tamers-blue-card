@@ -229,12 +229,12 @@ describe('변이 효과 계산 (02 15.1, 해저드 13.6 뒤)', () => {
       Math.floor((goblin * 115) / 100),
     );
     // 해저드 1과 함께: 해저드로 내림한 값에 다시 곱하고 내림
-    const h1 = Math.floor((goblin * 110) / 100);
+    const h1 = Math.floor((goblin * 105) / 100);
     expect(enemyAt(1, 'bit_hunter', 'a1_easy_goblimon', 'normal')?.maxHp).toBe(
       Math.floor((h1 * 105) / 100),
     );
     // 해저드 9 보스와 함께
-    const h9 = Math.floor((boss * 110 * 110) / 10000);
+    const h9 = Math.floor((boss * 105 * 110) / 10000);
     expect(enemyAt(9, 'weak_wilds', 'a1_boss_mihiramon', 'boss')).toMatchObject({
       maxHp: Math.floor((h9 * 95) / 100),
       hp: Math.floor((h9 * 95) / 100),
