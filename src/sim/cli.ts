@@ -230,7 +230,7 @@ function reportM2(args: Args): void {
       random: summarize(run('random', 'asap')),
     };
     const act1 = { greedy: summarize(greedyRecords, 1), greedyNever: summarize(neverRecords, 1) };
-    return { tamerId, inputs, metrics: m2Metrics(inputs, act1) };
+    return { tamerId, inputs, metrics: m2Metrics(inputs, act1, tamerId) };
   });
   const winRates = results.map((r) => r.inputs.greedy.winRate * 100);
   const spread = Math.max(...winRates) - Math.min(...winRates);
