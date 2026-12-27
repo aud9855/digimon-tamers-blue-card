@@ -147,8 +147,12 @@ function metByTracking(c: AchievementCondition, after: GameState, t: Tracked): b
   switch (c.kind) {
     case 'bossTurns':
       return t.wins.some((w) => w.kind === 'boss' && w.turns <= c.turns);
-    case 'unhurt':
-      return t.wins.some((w) => w.kind === c.battle && w.act === c.act && w.hurt === false);
+    case 'unhurt': {
+      const limit = c.turnLimit?.tamerId === run.tamerId ? c.turnLimit.turns : Infinity;
+      return t.wins.some(
+        (w) => w.kind === c.battle && w.act === c.act && w.hurt === false && w.turns <= limit,
+      );
+    }
     case 'turnKills':
       return t.maxTurnKills >= c.count;
     case 'runGoals':

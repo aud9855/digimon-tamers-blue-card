@@ -269,6 +269,19 @@ describe('전투 솜씨 업적 (02 20.2)', () => {
     ]);
   });
 
+  it('3막 보스 무피해: 곽소룡만 6턴 안에 이겨야 함', () => {
+    const henry = battleFor('henry');
+    henry.run!.act = 3;
+    expect(earned(henry, [started, won('boss', 7)])).toEqual([]);
+    expect(earned(henry, [started, won('boss', 6)])).toEqual(['unhurt_boss']);
+    // 강적에는 턴 제한이 없고, 다른 테이머는 보스도 제한이 없음
+    expect(earned(henry, [started, won('elite', 20)])).toEqual(['unhurt_elite']);
+    expect(earned(inAct(3), [started, won('boss', 20)])).toEqual(['unhurt_boss']);
+    expect(describeAchievement('unhurt_boss')).toBe(
+      '3막 보스를 HP를 잃지 않고 이기기 (곽소룡: 6턴 안에)',
+    );
+  });
+
   it('HP를 잃은 것은 다음 행동까지 기억하고, 처음부터 보지 못한 전투는 주지 않음', () => {
     const s = inAct(3);
     let p = recordAchievements(createProfile(), s, s, [started]);

@@ -427,8 +427,12 @@ export function describeAchievement(id: string): string {
   switch (c.kind) {
     case 'bossTurns':
       return `보스를 ${c.turns}턴 안에 이기기`;
-    case 'unhurt':
-      return `${c.act}막 ${c.battle === 'elite' ? '강적을' : '보스를'} HP를 잃지 않고 이기기`;
+    case 'unhurt': {
+      const limit = c.turnLimit
+        ? ` (${getTamer(c.turnLimit.tamerId).name}: ${c.turnLimit.turns}턴 안에)`
+        : '';
+      return `${c.act}막 ${c.battle === 'elite' ? '강적을' : '보스를'} HP를 잃지 않고 이기기${limit}`;
+    }
     case 'runGoals':
       return `한 판에서 전투 목표 ${c.count}번 해내기`;
     case 'turnKills':

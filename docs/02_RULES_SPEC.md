@@ -1450,7 +1450,7 @@ raw = amount + 형태 power + 플레이어 strength + 열기 보너스(18.2) + �
 | 난이도 | `hazard_3`, `hazard_5`, `hazard_10` | 그 단계 이상의 디지털 해저드로 이김 |
 | 수집 | `codex_forms`, `codex_enemies` | 도감의 모든 형태 / 모든 적 |
 | 전투 솜씨 | `swift_boss` | 보스(어느 막이든)를 4턴 안에 이김 |
-| 전투 솜씨 | `unhurt_elite`, `unhurt_boss` | 3막 강적 / 3막 보스를 HP를 잃지 않고 이김 |
+| 전투 솜씨 | `unhurt_elite`, `unhurt_boss` | 3막 강적 / 3막 보스를 HP를 잃지 않고 이김. `unhurt_boss`는 곽소룡이면 6턴 안에 (2026-12-27) |
 | 전투 솜씨 | `goal_hunter` | 한 판에서 전투 목표(19절)를 5번 해냄 |
 | 전투 솜씨 | `triple_kill` | 한 턴에 적 셋을 쓰러뜨림 |
 | 특별한 판 | `small_deck` | 덱 13장 이하로 판을 이김 (이긴 때의 덱) |
