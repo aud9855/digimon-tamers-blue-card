@@ -395,6 +395,62 @@ for (const HEIGHT of HEIGHTS) {
     );
     if (again !== '5,startChip,takato') fail(`높이 ${HEIGHT} 다시 하기: ${again}`);
     else console.log(`높이 ${HEIGHT}: 판 기록과 다시 하기 확인`);
+    // 기록 옮기기 (02 22절): 코드를 복사하고, 빈 기기에서 붙여넣으면 기록이 돌아옴
+    const openTransfer = async () => {
+      await browser.goto(`${origin}/?seed=1`);
+      await sleep(SETTLE_MS);
+      await browser.tap('[data-testid="settings"]');
+      await sleep(SETTLE_MS);
+      await browser.eval(
+        `document.querySelector('[data-testid="open-transfer"]').scrollIntoView({ block: 'center' })`,
+      );
+      await browser.tap('[data-testid="open-transfer"]');
+      await sleep(SETTLE_MS);
+    };
+    await openTransfer();
+    const transferBad = await browser.eval(PANEL_CHECK('transfer-panel', 'transfer'));
+    if (transferBad) fail(`높이 ${HEIGHT} 기록 옮기기: ${transferBad}`);
+    const code = await browser.eval(
+      `document.querySelector('[data-testid="transfer-code"]').value`,
+    );
+    await browser.tap('[data-testid="transfer-copy"]');
+    await sleep(SETTLE_MS);
+    if (
+      !(await browser.eval(
+        `document.querySelector('[data-testid="transfer-copy-note"]').textContent`,
+      ))
+    )
+      fail(`높이 ${HEIGHT} 기록 옮기기: 복사 결과가 안 보임`);
+    // 기록을 지워 새 기기처럼 만듦 (이 확인용 브라우저의 저장만)
+    await browser.eval(`(async () => {
+      const { createProfile } = await import('/src/core/index.ts');
+      const { useGame } = await import('/src/ui/store.ts');
+      useGame.setState({ profile: createProfile(), history: [] });
+    })()`);
+    await sleep(SETTLE_MS); // 저장이 끝난 뒤에 새로고침
+    await openTransfer();
+    const wiped = await browser.eval(
+      `import('/src/ui/store.ts').then((m) => m.useGame.getState().history.length)`,
+    );
+    if (wiped !== 0) fail(`높이 ${HEIGHT} 가져오기 준비: 기록이 ${wiped}개 남음`);
+    await browser.tap('[data-testid="transfer-input"]');
+    await browser.send('Input.insertText', { text: code });
+    await browser.eval(
+      `document.querySelector('[data-testid="transfer-import"]').scrollIntoView({ block: 'center' })`,
+    );
+    await browser.tap('[data-testid="transfer-import"]');
+    await sleep(SETTLE_MS);
+    const imported = await browser.eval(
+      `document.querySelector('[data-testid="transfer-result"]')?.textContent ?? ''`,
+    );
+    if (!imported.includes('판 기록 1개')) fail(`높이 ${HEIGHT} 가져오기: ${imported}`);
+    await browser.goto(`${origin}/?seed=1`);
+    await sleep(SETTLE_MS);
+    await browser.tap('[data-testid="title-history"]');
+    await sleep(SETTLE_MS);
+    const restored = await browser.eval(`document.querySelectorAll('[data-history]').length`);
+    if (restored !== 1) fail(`높이 ${HEIGHT} 가져온 뒤 새로고침: 기록 ${restored}개`);
+    else console.log(`높이 ${HEIGHT}: 기록 옮기기 확인`);
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임
     await browser.goto(`${origin}/?debug=bot&seed=1&actions=0&phase=mutation`);
     if ((await browser.eval('window.__game().phase')) !== 'mutation') {

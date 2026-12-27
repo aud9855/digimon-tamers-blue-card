@@ -17,6 +17,7 @@ import { GuideContent } from './Guide';
 import { HistoryContent } from './History';
 import { InfoContent } from './Info';
 import { PileContent } from './PileView';
+import { TransferContent } from './Transfer';
 import { PILE_TITLE, type PileKind } from '../pile';
 
 const SPEED_OPTIONS: { value: PlaybackSpeed; label: string }[] = [
@@ -197,9 +198,17 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
         </button>
         <button
           type="button"
+          data-testid="open-transfer"
+          onClick={() => open('transfer')}
+          className="min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
+        >
+          기록 옮기기
+        </button>
+        <button
+          type="button"
           data-testid="open-info"
           onClick={() => open('info')}
-          className="col-span-2 min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
+          className="min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
         >
           정보·저작권
         </button>
@@ -303,6 +312,7 @@ const TITLES: Record<Panel, string> = {
   codex: '도감',
   achievements: '업적',
   history: '판 기록',
+  transfer: '기록 옮기기',
   battleInfo: '전투 정보',
   ...PILE_TITLE,
 };
@@ -324,6 +334,7 @@ export function PanelHost() {
       {panel === 'codex' && <CodexContent />}
       {panel === 'achievements' && <AchievementsContent />}
       {panel === 'history' && <HistoryContent />}
+      {panel === 'transfer' && <TransferContent />}
       {panel === 'battleInfo' && <BattleInfoContent />}
       {isPilePanel(panel) && <PileContent kind={panel} />}
     </Modal>

@@ -18,6 +18,17 @@ export function addHistory(
   return [{ ...summary, endedAt }, ...list].slice(0, constants.RUN_HISTORY_MAX);
 }
 
+/** 가져온 기록을 합침. 끝난 때가 같으면 같은 판 (02 22절) */
+export function mergeHistory(
+  mine: readonly HistoryEntry[],
+  theirs: readonly HistoryEntry[],
+): HistoryEntry[] {
+  const have = new Set(mine.map((e) => e.endedAt));
+  return [...mine, ...theirs.filter((e) => !have.has(e.endedAt))]
+    .sort((a, b) => b.endedAt - a.endedAt)
+    .slice(0, constants.RUN_HISTORY_MAX);
+}
+
 function known(find: () => unknown): boolean {
   try {
     find();

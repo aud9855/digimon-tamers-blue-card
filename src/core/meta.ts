@@ -87,6 +87,14 @@ export function tamerUnlockWins(tamerId: TamerId): number {
   return 0;
 }
 
+/** 이긴 판 수의 합으로 열리는 테이머를 적음. 프로필을 직접 고침 (02 13.5, 두 번째 15.2, 세 번째 16.1) */
+export function unlockTamersByWins(profile: Profile): void {
+  const wins = totalWins(profile);
+  if (wins >= 1) addUnique<TamerId>(profile.unlocks.tamers, meta.firstWinTamers);
+  if (wins >= 2) addUnique<TamerId>(profile.unlocks.tamers, meta.secondWinTamers);
+  if (wins >= 3) addUnique<TamerId>(profile.unlocks.tamers, meta.thirdWinTamers);
+}
+
 /** 판이 끝났을 때(runWon·runLost) 프로필 갱신. 끝나지 않은 판이면 그대로 (02 13.5) */
 export function applyRunResult(
   profile: Profile,
@@ -101,11 +109,7 @@ export function applyRunResult(
   count.played += 1;
   if (!won) return next;
   count.won += 1;
-  addUnique<TamerId>(next.unlocks.tamers, meta.firstWinTamers);
-  // 두 번째 승리 (02 15.2): 프로필의 테이머별 승리 수의 합
-  if (totalWins(next) >= 2) addUnique<TamerId>(next.unlocks.tamers, meta.secondWinTamers);
-  // 세 번째 승리 (02 16.1)
-  if (totalWins(next) >= 3) addUnique<TamerId>(next.unlocks.tamers, meta.thirdWinTamers);
+  unlockTamersByWins(next);
   const chip = meta.startChipUnlockOrder.find((id) => !next.unlocks.startChips.includes(id));
   if (chip) next.unlocks.startChips.push(chip);
   // 해저드 N으로 이기면 N+1이 열림 (02 13.6)
