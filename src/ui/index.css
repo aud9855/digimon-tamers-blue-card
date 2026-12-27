@@ -20,6 +20,14 @@ body,
   transform: translate(0, 0);
 }
 
+/* 카드를 낼 때의 빛줄기처럼 화면보다 넓은 연출이 화면을 옆으로 밀지 않게 자름.
+   transform이 있어 fixed 요소도 여기서 잘림. 화면 흔들기는 #root를 움직이므로 바깥(body)에서도 자름 */
+html,
+body,
+#root {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background: #0b1220;

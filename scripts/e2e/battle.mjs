@@ -308,6 +308,30 @@ for (const HEIGHT of HEIGHTS) {
     if (overlap.bad.length === 0) {
       console.log(`높이 ${HEIGHT}: 적 칸 겹침 없음 (${overlap.seen}가지)`);
     }
+    // 연출을 켠 채 카드를 내고 턴을 넘기는 동안 화면이 옆으로 밀리지 않는지 (빛줄기·흔들기·컷인)
+    await browser.goto(`${origin}/?debug=battle&seed=1&steps=0&tamer=henry`);
+    await sleep(SETTLE_MS);
+    const played = await browser.eval(`(async () => {
+      const { useGame } = await import('/src/ui/store.ts');
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      let widest = 0;
+      let samples = 0;
+      const timer = setInterval(() => {
+        if (!useGame.getState().view) return;
+        samples += 1;
+        widest = Math.max(widest, document.documentElement.scrollWidth);
+      }, 30);
+      useGame.getState().setSpeed('fast');
+      for (let i = 0; i < 12 && window.__game().phase === 'battle'; i++) {
+        useGame.getState().dispatch(window.__bot());
+        while (useGame.getState().view) await wait(20);
+      }
+      clearInterval(timer);
+      return { widest, samples };
+    })()`);
+    if (played.samples === 0) fail(`높이 ${HEIGHT} 연출: 재생되지 않음`);
+    else if (played.widest > WIDTH) fail(`높이 ${HEIGHT} 연출: 가로로 넘침 (${played.widest}px)`);
+    else console.log(`높이 ${HEIGHT}: 연출 중 가로 넘침 없음 (${played.samples}번 확인)`);
     // 업적 창 (02 20.3): 제목 화면에서 열고 닫기
     await browser.goto(`${origin}/?seed=1`);
     await sleep(SETTLE_MS);
