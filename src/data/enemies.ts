@@ -315,7 +315,7 @@ export const enemies = [
     name: '산디라몬',
     tier: 'elite',
     attribute: 'data',
-    maxHp: 160,
+    maxHp: 235,
     moves: [
       {
         id: 'constrict',
@@ -331,7 +331,7 @@ export const enemies = [
         name: '허물 벗기',
         effects: [
           { op: 'shield', amount: 15 },
-          { op: 'applyStatus', status: 'strength', amount: 2, target: 'self' },
+          { op: 'applyStatus', status: 'strength', amount: 1, target: 'self' },
         ],
       },
       { id: 'venom_fang', name: '독니', effects: [{ op: 'attack', amount: 17 }] },
@@ -345,7 +345,7 @@ export const enemies = [
     name: '바즈라몬',
     tier: 'elite',
     attribute: 'virus',
-    maxHp: 160,
+    maxHp: 178,
     moves: [
       { id: 'ram', name: '돌진', effects: [{ op: 'attack', amount: 22 }] },
       { id: 'horn_charge', name: '뿔 들이받기', effects: [{ op: 'attack', amount: 17 }] },
@@ -479,7 +479,7 @@ export const enemies = [
     name: '리퍼 혼 스트라이커',
     tier: 'elite',
     attribute: 'data',
-    maxHp: 250,
+    maxHp: 400,
     moves: [
       { id: 'pierce', name: '꿰뚫기', effects: [{ op: 'attack', amount: 34 }] },
       { id: 'horn_strike', name: '뿔 찌르기', effects: [{ op: 'attack', amount: 30 }] },
@@ -495,7 +495,7 @@ export const enemies = [
     name: '리퍼 옵티마이저',
     tier: 'elite',
     attribute: 'vaccine',
-    maxHp: 170,
+    maxHp: 190,
     moves: [
       {
         id: 'counter_optimize',
@@ -534,7 +534,7 @@ export const enemies = [
     name: '디 리퍼',
     tier: 'boss',
     attribute: 'none',
-    maxHp: 870,
+    maxHp: 1150,
     moves: [
       {
         id: 'analyze',
