@@ -512,7 +512,13 @@ export type AchievementCondition =
   /** 보스를 이 턴 안에 */
   | { kind: 'bossTurns'; turns: number }
   /** 그 막의 강적·보스를 HP를 잃지 않고 */
-  | { kind: 'unhurt'; battle: 'elite' | 'boss'; act: number }
+  | {
+      kind: 'unhurt';
+      battle: 'elite' | 'boss';
+      act: number;
+      /** 이 테이머는 이 턴 안에 이겨야 함 (너무 쉬운 테이머만) */
+      turnLimit?: { tamerId: TamerId; turns: number };
+    }
   /** 한 판에서 해낸 전투 목표 */
   | { kind: 'runGoals'; count: number }
   /** 한 턴에 쓰러뜨린 적 */

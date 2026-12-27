@@ -52,7 +52,13 @@ export const achievements = [
   {
     id: 'unhurt_boss',
     name: '완벽한 마무리',
-    condition: { kind: 'unhurt', battle: 'boss', act: 3 },
+    // 실드가 남는 곽소룡은 버티기만 해도 절반 가까이 해내서 턴 제한을 둠 (docs/balance/M2.md)
+    condition: {
+      kind: 'unhurt',
+      battle: 'boss',
+      act: 3,
+      turnLimit: { tamerId: 'henry', turns: 6 },
+    },
   },
   { id: 'goal_hunter', name: '목표 사냥꾼', condition: { kind: 'runGoals', count: 5 } },
   { id: 'triple_kill', name: '한 턴에 셋', condition: { kind: 'turnKills', count: 3 } },
