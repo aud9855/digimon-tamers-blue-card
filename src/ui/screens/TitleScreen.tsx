@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { describeHazard, describeTamer, getLegalActions, tamerUnlockWins } from '../../core/index';
 import { getForm, getTamers } from '../../data/index';
 import { ChosenCardBack, ChosenTitle } from '../components/CardBack';
+import { DailyCard } from '../components/Daily';
 import { FormSprite, TamerFace } from '../components/Sprites';
 import { Screen } from '../components/Screen';
 import { SettingsButton } from '../components/Settings';
@@ -71,6 +72,7 @@ export function TitleScreen() {
               </div>
             </div>
           )}
+          <DailyCard />
           {maxHazard > 0 && (
             <div className="ui-panel p-3 text-left" data-testid="hazard-picker">
               <p className="mb-2 text-sm text-slate-400">디지털 해저드</p>

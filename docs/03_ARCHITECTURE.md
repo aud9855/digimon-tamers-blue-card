@@ -51,6 +51,7 @@ DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 │  │  ├─ cosmetics.ts        꾸미기 고르기 (02 20.4, 판 밖)
 │  │  ├─ history.ts          끝난 판의 요약 (02 21절, 판 밖)
 │  │  ├─ transfer.ts         두 기기의 프로필 합치기 (02 22절, 판 밖)
+│  │  ├─ daily.ts            오늘의 판의 시드와 테이머 (02 23절, 판 밖)
 │  │  ├─ engine.ts           applyAction, getLegalActions (행동을 아래 모듈로 넘김)
 │  │  ├─ battle/
 │  │  │  ├─ start.ts         전투 시작 (02 3.2)
@@ -399,6 +400,7 @@ describeAchievement(id): string   achievementProgress(profile, id): { now, goal 
 chooseCosmetic(profile, kind, id): Profile   chosenCosmetic(profile, kind): CosmeticDef | null   isCosmeticOpen(profile, kind, id): boolean   // 꾸미기 (02 20.4)
 summarizeRun(state, events): RunSummary | null   // 끝난 판의 요약, 끝나지 않았으면 null (02 21절)
 mergeProfiles(mine, theirs): Profile   // 가져온 프로필을 합침, 여러 번 합쳐도 같음 (02 22절)
+dailyRun(day): { seed, tamerId }   // 그날의 오늘의 판 (02 23절)
 totalWins(profile): number   tamerUnlockWins(tamerId): number   // 이긴 판 수(테이머별 승리 합), 테이머가 열리는 승리 수 0·1·2·3 (02 15.2, 16.1, 잠김 글용)
 currentForm(state): FormDef   // 지금 형태 (폭주 중이면 폭주 형태, 전투 밖이면 성장기). 화면 표시용
 isMatrix(state): boolean   // 매트릭스 에볼루션 중인지 (전투 중 궁극체이고 폭주가 아님, 02 13.1). 화면 표시용
@@ -582,6 +584,7 @@ src/ui/
 ├─ save.ts                    IndexedDB 저장·불러오기 (게임 상태, 설정, 프로필, 판 기록은 따로)
 ├─ history.ts                 판 기록의 목록과 저장 형식 (02 21절)
 ├─ transfer.ts                기록 코드: 프로필과 판 기록을 글자로 바꾸고 되돌림 (02 22절)
+├─ daily.ts                   오늘의 판의 날짜 세기·기록·이어서 한 날 (02 23절)
 ├─ saveRenames.ts             옛 저장의 id 바꾸기 표 (데이터의 id를 바꾸거나 합칠 때 "옛 id → 새 id"를 적음)
 ├─ sound.ts                   효과음 (Web Audio 합성, 소리 파일 없음)과 진동 (02 13.7). 재생 줄이 일을 보여 줄 때 냄
 ├─ gains.ts                   마지막 행동으로 얻은 것(비트·칩·저주 카드, 이긴 전투의 턴·HP). 이벤트의 값만 읽어 보상 화면에 보임
@@ -597,7 +600,7 @@ src/ui/
 │  ├─ Sprites  PixelArtView   이름으로 도트 꺼내 그리기, 도트를 SVG로 그리기
 │  ├─ common.tsx              여러 화면이 함께 쓰는 부품: PrimaryButton, DeckPicker, CardZoom(카드 크게 보기), ScreenTitle, Hero, PixelFire, displayFormId
 │  ├─ Screen  labels.ts       화면 틀(막별 배경), 화면에 쓰는 이름표 (규칙 계산 없음)
-│  └─ Codex(도감)  History(판 기록)  Transfer(기록 옮기기)  Settings  Guide(하는 법)  Info(정보·저작권 고지)  ErrorBoundary
+│  └─ Codex(도감)  History(판 기록)  Transfer(기록 옮기기)  Daily(오늘의 판)  Settings  Guide(하는 법)  Info(정보·저작권 고지)  ErrorBoundary
 ├─ input/drag.ts  press.ts    끌어서 내기, 짧게·길게 누르기 (Pointer Events)
 ├─ art/                       도트 그림 (04 7절). index.ts가 id → 그림 표를 모음
 │  ├─ build.ts  v2/           2판 도트 조립기와 그것으로 만든 디지몬 도트 (직접 그림, 테이머 계열마다 한 파일: takato·rika·henry·ai_mako·ryo·jeri)

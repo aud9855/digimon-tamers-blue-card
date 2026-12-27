@@ -451,6 +451,63 @@ for (const HEIGHT of HEIGHTS) {
     const restored = await browser.eval(`document.querySelectorAll('[data-history]').length`);
     if (restored !== 1) fail(`높이 ${HEIGHT} 가져온 뒤 새로고침: 기록 ${restored}개`);
     else console.log(`높이 ${HEIGHT}: 기록 옮기기 확인`);
+    // 오늘의 판 (02 23절): 새로고침해도 이어지고, 처음 끝낸 판만 기록되고, 그 뒤는 연습
+    await browser.goto(`${origin}/?seed=1`);
+    await sleep(SETTLE_MS);
+    await browser.tap('[data-testid="daily-start"]');
+    await sleep(SETTLE_MS);
+    const dailyWant = await browser.eval(`(async () => {
+      const { dailyRun } = await import('/src/core/index.ts');
+      const { dayOf } = await import('/src/ui/daily.ts');
+      const { seed, tamerId } = dailyRun(dayOf(new Date()));
+      return [seed, tamerId].join();
+    })()`);
+    await browser.goto(`${origin}/`);
+    await sleep(SETTLE_MS);
+    const dailyGot = await browser.eval(
+      `[window.__game().seed, window.__game().run?.tamerId].join()`,
+    );
+    if (dailyGot !== dailyWant) fail(`높이 ${HEIGHT} 오늘의 판: ${dailyGot} / ${dailyWant}`);
+    const finishDaily = async () => {
+      await browser.eval(`(() => {
+        for (let a = window.__bot(); a; a = window.__bot()) window.__dispatch(a);
+      })()`);
+      await sleep(SETTLE_MS);
+      // 처음 전투에서 저절로 열린 "하는 법" 창이 결과 화면을 덮고 있으면 닫음
+      const opened = await browser.eval(
+        `document.querySelector('[data-testid$="-panel"]')?.dataset.testid ?? ''`,
+      );
+      if (opened) {
+        if (opened !== 'guide-panel') fail(`높이 ${HEIGHT} 오늘의 판: 뜻밖의 창 ${opened}`);
+        await browser.tap('[data-testid="panel-close"]');
+        await sleep(SETTLE_MS);
+      }
+      if (await browser.eval(`!!document.querySelector('[data-testid="ending-next"]')`)) {
+        await browser.tap('[data-testid="ending-next"]');
+        await sleep(SETTLE_MS);
+      }
+      const note = await browser.eval(
+        `document.querySelector('[data-testid="daily-note"]')?.textContent ?? ''`,
+      );
+      await browser.tap('[data-testid="new-game"]');
+      await sleep(SETTLE_MS);
+      return note;
+    };
+    const firstNote = await finishDaily();
+    if (!firstNote.includes('기록에 남겼습니다'))
+      fail(`높이 ${HEIGHT} 오늘의 판 기록: ${firstNote}`);
+    await browser.tap('[data-testid="daily-start"]');
+    await sleep(SETTLE_MS);
+    const againNote = await finishDaily();
+    if (!againNote.includes('연습')) fail(`높이 ${HEIGHT} 오늘의 판 연습: ${againNote}`);
+    await browser.goto(`${origin}/?seed=1`);
+    await sleep(SETTLE_MS);
+    const dailyStatus = await browser.eval(
+      `document.querySelector('[data-testid="daily-status"]').textContent`,
+    );
+    if (!dailyStatus.includes('오늘 기록'))
+      fail(`높이 ${HEIGHT} 오늘의 판 새로고침: ${dailyStatus}`);
+    else console.log(`높이 ${HEIGHT}: 오늘의 판 확인`);
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임
     await browser.goto(`${origin}/?debug=bot&seed=1&actions=0&phase=mutation`);
     if ((await browser.eval('window.__game().phase')) !== 'mutation') {
