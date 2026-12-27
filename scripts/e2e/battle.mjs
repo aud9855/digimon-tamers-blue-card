@@ -372,6 +372,29 @@ for (const HEIGHT of HEIGHTS) {
     if (picked !== wanted || kept !== wanted) {
       fail(`높이 ${HEIGHT} 꾸미기: 고른 뒤 ${picked}, 새로고침 뒤 ${kept}`);
     } else console.log(`높이 ${HEIGHT}: 꾸미기 고르기와 저장 확인`);
+    // 판 기록 (02 21절): 끝낸 판이 새로고침 뒤에도 남고, 자세히 보고, 같은 시드로 다시 시작함
+    await browser.goto(`${origin}/?seed=5`);
+    await browser.eval(`(() => {
+      for (let a = window.__bot(); a; a = window.__bot()) window.__dispatch(a);
+    })()`);
+    await sleep(SETTLE_MS);
+    await browser.goto(`${origin}/?seed=1`);
+    await sleep(SETTLE_MS);
+    await browser.tap('[data-testid="title-history"]');
+    await sleep(SETTLE_MS);
+    const listBad = await browser.eval(PANEL_CHECK('history-panel', 'history'));
+    if (listBad) fail(`높이 ${HEIGHT} 판 기록: ${listBad}`);
+    await browser.tap('[data-history]');
+    await sleep(SETTLE_MS);
+    const detailBad = await browser.eval(PANEL_CHECK('history-panel', 'history-detail'));
+    if (detailBad) fail(`높이 ${HEIGHT} 판 기록 자세히: ${detailBad}`);
+    await browser.tap('[data-testid="history-replay"]');
+    await sleep(SETTLE_MS);
+    const again = await browser.eval(
+      `[window.__game().seed, window.__game().phase, window.__game().run?.tamerId].join()`,
+    );
+    if (again !== '5,startChip,takato') fail(`높이 ${HEIGHT} 다시 하기: ${again}`);
+    else console.log(`높이 ${HEIGHT}: 판 기록과 다시 하기 확인`);
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임
     await browser.goto(`${origin}/?debug=bot&seed=1&actions=0&phase=mutation`);
     if ((await browser.eval('window.__game().phase')) !== 'mutation') {

@@ -8,8 +8,10 @@ import {
   cloneState,
   createInitialState,
   createProfile,
+  getLegalActions,
   recordAchievements,
   recordCodex,
+  summarizeRun,
   type Action,
   type CosmeticKind,
   type GameEvent,
@@ -26,6 +28,7 @@ import {
   type PlaybackSpeed,
 } from './playback';
 import { gainsFrom, NO_GAINS, type Gains } from './gains';
+import { addHistory, type HistoryEntry } from './history';
 import type { PileKind } from './pile';
 import {
   endingSound,
@@ -40,7 +43,7 @@ import {
 
 /** 열 수 있는 창. PileKind는 덱·카드 더미 보기, battleInfo는 전투의 적·파트너·동료 정보 */
 export type Panel =
-  'settings' | 'guide' | 'info' | 'codex' | 'achievements' | 'battleInfo' | PileKind;
+  'settings' | 'guide' | 'info' | 'codex' | 'achievements' | 'history' | 'battleInfo' | PileKind;
 
 /** 전투 정보 창이 보여 줄 것 */
 export type InfoTarget =
@@ -62,6 +65,13 @@ export interface GameStore {
   state: GameState;
   /** 판 밖의 기록 (02 13.5) */
   profile: Profile;
+  /** 끝난 판의 기록, 새것부터 (02 21절) */
+  history: HistoryEntry[];
+  /** 판 기록 창에서 자세히 보는 기록 (endedAt). 목록이면 null */
+  historyId: number | null;
+  openHistory: (id: number | null) => void;
+  /** 같은 시드·테이머·해저드로 새 판. 하던 판이 있으면 아무것도 하지 않음 */
+  replayRun: (entry: HistoryEntry) => void;
   /** 이번 판이 끝나며 새로 열린 것 (결과 화면에 보임) */
   unlockNotice: string[];
   /** 알림을 기다리는 새 업적 id (앞에서부터 하나씩 보임, 02 20.3) */
@@ -173,6 +183,19 @@ export const useGame = create<GameStore>((set, get) => {
   return {
     state: createInitialState(randomSeed()),
     profile: createProfile(),
+    history: [],
+    historyId: null,
+    openHistory: (id) => set({ historyId: id }),
+    replayRun: ({ seed, tamerId, hazard }) => {
+      const { phase } = get().state;
+      if (phase !== 'title' && phase !== 'runWon' && phase !== 'runLost') return;
+      get().newGame(seed);
+      const start = getLegalActions(get().state).find(
+        (a) => a.type === 'startRun' && a.tamerId === tamerId && (a.hazard ?? 0) === hazard,
+      );
+      // 열려 있지 않으면(기록을 지운 뒤 등) 제목 화면에서 고르게 둠
+      if (start) get().dispatch(start);
+    },
     unlockNotice: [],
     newAchievements: [],
     dismissAchievement: () => set({ newAchievements: get().newAchievements.slice(1) }),
@@ -184,11 +207,12 @@ export const useGame = create<GameStore>((set, get) => {
     current: null,
     speed: 'normal',
     panel: null,
-    setPanel: (panel) => set({ panel }),
+    setPanel: (panel) => set({ panel, historyId: null }),
     closeZoom: null,
     closeTop: () => {
-      const { closeZoom, panel } = get();
+      const { closeZoom, panel, historyId } = get();
       if (closeZoom) closeZoom();
+      else if (panel === 'history' && historyId !== null) set({ historyId: null });
       else if (panel) set({ panel: null });
     },
     infoTarget: null,
@@ -209,6 +233,8 @@ export const useGame = create<GameStore>((set, get) => {
       const added = profile.achievements.filter((id) => !had.includes(id));
       if (added.length > 0) set({ newAchievements: [...get().newAchievements, ...added] });
       if (ended) set({ unlockNotice: unlockNotice(get().profile, profile) });
+      const summary = ended ? summarizeRun(result.state, result.events) : null;
+      if (summary) set({ history: addHistory(get().history, summary, Date.now()) });
       if (profile !== get().profile) set({ profile });
       const gains = gainsFrom(before, result.events);
       if (shouldPlay(before, result.events, get().speed)) {

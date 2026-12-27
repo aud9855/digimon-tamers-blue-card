@@ -13,15 +13,24 @@ export function PileContent({ kind }: { kind: PileKind }) {
 
 /** 상태를 받아 그리기만 함 (테스트에서 바로 씀) */
 export function PileList({ state, kind }: { state: GameState; kind: PileKind }) {
-  const [zoom, setZoom] = useState<PileEntry | null>(null);
   const cards = pileCards(state, kind);
-  const groups = groupPile(cards);
   return (
     <div className="pb-2" data-testid="pile-list">
       <p className="text-xs text-slate-400">
         {cards.length}장
         {kind === 'draw' && cards.length > 1 && ' · 이름순으로 보여 줌, 뽑을 순서는 알 수 없음'}
       </p>
+      <CardGroups cards={cards} />
+    </div>
+  );
+}
+
+/** 카드를 종류별로 묶어 보여 줌. 누르면 크게 (더미 보기, 판 기록의 덱) */
+export function CardGroups({ cards }: { cards: Parameters<typeof groupPile>[0] }) {
+  const [zoom, setZoom] = useState<PileEntry | null>(null);
+  const groups = groupPile(cards);
+  return (
+    <>
       {groups.length === 0 && <p className="py-6 text-center text-sm text-slate-400">비어 있음</p>}
       {groups.map((group) => (
         <section key={group.type} className="mt-3">
@@ -56,6 +65,6 @@ export function PileList({ state, kind }: { state: GameState; kind: PileKind }) 
           onClose={() => setZoom(null)}
         />
       )}
-    </div>
+    </>
   );
 }

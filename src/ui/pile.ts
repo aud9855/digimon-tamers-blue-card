@@ -51,7 +51,7 @@ export function pileCards(state: GameState, kind: PileKind): readonly CardInstan
  * 종류별로 묶고, 같은 카드는 ×N으로 셈. 칸은 이름순(강화 안 한 것 먼저)이라
  * 배열 순서와 상관없음 — 뽑을 더미의 배열 순서가 곧 뽑을 순서라서 그대로 보이면 안 됨.
  */
-export function groupPile(cards: readonly CardInstance[]): PileGroup[] {
+export function groupPile(cards: readonly Pick<CardInstance, 'defId' | 'upgraded'>[]): PileGroup[] {
   const counts = new Map<string, PileEntry>();
   for (const card of cards) {
     const key = `${card.defId}|${card.upgraded ? 1 : 0}`;

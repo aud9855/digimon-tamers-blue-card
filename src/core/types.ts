@@ -471,6 +471,28 @@ export interface Profile {
   cosmetics: Record<CosmeticKind, string | null>;
 }
 
+/** 끝난 판의 요약 (02 21절). 화면이 끝난 때를 붙여 저장 */
+export interface RunSummary {
+  seed: number;
+  tamerId: TamerId;
+  won: boolean;
+  /** 도달한 막 */
+  act: number;
+  /** 지나온 칸 수 */
+  nodes: number;
+  hp: number;
+  maxHp: number;
+  bits: number;
+  maxStage: Stage;
+  hazard: number;
+  mutation: string | null;
+  /** 가진 칩 (숨은 칩은 뺌) */
+  chips: string[];
+  deck: { defId: string; upgraded: boolean }[];
+  /** 진 전투의 조우. 이겼거나 전투 밖에서 졌으면 null */
+  encounterId: string | null;
+}
+
 /** 꾸미기의 종류: 카드 뒷면, 칭호 (02 20.4) */
 export type CosmeticKind = 'cardBack' | 'title';
 
