@@ -467,6 +467,19 @@ export interface Profile {
   /** 이번 전투에서 수호와 단련이 발동한 횟수 (02 20.2) */
   battleGuards: number;
   tracking: Tracking;
+  /** 고른 꾸미기 id. null은 기본 (02 20.4) */
+  cosmetics: Record<CosmeticKind, string | null>;
+}
+
+/** 꾸미기의 종류: 카드 뒷면, 칭호 (02 20.4) */
+export type CosmeticKind = 'cardBack' | 'title';
+
+/** 업적을 달성하면 열리는 꾸미기 (02 20.4) */
+export interface CosmeticDef {
+  id: string;
+  kind: CosmeticKind;
+  name: string;
+  achievementId: string;
 }
 
 /** 업적에 필요한 셈 (02 20.2). 처음부터 보지 못한 전투·판은 null */

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { describeHazard, describeTamer, getLegalActions, tamerUnlockWins } from '../../core/index';
 import { getForm, getTamers } from '../../data/index';
+import { ChosenCardBack, ChosenTitle } from '../components/CardBack';
 import { FormSprite, TamerFace } from '../components/Sprites';
 import { Screen } from '../components/Screen';
 import { SettingsButton } from '../components/Settings';
@@ -11,41 +12,6 @@ import { useUpdateNotice } from '../updateCheck';
 /** 잠긴 테이머의 해금 조건 글 (02 13.5, 15.2) */
 function unlockHint(wins: number): string {
   return wins <= 1 ? '3막을 깨면 열립니다' : `3막을 ${wins}번 깨면 열립니다`;
-}
-
-/** 제목 위 블루 카드 표시 (직접 그림): 빛나는 파란 카드 한 장 */
-function BlueCardLogo() {
-  return (
-    <svg
-      viewBox="0 0 40 52"
-      className="h-16 w-12 [filter:drop-shadow(0_0_10px_rgb(56_189_248/0.9))]"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="bc-face" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7dd3fc" />
-          <stop offset="0.5" stopColor="#0284c7" />
-          <stop offset="1" stopColor="#0c4a6e" />
-        </linearGradient>
-      </defs>
-      <rect
-        x="2"
-        y="2"
-        width="36"
-        height="48"
-        rx="4"
-        fill="url(#bc-face)"
-        stroke="#e0f2fe"
-        strokeWidth="2"
-      />
-      <rect x="6" y="7" width="28" height="4" rx="1" fill="#e0f2fe" opacity="0.7" />
-      <path
-        d="M20 16 L24 26 L34 26 L26 32 L29 42 L20 36 L11 42 L14 32 L6 26 L16 26 Z"
-        fill="#f0f9ff"
-        opacity="0.9"
-      />
-    </svg>
-  );
 }
 
 export function TitleScreen() {
@@ -66,7 +32,8 @@ export function TitleScreen() {
       </div>
       <div className="flex flex-1 flex-col items-center justify-center-safe gap-6 overflow-y-auto px-6 text-center">
         <div className="flex flex-col items-center">
-          <BlueCardLogo />
+          {/* 고른 카드 뒷면 (02 20.4). 기본은 빛나는 파란 카드 */}
+          <ChosenCardBack className="h-16 w-12 [filter:drop-shadow(0_0_10px_rgb(56_189_248/0.9))]" />
           <p className="mt-3 text-sm tracking-[0.3em] text-sky-300 [text-shadow:0_0_8px_rgb(56_189_248/0.8)]">
             DIGIMON TAMERS
           </p>
@@ -74,6 +41,7 @@ export function TitleScreen() {
             블루 카드
           </h1>
           <p className="mt-2 text-xs text-slate-400">비공식 팬 게임</p>
+          <ChosenTitle className="mt-2" />
         </div>
         <div className="flex w-full max-w-sm flex-col gap-3">
           {update.latest && (

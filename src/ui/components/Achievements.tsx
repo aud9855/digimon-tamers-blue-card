@@ -6,8 +6,15 @@ import {
   type AchievementCondition,
   type AchievementDef,
 } from '../../core/index';
-import { getAchievement, getAchievements } from '../../data/index';
+import { getAchievement, getAchievements, getCosmeticOf } from '../../data/index';
 import { useGame, useIsPlaying } from '../store';
+import { CosmeticPicker } from './Cosmetics';
+
+/** 업적의 보상 글 (02 20.4) */
+function rewardText(id: string): string {
+  const { kind, name } = getCosmeticOf(id);
+  return `${kind === 'cardBack' ? '카드 뒷면' : '칭호'}: ${name}`;
+}
 
 const GROUPS = ['승리', '패시브 달인', '전투 솜씨', '특별한 판', '디지털 해저드', '수집'] as const;
 
@@ -63,6 +70,7 @@ export function AchievementsContent() {
         달성 <b className="text-amber-300">{all.filter((a) => done.has(a.id)).length}</b> /{' '}
         {all.length}
       </p>
+      <CosmeticPicker />
       {GROUPS.map((group) => (
         <section key={group} className="mb-4">
           <p className="mb-2 text-slate-400">{group}</p>
@@ -92,6 +100,7 @@ function Row({ def, done }: { def: AchievementDef; done: boolean }) {
       <span className="min-w-0 flex-1">
         <b className={`block ${done ? 'text-amber-200' : 'text-slate-300'}`}>{def.name}</b>
         <span className="block text-xs text-slate-400">{describeAchievement(def.id)}</span>
+        <span className="block text-xs text-sky-300/80">{rewardText(def.id)}</span>
       </span>
       <span className={`shrink-0 text-xs ${done ? 'text-amber-300' : 'text-slate-500'}`}>
         {done ? '달성' : progress ? `${progress.now} / ${progress.goal}` : '아직'}
@@ -129,6 +138,7 @@ export function AchievementToast() {
           <span className="min-w-0">
             <span className="block text-xs text-amber-300">업적 달성</span>
             <b className="block text-white">{getAchievement(id).name}</b>
+            <span className="block text-xs text-sky-200">{rewardText(id)}</span>
           </span>
         </div>
       )}

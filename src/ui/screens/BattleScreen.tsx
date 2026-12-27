@@ -16,6 +16,7 @@ import {
 } from '../../core/index';
 import { constants, getAffix, getCard, getEnemy } from '../../data/index';
 import { CardView } from '../components/CardView';
+import { ChosenCardBack } from '../components/CardBack';
 import { EnemyView } from '../components/EnemyView';
 import { Hand } from '../components/Hand';
 import { MemoryGauge } from '../components/MemoryGauge';
@@ -311,6 +312,7 @@ export function BattleView({
             {/* 누르면 그 더미가 열림 (보기 전용) */}
             <span data-testid="piles" className="flex items-center">
               <PileButton kind="draw" onOpen={onOpenPile}>
+                <ChosenCardBack className="mr-1 inline-block h-4 w-3 align-[-3px]" />
                 뽑을 {battle.drawPile.length}
               </PileButton>
               <PileButton kind="discard" onOpen={onOpenPile}>

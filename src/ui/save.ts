@@ -244,6 +244,8 @@ export function parseProfile(raw: unknown): Profile {
       battleGuards: typeof value.battleGuards === 'number' ? value.battleGuards : 0,
       // 셈이 없던 프로필: 진행 중인 판은 처음부터 본 것이 아니므로 null로 시작 (02 20.2)
       tracking: value.tracking ?? fresh.tracking,
+      // 꾸미기가 없던 프로필은 기본으로 (02 20.4)
+      cosmetics: { ...fresh.cosmetics, ...(value.cosmetics ?? {}) },
     });
   } catch {
     return fresh;
