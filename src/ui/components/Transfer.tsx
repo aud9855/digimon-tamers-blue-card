@@ -17,8 +17,8 @@ export function TransferContent() {
   return (
     <div className="text-sm break-keep" data-testid="transfer">
       <p className="text-slate-300">
-        판 기록, 해금, 도감, 업적, 꾸미기를 글자로 된 코드로 옮깁니다. 하던 판과 설정은 옮기지
-        않습니다.
+        판 기록, 오늘의 판, 해금, 도감, 업적, 꾸미기를 글자로 된 코드로 옮깁니다. 하던 판과 설정은
+        옮기지 않습니다.
       </p>
       <Export />
       <Import />
@@ -29,6 +29,7 @@ export function TransferContent() {
 function Export() {
   const profile = useGame((s) => s.profile);
   const history = useGame((s) => s.history);
+  const daily = useGame((s) => s.daily);
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
@@ -36,14 +37,14 @@ function Export() {
   // 누르기 전에 만들어 둠: 복사는 누른 바로 그때만 허락됨
   useEffect(() => {
     let live = true;
-    encodeRecords({ profile, history }).then(
+    encodeRecords({ profile, history, daily }).then(
       (made) => live && setCode(made),
       () => live && setNote('이 기기에서는 코드를 만들 수 없습니다.'),
     );
     return () => {
       live = false;
     };
-  }, [profile, history]);
+  }, [profile, history, daily]);
 
   const copy = async () => {
     try {

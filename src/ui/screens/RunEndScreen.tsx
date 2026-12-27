@@ -4,6 +4,7 @@ import { describeEnding, totalNodesVisited, type TamerId } from '../../core/inde
 import { getChip, getTamer } from '../../data/index';
 import { ChosenTitle } from '../components/CardBack';
 import { displayFormId, Hero, PrimaryButton, ScreenTitle } from '../components/common';
+import { DailyResultNote } from '../components/Daily';
 import { Screen } from '../components/Screen';
 import { TamerFace } from '../components/Sprites';
 import { useDisplayState, useGame } from '../store';
@@ -115,6 +116,7 @@ export function RunEndScreen() {
             <p className="mt-2 text-xs text-slate-500">시드 {state.seed}</p>
           </div>
         )}
+        <DailyResultNote />
         {notice.length > 0 && (
           <div
             className="ui-panel w-full max-w-xs border-amber-400 p-4 text-left text-sm"

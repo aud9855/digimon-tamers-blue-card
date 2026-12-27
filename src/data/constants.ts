@@ -84,6 +84,8 @@ export const constants = {
 
   /** 판 기록에 남기는 최근 판 수 (02 21절) */
   RUN_HISTORY_MAX: 30,
+  /** 오늘의 판의 기록을 남기는 날 수 (02 23절) */
+  DAILY_MAX: 366,
 
   // ── 상점 (02 7.2) ──
   SHOP_CARD_COUNT: 5,

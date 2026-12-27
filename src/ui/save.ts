@@ -11,6 +11,7 @@ import {
 } from '../core/index';
 import { constants, getCard, getEnemy, getGoal, getMutation, getTamer } from '../data/index';
 import type { TamerId } from '../core/index';
+import { parseDaily, type DailyResult } from './daily';
 import { parseHistory, type HistoryEntry } from './history';
 import { renameSavedIds } from './saveRenames';
 import type { PlaybackSpeed } from './playback';
@@ -22,6 +23,7 @@ const GAME_KEY = 'game';
 const SETTINGS_KEY = 'settings';
 const PROFILE_KEY = 'profile';
 const HISTORY_KEY = 'history';
+const DAILY_KEY = 'daily';
 
 export interface Settings {
   speed: PlaybackSpeed;
@@ -276,6 +278,34 @@ export async function loadHistory(): Promise<HistoryEntry[]> {
     return parseHistory(await get(HISTORY_KEY));
   } catch {
     return [];
+  }
+}
+
+/** 오늘의 판의 기록과, 하던 판이 오늘의 판이면 그날 (02 23절) */
+export interface SavedDaily {
+  results: DailyResult[];
+  day: number | null;
+}
+
+export function parseSavedDaily(raw: unknown): SavedDaily {
+  try {
+    const value = JSON.parse(String(raw)) as { results?: unknown; day?: unknown } | null;
+    const day = Number.isSafeInteger(value?.day) ? (value?.day as number) : null;
+    return { results: parseDaily(value?.results), day };
+  } catch {
+    return { results: [], day: null };
+  }
+}
+
+export async function saveDaily(daily: SavedDaily): Promise<void> {
+  await put(DAILY_KEY, JSON.stringify(daily));
+}
+
+export async function loadDaily(): Promise<SavedDaily> {
+  try {
+    return parseSavedDaily(await get(DAILY_KEY));
+  } catch {
+    return parseSavedDaily(undefined);
   }
 }
 

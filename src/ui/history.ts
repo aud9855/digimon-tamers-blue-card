@@ -6,12 +6,14 @@ import { renameSavedIds } from './saveRenames';
 export interface HistoryEntry extends RunSummary {
   /** 끝난 때 (ms). 목록에서 기록을 가리키는 값으로도 씀 */
   endedAt: number;
+  /** 오늘의 판이었으면 그날 (연습 포함, 02 23절) */
+  daily?: number;
 }
 
 /** 새 기록을 맨 앞에. 오래된 것은 버림. 같은 때의 기록이 있으면 1ms 뒤로 밀어 겹치지 않게 함 */
 export function addHistory(
   list: readonly HistoryEntry[],
-  summary: RunSummary,
+  summary: RunSummary & { daily?: number },
   now: number,
 ): HistoryEntry[] {
   const endedAt = Math.max(now, (list[0]?.endedAt ?? 0) + 1);
@@ -45,6 +47,7 @@ function parseEntry(raw: unknown): HistoryEntry | null {
   if (!numbers.every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
   if (typeof e.won !== 'boolean' || !Array.isArray(e.deck) || !Array.isArray(e.chips)) return null;
   if (!known(() => getTamer(e.tamerId as TamerId))) return null;
+  if (e.daily !== undefined && !(Number.isSafeInteger(e.daily) && e.daily >= 0)) return null;
   // 지금 데이터에 없는 카드·칩·변이·조우만 빼고 나머지는 보여 줌
   return {
     ...(e as HistoryEntry),

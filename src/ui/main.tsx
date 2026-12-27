@@ -11,10 +11,12 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { NO_GAINS } from './gains';
 import {
   isResumable,
+  loadDaily,
   loadGame,
   loadHistory,
   loadProfile,
   loadSettings,
+  saveDaily,
   saveGame,
   saveHistory,
   saveProfile,
@@ -38,11 +40,20 @@ try {
   useGame.getState().setVibration(settings.vibration);
   // 프로필(해금·도감)을 먼저 불러와 제목 화면의 판이 해금 정보를 갖게 함 (02 13.5)
   useGame.setState({ profile: await loadProfile(), history: await loadHistory() });
+  const daily = await loadDaily();
+  useGame.setState({ daily: daily.results });
   useGame.getState().newGame();
   if (!devOverride) {
     const saved = await loadGame();
-    if (saved && isResumable(saved))
-      useGame.setState({ state: saved, lastEvents: [], gains: NO_GAINS });
+    if (saved && isResumable(saved)) {
+      useGame.setState({
+        state: saved,
+        lastEvents: [],
+        gains: NO_GAINS,
+        // 시드가 다르면 두 저장이 어긋난 것이므로 보통 판으로 봄
+        dailyDay: daily.day === saved.seed ? daily.day : null,
+      });
+    }
   }
 } catch (error) {
   console.error('저장 불러오기 실패', error);
@@ -84,6 +95,11 @@ useGame.subscribe((s, prev) => {
   }
   if (s.history !== prev.history) {
     saveHistory(s.history).catch((e: unknown) => console.warn('판 기록 저장 실패', e));
+  }
+  if (s.daily !== prev.daily || s.dailyDay !== prev.dailyDay) {
+    saveDaily({ results: s.daily, day: s.dailyDay }).catch((e: unknown) =>
+      console.warn('오늘의 판 저장 실패', e),
+    );
   }
   if (
     s.speed !== prev.speed ||

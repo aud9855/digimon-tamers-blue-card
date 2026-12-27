@@ -31,7 +31,7 @@ const PROFILE: Profile = {
   runs: { takato: { played: 4, won: 1 } },
   achievements: ['win_takato'],
 };
-const RECORDS: Records = { profile: PROFILE, history: [entry(2000), entry(1000)] };
+const RECORDS: Records = { profile: PROFILE, history: [entry(2000), entry(1000)], daily: [] };
 
 describe('기록 코드', () => {
   it('글자로 바꿨다 되돌려도 같다', async () => {

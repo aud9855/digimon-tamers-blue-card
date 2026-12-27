@@ -85,6 +85,7 @@ function List({ history }: { history: readonly HistoryEntry[] }) {
                 </span>
                 <span className="block text-xs text-slate-400">
                   {e.act}막 · 덱 {e.deck.length}장{e.hazard > 0 && ` · 해저드 ${e.hazard}`}
+                  {e.daily !== undefined && ' · 오늘의 판'}
                 </span>
               </span>
               <span className="shrink-0 text-xs text-slate-400">{when(e.endedAt)}</span>
@@ -162,7 +163,9 @@ function Detail({ entry: e }: { entry: HistoryEntry }) {
       <p className="mt-1 text-xs text-slate-400">
         {inRun
           ? '하던 판이 있습니다. 그 판을 끝내거나 포기한 뒤에 할 수 있습니다.'
-          : `시드 ${e.seed}. 같은 지도에서 시작합니다. 그 뒤에 게임이 업데이트됐거나 시작 칩이 새로 열렸으면 달라질 수 있습니다.`}
+          : e.daily !== undefined
+            ? '그날의 오늘의 판과 같은 조건으로 시작하는 연습입니다. 그 뒤에 게임이 업데이트됐으면 달라질 수 있습니다.'
+            : `시드 ${e.seed}. 같은 지도에서 시작합니다. 그 뒤에 게임이 업데이트됐거나 시작 칩이 새로 열렸으면 달라질 수 있습니다.`}
       </p>
 
       {e.chips.length > 0 && (

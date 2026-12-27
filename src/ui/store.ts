@@ -8,6 +8,8 @@ import {
   cloneState,
   createInitialState,
   createProfile,
+  dailyRun,
+  fullUnlocks,
   getLegalActions,
   mergeProfiles,
   recordAchievements,
@@ -29,6 +31,7 @@ import {
   type PlaybackSpeed,
 } from './playback';
 import { gainsFrom, NO_GAINS, type Gains } from './gains';
+import { addDaily, mergeDaily, type DailyResult } from './daily';
 import { addHistory, mergeHistory, type HistoryEntry } from './history';
 import type { PileKind } from './pile';
 import {
@@ -82,6 +85,12 @@ export interface GameStore {
   openHistory: (id: number | null) => void;
   /** 같은 시드·테이머·해저드로 새 판. 하던 판이 있으면 아무것도 하지 않음 */
   replayRun: (entry: HistoryEntry) => void;
+  /** 오늘의 판의 기록, 새것부터 (02 23절) */
+  daily: DailyResult[];
+  /** 지금 판이 오늘의 판이면 그날. 보통 판이면 null */
+  dailyDay: number | null;
+  /** 그날의 판을 시작. 그날의 기록이 이미 있으면 연습. 하던 판이 있으면 아무것도 하지 않음 */
+  startDaily: (day: number) => void;
   /** 가져온 기록을 이 기기의 기록에 합치고, 늘어난 것을 글로 돌려줌 (02 22절) */
   importRecords: (records: Records) => string[];
   /** 이번 판이 끝나며 새로 열린 것 (결과 화면에 보임) */
@@ -154,6 +163,7 @@ function importNotice(before: Records, after: Records): string[] {
   const codexSize = ({ codex }: Profile) => codex.forms.length + codex.enemies.length;
   const counts: [string, number][] = [
     ['판 기록', after.history.filter((e) => !had.has(e.endedAt)).length],
+    ['오늘의 판', after.daily.length - before.daily.length],
     ['업적', after.profile.achievements.length - before.profile.achievements.length],
     ['도감', codexSize(after.profile) - codexSize(before.profile)],
   ];
@@ -163,6 +173,11 @@ function importNotice(before: Records, after: Records): string[] {
   if (notes.length > 0) return ['합쳤습니다.', ...notes];
   const same = JSON.stringify(before.profile) === JSON.stringify(after.profile);
   return [same ? '이미 모두 들어 있는 기록입니다.' : '합쳤습니다.'];
+}
+
+/** 하던 판이 있는지 (제목·결과 화면이 아님) */
+function inRun({ phase }: GameState): boolean {
+  return phase !== 'title' && phase !== 'runWon' && phase !== 'runLost';
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -215,9 +230,19 @@ export const useGame = create<GameStore>((set, get) => {
     history: [],
     historyId: null,
     openHistory: (id) => set({ historyId: id }),
-    replayRun: ({ seed, tamerId, hazard }) => {
-      const { phase } = get().state;
-      if (phase !== 'title' && phase !== 'runWon' && phase !== 'runLost') return;
+    daily: [],
+    dailyDay: null,
+    startDaily: (day) => {
+      if (inRun(get().state)) return;
+      const { seed, tamerId } = dailyRun(day);
+      get().newGame(seed);
+      // 누구나 같은 조건이 되도록 내 해금 대신 모두 열린 것으로 시작
+      set({ state: createInitialState(seed, fullUnlocks()), dailyDay: day });
+      get().dispatch({ type: 'startRun', tamerId });
+    },
+    replayRun: ({ seed, tamerId, hazard, daily }) => {
+      if (inRun(get().state)) return;
+      if (daily !== undefined) return get().startDaily(daily);
       get().newGame(seed);
       const start = getLegalActions(get().state).find(
         (a) => a.type === 'startRun' && a.tamerId === tamerId && (a.hazard ?? 0) === hazard,
@@ -226,17 +251,18 @@ export const useGame = create<GameStore>((set, get) => {
       if (start) get().dispatch(start);
     },
     importRecords: (records) => {
-      const { profile, history, state } = get();
+      const { profile, history, daily, state } = get();
       const after = {
         profile: mergeProfiles(profile, records.profile),
         history: mergeHistory(history, records.history),
+        daily: mergeDaily(daily, records.daily),
       };
       set(after);
       // 제목 화면의 판은 이미 옛 해금으로 만들어져 있으므로 다시 만듦. 하던 판은 그대로 둠
       if (state.phase === 'title') {
         set({ state: createInitialState(state.seed, after.profile.unlocks) });
       }
-      return importNotice({ profile, history }, after);
+      return importNotice({ profile, history, daily }, after);
     },
     unlockNotice: [],
     newAchievements: [],
@@ -276,7 +302,18 @@ export const useGame = create<GameStore>((set, get) => {
       if (added.length > 0) set({ newAchievements: [...get().newAchievements, ...added] });
       if (ended) set({ unlockNotice: unlockNotice(get().profile, profile) });
       const summary = ended ? summarizeRun(result.state, result.events) : null;
-      if (summary) set({ history: addHistory(get().history, summary, Date.now()) });
+      if (summary) {
+        const day = get().dailyDay;
+        const history = addHistory(
+          get().history,
+          day === null ? summary : { ...summary, daily: day },
+          Date.now(),
+        );
+        set({ history });
+        if (day !== null) {
+          set({ daily: addDaily(get().daily, day, summary, history[0]!.endedAt) });
+        }
+      }
       if (profile !== get().profile) set({ profile });
       const gains = gainsFrom(before, result.events);
       if (shouldPlay(before, result.events, get().speed)) {
@@ -319,6 +356,7 @@ export const useGame = create<GameStore>((set, get) => {
         lastEvents: [],
         gains: NO_GAINS,
         unlockNotice: [],
+        dailyDay: null,
         view: null,
         queue: [],
         current: null,
