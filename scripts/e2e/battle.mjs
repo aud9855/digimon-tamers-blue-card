@@ -322,6 +322,32 @@ for (const HEIGHT of HEIGHTS) {
     ) {
       console.log(`높이 ${HEIGHT}: 업적 창 확인`);
     }
+    // 꾸미기 (02 20.4): 열린 것을 고르면 제목 화면에 보이고, 새로고침해도 남음. 잠긴 것은 눌러도 그대로
+    await browser.eval(`import('/src/ui/store.ts').then(({ useGame }) => {
+      const { profile } = useGame.getState();
+      useGame.setState({ profile: { ...profile, achievements: ['win_takato', 'unhurt_elite'] } });
+    })`);
+    await browser.tap('[data-testid="title-achievements"]');
+    await sleep(SETTLE_MS);
+    await browser.tap('[data-testid="open-cosmetics"]');
+    await browser.tap('[data-cosmetic="back_takato"]');
+    await browser.tap('[data-cosmetic="back_rika"]');
+    await browser.tap('[data-cosmetic="title_calm"]');
+    const small = await browser.eval(`[...document.querySelectorAll('[data-cosmetic]')]
+      .filter((el) => el.getBoundingClientRect().height < 44).length`);
+    if (small > 0) fail(`높이 ${HEIGHT} 꾸미기: 누르기에 작은 단추 ${small}개`);
+    await browser.tap('[data-testid="panel-close"]');
+    await sleep(SETTLE_MS);
+    const COSMETICS = `[document.querySelector('[data-card-back]')?.dataset.cardBack,
+      document.querySelector('[data-testid="chosen-title"]')?.textContent].join()`;
+    const picked = await browser.eval(COSMETICS);
+    await browser.goto(`${origin}/?seed=1`);
+    await sleep(SETTLE_MS);
+    const kept = await browser.eval(COSMETICS);
+    const wanted = 'back_takato,여유로운 승부사';
+    if (picked !== wanted || kept !== wanted) {
+      fail(`높이 ${HEIGHT} 꾸미기: 고른 뒤 ${picked}, 새로고침 뒤 ${kept}`);
+    } else console.log(`높이 ${HEIGHT}: 꾸미기 고르기와 저장 확인`);
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임
     await browser.goto(`${origin}/?debug=bot&seed=1&actions=0&phase=mutation`);
     if ((await browser.eval('window.__game().phase')) !== 'mutation') {

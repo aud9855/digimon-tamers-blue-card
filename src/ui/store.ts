@@ -4,12 +4,14 @@ import { create } from 'zustand';
 import {
   applyAction,
   applyRunResult,
+  chooseCosmetic,
   cloneState,
   createInitialState,
   createProfile,
   recordAchievements,
   recordCodex,
   type Action,
+  type CosmeticKind,
   type GameEvent,
   type GameState,
   type Profile,
@@ -66,6 +68,8 @@ export interface GameStore {
   newAchievements: string[];
   /** 맨 앞 업적 알림을 치움 */
   dismissAchievement: () => void;
+  /** 꾸미기를 고름. null은 기본 (02 20.4) */
+  chooseCosmetic: (kind: CosmeticKind, id: string | null) => void;
   /** 마지막 행동에서 일어난 일 */
   lastEvents: GameEvent[];
   /** 마지막 행동으로 얻은 것 (보상 화면에 보임) */
@@ -172,6 +176,7 @@ export const useGame = create<GameStore>((set, get) => {
     unlockNotice: [],
     newAchievements: [],
     dismissAchievement: () => set({ newAchievements: get().newAchievements.slice(1) }),
+    chooseCosmetic: (kind, id) => set({ profile: chooseCosmetic(get().profile, kind, id) }),
     lastEvents: [],
     gains: NO_GAINS,
     view: null,

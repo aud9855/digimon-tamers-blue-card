@@ -877,7 +877,7 @@ damage = max(0, floor(raw × mult))
 
 ### 13.5 메타 진행 (판 밖)
 - 판 밖의 기록 **프로필**을 둡니다. 게임 상태(`GameState`)와 따로 저장합니다 (화면: IndexedDB).
-- 프로필에 적는 것: 테이머별 판 수·승리 수, 해금된 테이머, 해금된 시작 칩, 열린 디지털 해저드 단계, 도감(진화해 본 형태, 만난 적), 달성한 업적(20절).
+- 프로필에 적는 것: 테이머별 판 수·승리 수, 해금된 테이머, 해금된 시작 칩, 열린 디지털 해저드 단계, 도감(진화해 본 형태, 만난 적), 달성한 업적(20절), 고른 꾸미기(20.4).
 - 판이 끝날 때(`runEnded`) 프로필을 갱신합니다. 갱신은 core의 순수 함수 `applyRunResult(profile, finalState, events)`가 합니다.
 - **해금** (모두 "이기면" = 3막 보스 처치):
   - 처음 이기면 다영·진이 열립니다.
@@ -1430,7 +1430,7 @@ raw = amount + 형태 power + 플레이어 strength + 열기 보너스(18.2) + �
 
 ## 20. 업적 (2026-12-25 확정)
 
-> 사용자 결정 (2026-12-25): 세 번 이긴 뒤에도 노려 볼 것을 둡니다. 보상은 없고 기록만 남습니다. 1~19절의 규칙과 판의 진행은 그대로입니다.
+> 사용자 결정 (2026-12-25): 세 번 이긴 뒤에도 노려 볼 것을 둡니다. 처음에는 보상 없이 기록만 남겼고, 2026-12-27에 꾸미기 보상(20.4)을 더했습니다. 1~19절의 규칙과 판의 진행은 그대로입니다.
 
 ### 20.1 공통
 - 달성한 업적의 id를 프로필(13.5)의 `achievements`에 적습니다. 한 번 달성하면 없어지지 않고, 판을 지거나 포기해도 남습니다.
@@ -1468,3 +1468,41 @@ raw = amount + 형태 power + 플레이어 strength + 열기 보너스(18.2) + �
 ### 20.3 보이는 곳
 - 제목 화면과 설정의 "업적": 묶음마다 이름·조건·달성 여부, 수집은 모은 수. 글은 core의 `describeAchievement`가 만듭니다.
 - 달성하면 재생이 끝난 뒤 화면 위에 잠깐 알림이 뜹니다. 알림은 누르기를 막지 않습니다.
+
+### 20.4 꾸미기 보상 (2026-12-27 확정)
+> 사용자 결정 (2026-12-27): 업적의 보상은 승률에 영향이 없는 꾸미기로 합니다.
+
+- 업적 하나에 꾸미기 하나가 열립니다: **카드 뒷면** 8개, **칭호** 18개. 이미 달성한 업적의 것은 바로 열려 있습니다.
+- 열렸는지는 따로 적지 않고 프로필의 `achievements`로 정합니다. 고른 것만 프로필의 `cosmetics`(`cardBack`, `title`)에 적고, `null`은 기본(파란 카드, 칭호 없음)입니다.
+- 고르기는 core의 순수 함수 `chooseCosmetic(profile, kind, id)`가 합니다. 열리지 않은 것은 고를 수 없습니다. 게임 상태(`GameState`)에는 넣지 않으므로 같은 시드·행동의 결과는 꾸미기와 상관없이 같습니다.
+- 보이는 곳: 카드 뒷면은 제목 화면의 카드와 전투의 뽑을 더미, 칭호는 제목 화면과 결과 화면. 고르는 곳은 업적 창 위쪽이고, 업적 목록과 달성 알림에 무엇이 열리는지 함께 보입니다.
+- 그림은 모두 직접 그린 도형입니다.
+
+| 종류 | id | 이름 | 업적 |
+| :--- | :--- | :--- | :--- |
+| 카드 뒷면 | `back_takato` | 타오르는 불꽃 | `win_takato` |
+| 카드 뒷면 | `back_rika` | 푸른 여우불 | `win_rika` |
+| 카드 뒷면 | `back_henry` | 초록 방패 | `win_henry` |
+| 카드 뒷면 | `back_ai_mako` | 보랏빛 조준 | `win_ai_mako` |
+| 카드 뒷면 | `back_ryo` | 금빛 번개 | `win_ryo` |
+| 카드 뒷면 | `back_jeri` | 사자의 발톱 | `win_jeri` |
+| 카드 뒷면 | `back_hazard` | 붉은 경고 | `hazard_10` |
+| 카드 뒷면 | `back_forms` | 갈라지는 진화 | `codex_forms` |
+| 칭호 | `title_heat` | 열기의 테이머 | `mastery_takato` |
+| 칭호 | `title_chain` | 연계의 달인 | `mastery_rika` |
+| 칭호 | `title_shield` | 철벽의 테이머 | `mastery_henry` |
+| 칭호 | `title_weak` | 꿰뚫는 눈 | `mastery_ai_mako` |
+| 칭호 | `title_debt` | 한계를 넘은 자 | `mastery_ryo` |
+| 칭호 | `title_guard` | 든든한 수호자 | `mastery_jeri` |
+| 칭호 | `title_hazard_3` | 해저드 돌파자 | `hazard_3` |
+| 칭호 | `title_hazard_5` | 해저드 정복자 | `hazard_5` |
+| 칭호 | `title_enemies` | 꼼꼼한 관찰자 | `codex_enemies` |
+| 칭호 | `title_swift` | 번개 승부사 | `swift_boss` |
+| 칭호 | `title_calm` | 여유로운 승부사 | `unhurt_elite` |
+| 칭호 | `title_perfect` | 완벽주의자 | `unhurt_boss` |
+| 칭호 | `title_goal` | 목표 사냥꾼 | `goal_hunter` |
+| 칭호 | `title_triple` | 일망타진 | `triple_kill` |
+| 칭호 | `title_small_deck` | 정예 카드 장인 | `small_deck` |
+| 칭호 | `title_thrifty` | 알뜰한 테이머 | `shop_no_spend` |
+| 칭호 | `title_elite` | 강적 사냥꾼 | `elite_hunter` |
+| 칭호 | `title_mutant` | 변이의 동반자 | `mutant_win` |

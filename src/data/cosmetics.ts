@@ -1,0 +1,31 @@
+// 꾸미기 (02 20.4): 업적 하나에 하나씩 열리는 카드 뒷면과 칭호. 규칙·밸런스에는 쓰지 않음
+import type { CosmeticDef } from '../core/types';
+
+export const cosmetics = [
+  { id: 'back_takato', kind: 'cardBack', name: '타오르는 불꽃', achievementId: 'win_takato' },
+  { id: 'back_rika', kind: 'cardBack', name: '푸른 여우불', achievementId: 'win_rika' },
+  { id: 'back_henry', kind: 'cardBack', name: '초록 방패', achievementId: 'win_henry' },
+  { id: 'back_ai_mako', kind: 'cardBack', name: '보랏빛 조준', achievementId: 'win_ai_mako' },
+  { id: 'back_ryo', kind: 'cardBack', name: '금빛 번개', achievementId: 'win_ryo' },
+  { id: 'back_jeri', kind: 'cardBack', name: '사자의 발톱', achievementId: 'win_jeri' },
+  { id: 'back_hazard', kind: 'cardBack', name: '붉은 경고', achievementId: 'hazard_10' },
+  { id: 'back_forms', kind: 'cardBack', name: '갈라지는 진화', achievementId: 'codex_forms' },
+  { id: 'title_heat', kind: 'title', name: '열기의 테이머', achievementId: 'mastery_takato' },
+  { id: 'title_chain', kind: 'title', name: '연계의 달인', achievementId: 'mastery_rika' },
+  { id: 'title_shield', kind: 'title', name: '철벽의 테이머', achievementId: 'mastery_henry' },
+  { id: 'title_weak', kind: 'title', name: '꿰뚫는 눈', achievementId: 'mastery_ai_mako' },
+  { id: 'title_debt', kind: 'title', name: '한계를 넘은 자', achievementId: 'mastery_ryo' },
+  { id: 'title_guard', kind: 'title', name: '든든한 수호자', achievementId: 'mastery_jeri' },
+  { id: 'title_hazard_3', kind: 'title', name: '해저드 돌파자', achievementId: 'hazard_3' },
+  { id: 'title_hazard_5', kind: 'title', name: '해저드 정복자', achievementId: 'hazard_5' },
+  { id: 'title_enemies', kind: 'title', name: '꼼꼼한 관찰자', achievementId: 'codex_enemies' },
+  { id: 'title_swift', kind: 'title', name: '번개 승부사', achievementId: 'swift_boss' },
+  { id: 'title_calm', kind: 'title', name: '여유로운 승부사', achievementId: 'unhurt_elite' },
+  { id: 'title_perfect', kind: 'title', name: '완벽주의자', achievementId: 'unhurt_boss' },
+  { id: 'title_goal', kind: 'title', name: '목표 사냥꾼', achievementId: 'goal_hunter' },
+  { id: 'title_triple', kind: 'title', name: '일망타진', achievementId: 'triple_kill' },
+  { id: 'title_small_deck', kind: 'title', name: '정예 카드 장인', achievementId: 'small_deck' },
+  { id: 'title_thrifty', kind: 'title', name: '알뜰한 테이머', achievementId: 'shop_no_spend' },
+  { id: 'title_elite', kind: 'title', name: '강적 사냥꾼', achievementId: 'elite_hunter' },
+  { id: 'title_mutant', kind: 'title', name: '변이의 동반자', achievementId: 'mutant_win' },
+] satisfies CosmeticDef[];

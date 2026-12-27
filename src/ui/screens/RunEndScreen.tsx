@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { describeEnding, totalNodesVisited, type TamerId } from '../../core/index';
 import { getChip, getTamer } from '../../data/index';
+import { ChosenTitle } from '../components/CardBack';
 import { displayFormId, Hero, PrimaryButton, ScreenTitle } from '../components/common';
 import { Screen } from '../components/Screen';
 import { TamerFace } from '../components/Sprites';
@@ -92,7 +93,7 @@ export function RunEndScreen() {
         {run && (
           <div className="ui-panel w-full max-w-xs p-4 text-left text-sm text-slate-300">
             <p>
-              테이머: <b className="text-white">{getTamer(run.tamerId).name}</b>
+              테이머: <b className="text-white">{getTamer(run.tamerId).name}</b> <ChosenTitle />
             </p>
             <div className="my-2 grid grid-cols-3 gap-2">
               <div className="ui-stat">

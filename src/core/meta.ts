@@ -35,6 +35,7 @@ export function createProfile(): Profile {
     achievements: [],
     battleGuards: 0,
     tracking: { battleHurt: null, turnKills: 0, run: null },
+    cosmetics: { cardBack: null, title: null },
   };
 }
 

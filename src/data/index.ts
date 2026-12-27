@@ -1,6 +1,7 @@
 // 데이터를 찾는 길은 이 파일 하나입니다 (03 6절). core는 다른 data 파일을 직접 import하지 않습니다.
 import type {
   AchievementDef,
+  CosmeticDef,
   AffixDef,
   CardDef,
   ChipDef,
@@ -15,6 +16,7 @@ import type {
   TamerId,
 } from '../core/types';
 import { achievements } from './achievements';
+import { cosmetics } from './cosmetics';
 import { acts, type ActDef } from './acts';
 import { affixes } from './affixes';
 import { cards } from './cards';
@@ -223,6 +225,19 @@ export function getAchievement(id: string): AchievementDef {
 }
 export function getAchievements(): readonly AchievementDef[] {
   return achievements;
+}
+
+/** 꾸미기 (02 20.4) */
+export function getCosmetics(): readonly CosmeticDef[] {
+  return cosmetics;
+}
+/** 그 업적으로 열리는 꾸미기 */
+export function getCosmeticOf(achievementId: string): CosmeticDef {
+  return must(
+    cosmetics.find((c) => c.achievementId === achievementId),
+    '꾸미기',
+    achievementId,
+  );
 }
 
 export interface RegistryOverride {

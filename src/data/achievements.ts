@@ -1,4 +1,4 @@
-// 업적 (02 20절): 보상 없이 기록만. 수치는 봇이 노리지 않고 열 판에 한 번쯤 닿는 값
+// 업적 (02 20절): 보상은 꾸미기만 (cosmetics.ts). 수치는 봇이 노리지 않고 열 판에 한 번쯤 닿는 값
 import type { AchievementDef } from '../core/types';
 
 export const achievements = [
