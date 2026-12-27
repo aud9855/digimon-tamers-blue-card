@@ -4,6 +4,7 @@ import {
   createProfile,
   defaultUnlocks,
   initialRngState,
+  mergeProfiles,
   PROFILE_VERSION,
   SAVE_VERSION,
   type GameState,
@@ -11,8 +12,8 @@ import {
 } from '../core/index';
 import { constants, getCard, getEnemy, getGoal, getMutation, getTamer } from '../data/index';
 import type { TamerId } from '../core/index';
-import { parseDaily, type DailyResult } from './daily';
-import { parseHistory, type HistoryEntry } from './history';
+import { mergeDaily, parseDaily, type DailyResult } from './daily';
+import { mergeHistory, parseHistory, type HistoryEntry } from './history';
 import { renameSavedIds } from './saveRenames';
 import type { PlaybackSpeed } from './playback';
 import type { SoundLevel } from './sound';
@@ -66,6 +67,29 @@ async function put(key: string, value: unknown): Promise<void> {
     tx.onerror = () => reject(tx.error);
   });
   db.close();
+}
+
+/**
+ * 저장된 값을 읽어 고쳐 씀. 읽기와 쓰기가 한 묶음이라 다른 탭의 저장이 사이에 끼지 않음.
+ * 쌓이는 기록(프로필·판 기록·오늘의 판)은 put 대신 이것으로 합쳐 저장함: 열 때 읽기가 실패했거나
+ * 다른 탭에서 기록이 늘었어도 지워지지 않게
+ */
+async function update(key: string, next: (stored: unknown) => unknown): Promise<void> {
+  if (!available()) return;
+  const db = await open();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      const req = store.get(key);
+      req.onsuccess = () => store.put(next(req.result), key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
 }
 
 async function remove(key: string): Promise<void> {
@@ -256,8 +280,13 @@ export function parseProfile(raw: unknown): Profile {
   }
 }
 
+/** 저장된 프로필과 합친 것. 꾸미기는 "기본"도 고른 것이므로 지금 것을 그대로 씀 */
+export function withStoredProfile(profile: Profile, stored: unknown): Profile {
+  return { ...mergeProfiles(profile, parseProfile(stored)), cosmetics: profile.cosmetics };
+}
+
 export async function saveProfile(profile: Profile): Promise<void> {
-  await put(PROFILE_KEY, JSON.stringify(profile));
+  await update(PROFILE_KEY, (stored) => JSON.stringify(withStoredProfile(profile, stored)));
 }
 
 export async function loadProfile(): Promise<Profile> {
@@ -270,7 +299,9 @@ export async function loadProfile(): Promise<Profile> {
 
 /** 판 기록 (02 21절) */
 export async function saveHistory(history: readonly HistoryEntry[]): Promise<void> {
-  await put(HISTORY_KEY, JSON.stringify(history));
+  await update(HISTORY_KEY, (stored) =>
+    JSON.stringify(mergeHistory(history, parseHistory(stored))),
+  );
 }
 
 export async function loadHistory(): Promise<HistoryEntry[]> {
@@ -297,8 +328,10 @@ export function parseSavedDaily(raw: unknown): SavedDaily {
   }
 }
 
-export async function saveDaily(daily: SavedDaily): Promise<void> {
-  await put(DAILY_KEY, JSON.stringify(daily));
+export async function saveDaily({ results, day }: SavedDaily): Promise<void> {
+  await update(DAILY_KEY, (stored) =>
+    JSON.stringify({ results: mergeDaily(results, parseSavedDaily(stored).results), day }),
+  );
 }
 
 export async function loadDaily(): Promise<SavedDaily> {

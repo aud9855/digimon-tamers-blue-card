@@ -40,6 +40,17 @@ const HIT_CHECK = `(() => {
   return bad;
 })()`;
 
+// 저장된 기록을 지워 새 기기처럼 만듦 (이 확인용 브라우저의 저장만)
+const WIPE_RECORDS = `() => new Promise((resolve, reject) => {
+  const req = indexedDB.open('digimon-blue-card', 1);
+  req.onsuccess = () => {
+    const tx = req.result.transaction('save', 'readwrite');
+    for (const key of ['profile', 'history', 'daily']) tx.objectStore('save').delete(key);
+    tx.oncomplete = () => { req.result.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  };
+})`;
+
 // 덱·더미 보기 창: 화면 안에 들어오고, 가로로 넘치지 않고, 닫기가 화면 안에 있는지
 const PANEL_CHECK = (testId, contentId = 'pile-list') => `(() => {
   const panel = document.querySelector('[data-testid="${testId}"]');
@@ -422,12 +433,7 @@ for (const HEIGHT of HEIGHTS) {
     )
       fail(`높이 ${HEIGHT} 기록 옮기기: 복사 결과가 안 보임`);
     // 기록을 지워 새 기기처럼 만듦 (이 확인용 브라우저의 저장만)
-    await browser.eval(`(async () => {
-      const { createProfile } = await import('/src/core/index.ts');
-      const { useGame } = await import('/src/ui/store.ts');
-      useGame.setState({ profile: createProfile(), history: [] });
-    })()`);
-    await sleep(SETTLE_MS); // 저장이 끝난 뒤에 새로고침
+    await browser.eval(`(${WIPE_RECORDS})()`);
     await openTransfer();
     const wiped = await browser.eval(
       `import('/src/ui/store.ts').then((m) => m.useGame.getState().history.length)`,
@@ -508,6 +514,20 @@ for (const HEIGHT of HEIGHTS) {
     if (!dailyStatus.includes('오늘 기록'))
       fail(`높이 ${HEIGHT} 오늘의 판 새로고침: ${dailyStatus}`);
     else console.log(`높이 ${HEIGHT}: 오늘의 판 확인`);
+    // 탭 두 개 (02 22절): 이 탭이 기록을 모른 채 저장해도 저장소의 기록이 지워지지 않음
+    await browser.eval(`(async () => {
+      const { createProfile } = await import('/src/core/index.ts');
+      const { useGame } = await import('/src/ui/store.ts');
+      useGame.setState({ profile: createProfile(), history: [], daily: [] });
+    })()`);
+    await sleep(SETTLE_MS);
+    await browser.goto(`${origin}/?seed=1`);
+    await sleep(SETTLE_MS);
+    const safe = await browser.eval(`import('/src/ui/store.ts').then((m) => {
+      const g = m.useGame.getState();
+      return [g.history.length > 0, g.daily.length > 0, Object.keys(g.profile.runs).length > 0].join();
+    })`);
+    if (safe !== 'true,true,true') fail(`높이 ${HEIGHT} 저장이 기록을 지움: ${safe}`);
     // 변이 고르기 화면 (02 15.1): 3장과 건너뛰기가 화면 안에 있고, 고르면 덱 정보 줄에 보임
     await browser.goto(`${origin}/?debug=bot&seed=1&actions=0&phase=mutation`);
     if ((await browser.eval('window.__game().phase')) !== 'mutation') {

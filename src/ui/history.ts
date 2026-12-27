@@ -45,6 +45,7 @@ function parseEntry(raw: unknown): HistoryEntry | null {
   if (!e || typeof e !== 'object') return null;
   const numbers = [e.endedAt, e.seed, e.act, e.nodes, e.hp, e.maxHp, e.bits, e.hazard];
   if (!numbers.every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+  if (!Number.isSafeInteger(e.seed)) return null; // 다시 하기에 쓸 수 없는 시드
   if (typeof e.won !== 'boolean' || !Array.isArray(e.deck) || !Array.isArray(e.chips)) return null;
   if (!known(() => getTamer(e.tamerId as TamerId))) return null;
   if (e.daily !== undefined && !(Number.isSafeInteger(e.daily) && e.daily >= 0)) return null;

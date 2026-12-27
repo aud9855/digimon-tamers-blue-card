@@ -17,6 +17,7 @@ import {
   parseProfile,
   parseSavedGame,
   parseSettings,
+  withStoredProfile,
 } from '../../src/ui/save';
 
 describe('저장 형식 (04 T1-7)', () => {
@@ -178,5 +179,32 @@ describe('1단계 저장 (버전 1, 2단계 필드 없음) 이어 하기', () =>
     const first = s.run.deck[0];
     if (first) first.defId = 'no_such_card';
     expect(parseSavedGame(JSON.stringify(s))).toBeNull();
+  });
+});
+
+describe('기록 저장은 덮어쓰지 않고 합침 (02 22절)', () => {
+  const stored: Profile = {
+    ...createProfile(),
+    runs: { takato: { played: 5, won: 2 } },
+    achievements: ['win_takato'],
+    cosmetics: { cardBack: 'back_takato', title: null },
+  };
+
+  it('읽지 못해 빈 프로필로 시작했어도 저장된 기록이 남는다', () => {
+    const mine: Profile = { ...createProfile(), runs: { rika: { played: 1, won: 0 } } };
+    const saved = withStoredProfile(mine, JSON.stringify(stored));
+    expect(saved.runs).toEqual({ ...stored.runs, ...mine.runs });
+    expect(saved.achievements).toContain('win_takato');
+  });
+
+  it('꾸미기를 기본으로 되돌린 것은 그대로 저장된다', () => {
+    const mine: Profile = { ...stored, cosmetics: { cardBack: null, title: null } };
+    expect(withStoredProfile(mine, JSON.stringify(stored)).cosmetics).toEqual(mine.cosmetics);
+  });
+
+  it('저장된 것이 없거나 깨졌으면 지금 프로필을 저장한다', () => {
+    const mine = parseProfile(JSON.stringify(stored));
+    expect(withStoredProfile(mine, undefined)).toEqual(withStoredProfile(mine, '{깨짐'));
+    expect(withStoredProfile(mine, undefined).runs).toEqual(stored.runs);
   });
 });

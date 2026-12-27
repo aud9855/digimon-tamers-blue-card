@@ -53,7 +53,9 @@ describe('판 기록 목록', () => {
     expect(parseHistory(undefined)).toEqual([]);
     expect(parseHistory('{깨짐')).toEqual([]);
     expect(parseHistory('{}')).toEqual([]);
-    const mixed = [null, 3, { seed: 1 }, { ...good, tamerId: '없음' }, good];
+    // 정수가 아닌 시드로는 다시 할 수 없음
+    const seeds = [1.5, 1e20].map((seed) => ({ ...good, seed }));
+    const mixed = [null, 3, { seed: 1 }, { ...good, tamerId: '없음' }, ...seeds, good];
     expect(parseHistory(JSON.stringify(mixed))).toEqual([good]);
   });
 
