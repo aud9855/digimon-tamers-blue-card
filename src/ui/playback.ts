@@ -120,6 +120,14 @@ export function applyEventToView(view: GameState, event: GameEvent): void {
       if (statuses) statuses[event.status] += event.amount;
       return;
     }
+    case 'decayed': {
+      const unit = event.target === 'player' ? battle : battle.enemies[event.target];
+      if (!unit) return;
+      unit.shield = event.shield;
+      unit.statuses.weak = event.weak;
+      unit.statuses.vulnerable = event.vulnerable;
+      return;
+    }
     case 'memoryChanged':
       battle.memory = event.memory;
       return;

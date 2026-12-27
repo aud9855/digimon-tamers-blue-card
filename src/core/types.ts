@@ -602,6 +602,8 @@ export type GameEvent =
   | { type: 'shieldGained'; target: Who; amount: number }
   | { type: 'statusApplied'; target: Who; status: StatusId; amount: number }
   | { type: 'accelChanged'; enemyIndex: number; accel: number } // 얻었을 때와 0이 됐을 때
+  /** 턴이 지나 실드·약화·취약이 줄었을 때, 줄어든 뒤의 값 (02 3.3의 2번, 3.10) */
+  | { type: 'decayed'; target: Who; shield: number; weak: number; vulnerable: number }
   | {
       type: 'evolved';
       from: Stage;
