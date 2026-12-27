@@ -6,6 +6,9 @@ import { useGame } from '../store';
 import { SettingsButton } from './Settings';
 import { ChipIcon } from './Sprites';
 
+/** 칩이 이보다 많으면 이름 없이 아이콘만 (낮은 화면에서 여러 줄이 되어 아래가 잘림). 누르면 이름과 효과가 펼쳐짐 */
+const NAMED_CHIPS = 6;
+
 export function RunHeader({ state }: { state: GameState }) {
   const run = state.run;
   const [open, setOpen] = useState(false);
@@ -52,7 +55,9 @@ export function RunHeader({ state }: { state: GameState }) {
           {chips.map((id) => (
             <span key={id} className="flex items-center gap-1 rounded bg-sky-900/70 px-1.5 py-0.5">
               <ChipIcon chipId={id} />
-              {getChip(id).name}
+              <span className={chips.length > NAMED_CHIPS ? 'sr-only' : undefined}>
+                {getChip(id).name}
+              </span>
             </span>
           ))}
           {mutation && (
