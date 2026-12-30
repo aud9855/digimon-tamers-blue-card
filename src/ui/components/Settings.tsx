@@ -87,11 +87,42 @@ function Modal({
   );
 }
 
+/** 크게·작게·끄기 단추 줄 */
+function LevelButtons({
+  kind,
+  value,
+  onPick,
+}: {
+  kind: 'sound' | 'music';
+  value: SoundLevel;
+  onPick: (level: SoundLevel) => void;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {SOUND_OPTIONS.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          {...{ [`data-${kind}`]: o.value }}
+          onClick={() => onPick(o.value)}
+          className={`min-h-11 rounded-lg text-sm font-bold ${
+            value === o.value ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SettingsContent({ open }: { open: (panel: Panel) => void }) {
   const speed = useGame((s) => s.speed);
   const setSpeed = useGame((s) => s.setSpeed);
   const sound = useGame((s) => s.sound);
   const setSound = useGame((s) => s.setSound);
+  const music = useGame((s) => s.music);
+  const setMusic = useGame((s) => s.setMusic);
   const vibration = useGame((s) => s.vibration);
   const setVibration = useGame((s) => s.setVibration);
   const phase = useGame((s) => s.state.phase);
@@ -119,24 +150,17 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
       </div>
 
       <p className="mt-4 mb-2 text-sm text-slate-400">효과음</p>
-      <div className="grid grid-cols-3 gap-2">
-        {SOUND_OPTIONS.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            data-sound={o.value}
-            onClick={() => {
-              setSound(o.value);
-              playSound('cardGain'); // 고른 크기를 바로 들려줌
-            }}
-            className={`min-h-11 rounded-lg text-sm font-bold ${
-              sound === o.value ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'
-            }`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
+      <LevelButtons
+        kind="sound"
+        value={sound}
+        onPick={(level) => {
+          setSound(level);
+          playSound('cardGain'); // 고른 크기를 바로 들려줌
+        }}
+      />
+
+      <p className="mt-4 mb-2 text-sm text-slate-400">배경음악 (판을 하는 동안)</p>
+      <LevelButtons kind="music" value={music} onPick={setMusic} />
 
       {canVibrate() && (
         <>

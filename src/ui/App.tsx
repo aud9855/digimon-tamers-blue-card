@@ -21,6 +21,7 @@ import { PanelHost } from './components/Settings';
 import { recordError } from './errorLog';
 import { isConsistentState } from './save';
 import { installInputGuard, lockInput } from './inputGuard';
+import { musicSceneFor, setMusicScene } from './music';
 import { useDisplayState, useGame } from './store';
 
 const SCREENS: Record<Phase, () => React.JSX.Element | null> = {
@@ -79,6 +80,8 @@ export function App() {
   useBackButtonGuard();
   const state = useDisplayState();
   useInputGuard(state.phase, state.battle?.turn);
+  const music = musicSceneFor(state);
+  useEffect(() => setMusicScene(music), [music]);
   const Current = SCREENS[state.phase] as (typeof SCREENS)[Phase] | undefined;
   // 상태가 국면과 맞지 않으면 화면이 아무것도 그리지 못하므로 빈 화면 대신 안내
   const mismatch =

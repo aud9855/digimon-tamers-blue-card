@@ -33,6 +33,7 @@ import {
 import { gainsFrom, NO_GAINS, type Gains } from './gains';
 import { addDaily, mergeDaily, type DailyResult } from './daily';
 import { addHistory, mergeHistory, type HistoryEntry } from './history';
+import { setMusicLevel } from './music';
 import type { PileKind } from './pile';
 import {
   endingSound,
@@ -131,6 +132,9 @@ export interface GameStore {
   /** 효과음 크기 (02 13.7) */
   sound: SoundLevel;
   setSound: (level: SoundLevel) => void;
+  /** 배경음악 크기 (02 13.7) */
+  music: SoundLevel;
+  setMusic: (level: SoundLevel) => void;
   /** 진동 켜기·끄기 (02 13.7) */
   vibration: boolean;
   setVibration: (on: boolean) => void;
@@ -344,6 +348,11 @@ export const useGame = create<GameStore>((set, get) => {
     setSound: (level) => {
       setSoundLevel(level);
       set({ sound: level });
+    },
+    music: 'high',
+    setMusic: (level) => {
+      setMusicLevel(level);
+      set({ music: level });
     },
     vibration: true,
     setVibration: (on) => {

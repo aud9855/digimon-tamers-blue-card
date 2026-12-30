@@ -23,6 +23,8 @@ import {
   saveProfile,
   saveSettings,
 } from './save';
+import { installMusic } from './music';
+import { setAway } from './sound';
 import { useGame } from './store';
 import { restoreSpritePack } from './spritePack';
 
@@ -53,6 +55,7 @@ try {
   const settings = await loadSettings();
   useGame.setState({ speed: settings.speed, seenGuide: settings.seenGuide });
   useGame.getState().setSound(settings.sound);
+  useGame.getState().setMusic(settings.music);
   useGame.getState().setVibration(settings.vibration);
   // 프로필(해금·도감)을 먼저 불러와 제목 화면의 판이 해금 정보를 갖게 함 (02 13.5)
   useGame.setState({ profile: await loadProfile(), history: await loadHistory() });
@@ -118,12 +121,14 @@ useGame.subscribe((s, prev) => {
     s.speed !== prev.speed ||
     s.seenGuide !== prev.seenGuide ||
     s.sound !== prev.sound ||
+    s.music !== prev.music ||
     s.vibration !== prev.vibration
   ) {
     saveSettings({
       speed: s.speed,
       seenGuide: s.seenGuide,
       sound: s.sound,
+      music: s.music,
       vibration: s.vibration,
     }).catch(failed('설정 저장 실패'));
   }
@@ -136,6 +141,14 @@ useGame.subscribe((s, prev) => {
 // 오프라인 실행 (04 T1-8): 웹 배포 빌드에서만 서비스 워커 등록 (APK는 파일이 앱 안에 있음)
 if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register('./sw.js');
+}
+
+// 배경음악: 첫 터치부터 나오고, 앱이 뒤로 가거나 화면이 꺼지면 멈춤 (02 13.7)
+installMusic(window);
+if (Capacitor.isNativePlatform()) {
+  void App.addListener('appStateChange', ({ isActive }) => setAway(!isActive));
+} else {
+  document.addEventListener('visibilitychange', () => setAway(document.hidden));
 }
 
 // APK: 휴대폰 뒤로 버튼으로 앱이 닫히지 않게, 열린 창만 닫음 (03 9.2)
