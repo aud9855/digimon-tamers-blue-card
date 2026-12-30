@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import type { Action } from '../core/index';
 import { App as GameApp } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { installErrorLog, recordError, setErrorContext } from './errorLog';
 import { NO_GAINS } from './gains';
 import {
   isResumable,
@@ -24,6 +25,21 @@ import {
 } from './save';
 import { useGame } from './store';
 import { restoreSpritePack } from './spritePack';
+
+// 오류 기록 (03 9.4): 저장을 읽기 전에 켜서 시작할 때의 오류도 적음
+setErrorContext(() => {
+  const { phase, seed, run, battle } = useGame.getState().state;
+  const parts: string[] = [phase];
+  if (run) parts.push(`${run.tamerId} ${run.act}막 해저드 ${run.hazard}`);
+  if (battle) parts.push(`${battle.encounterId} 턴 ${battle.turn}`);
+  return [...parts, `시드 ${seed}`].join(', ');
+});
+installErrorLog(window);
+/** 저장 실패(저장 공간 부족 등)는 게임을 멈추지 않고 적어 두기만 함 */
+const failed = (what: string) => (error: unknown) => {
+  console.warn(what, error);
+  recordError('save', error, what);
+};
 
 const params = new URLSearchParams(location.search);
 /** 개발 서버, 또는 성능 측정용 빌드(VITE_DEBUG_HOOKS=1, npm run perf)에서만 켜는 확인용 기능 */
@@ -56,9 +72,9 @@ try {
     }
   }
 } catch (error) {
-  console.error('저장 불러오기 실패', error);
+  failed('저장 불러오기 실패')(error);
 }
-restoreSpritePack().catch((error) => console.error('도트 팩 불러오기 실패', error));
+restoreSpritePack().catch(failed('도트 팩 불러오기 실패'));
 
 if (debugHooks) {
   // 개발 서버에서만: 자동 확인 스크립트가 지금 상태와 봇의 다음 행동을 읽을 수 있게 함
@@ -87,19 +103,16 @@ if (debugHooks) {
 // 행동 하나가 끝날 때마다 저장 (재생 중인 화면이 아니라 진짜 상태를 저장)
 useGame.subscribe((s, prev) => {
   if (s.state !== prev.state) {
-    // 저장 실패(저장 공간 부족 등)는 게임을 멈추지 않고 알리기만 함
-    saveGame(s.state).catch((e: unknown) => console.warn('저장 실패', e));
+    saveGame(s.state).catch(failed('저장 실패'));
   }
   if (s.profile !== prev.profile) {
-    saveProfile(s.profile).catch((e: unknown) => console.warn('기록 저장 실패', e));
+    saveProfile(s.profile).catch(failed('기록 저장 실패'));
   }
   if (s.history !== prev.history) {
-    saveHistory(s.history).catch((e: unknown) => console.warn('판 기록 저장 실패', e));
+    saveHistory(s.history).catch(failed('판 기록 저장 실패'));
   }
   if (s.daily !== prev.daily || s.dailyDay !== prev.dailyDay) {
-    saveDaily({ results: s.daily, day: s.dailyDay }).catch((e: unknown) =>
-      console.warn('오늘의 판 저장 실패', e),
-    );
+    saveDaily({ results: s.daily, day: s.dailyDay }).catch(failed('오늘의 판 저장 실패'));
   }
   if (
     s.speed !== prev.speed ||
@@ -107,12 +120,12 @@ useGame.subscribe((s, prev) => {
     s.sound !== prev.sound ||
     s.vibration !== prev.vibration
   ) {
-    void saveSettings({
+    saveSettings({
       speed: s.speed,
       seenGuide: s.seenGuide,
       sound: s.sound,
       vibration: s.vibration,
-    });
+    }).catch(failed('설정 저장 실패'));
   }
   // 처음 전투에 들어가면 하는 법을 한 번 보여 줌
   if (s.state.phase === 'battle' && prev.state.phase !== 'battle' && !s.seenGuide && !devOverride) {

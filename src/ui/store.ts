@@ -55,6 +55,7 @@ export type Panel =
   | 'achievements'
   | 'history'
   | 'transfer'
+  | 'errors'
   | 'battleInfo'
   | PileKind;
 

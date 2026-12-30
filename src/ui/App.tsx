@@ -18,6 +18,7 @@ import { FxLayer } from './components/FxLayer';
 import { PlaybackOverlay } from './components/PlaybackOverlay';
 import { ErrorScreen } from './components/ErrorBoundary';
 import { PanelHost } from './components/Settings';
+import { recordError } from './errorLog';
 import { isConsistentState } from './save';
 import { installInputGuard, lockInput } from './inputGuard';
 import { useDisplayState, useGame } from './store';
@@ -80,10 +81,14 @@ export function App() {
   useInputGuard(state.phase, state.battle?.turn);
   const Current = SCREENS[state.phase] as (typeof SCREENS)[Phase] | undefined;
   // 상태가 국면과 맞지 않으면 화면이 아무것도 그리지 못하므로 빈 화면 대신 안내
-  if (!Current || !isConsistentState(state)) {
-    const message = `상태가 맞지 않음: phase=${state.phase}, pending=${state.pending?.kind ?? '없음'}`;
-    return <ErrorScreen message={message} />;
-  }
+  const mismatch =
+    !Current || !isConsistentState(state)
+      ? `상태가 맞지 않음: phase=${state.phase}, pending=${state.pending?.kind ?? '없음'}`
+      : '';
+  useEffect(() => {
+    if (mismatch) recordError('screen', mismatch);
+  }, [mismatch]);
+  if (!Current || mismatch) return <ErrorScreen message={mismatch} />;
   return (
     <>
       <Current />

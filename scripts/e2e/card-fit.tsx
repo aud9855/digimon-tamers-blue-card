@@ -59,6 +59,16 @@ export async function checkCardFit(state: GameState): Promise<{ seen: number; ba
     ) {
       bad.push(`${c.key}: 이름`);
     }
+    // 두 줄 이름에서 "+"만 다음 줄로 떨어지지 않는지: 이름의 마지막 글자와 같은 줄이어야 함
+    const plus = el.querySelector('.tcg-plus');
+    const letters = nameText.firstChild;
+    if (plus && letters) {
+      const last = document.createRange();
+      last.setStart(letters, letters.textContent!.length - 1);
+      last.setEnd(letters, letters.textContent!.length);
+      const gap = plus.getBoundingClientRect().top - last.getBoundingClientRect().top;
+      if (Math.abs(gap) > 3) bad.push(`${c.key}: "+"가 이름과 다른 줄`);
+    }
     if (text.scrollHeight > Math.min(text.clientHeight, box.clientHeight) + 1) {
       bad.push(`${c.key}: 설명 "${text.textContent}"`);
     }

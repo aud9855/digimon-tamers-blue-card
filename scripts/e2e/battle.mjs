@@ -466,6 +466,58 @@ for (const HEIGHT of HEIGHTS) {
     const restored = await browser.eval(`document.querySelectorAll('[data-history]').length`);
     if (restored !== 1) fail(`높이 ${HEIGHT} 가져온 뒤 새로고침: 기록 ${restored}개`);
     else console.log(`높이 ${HEIGHT}: 기록 옮기기 확인`);
+    // 오류 기록 (03 9.4): 난 오류가 새로고침해도 남고, 복사·지우기가 되고, 그릴 수 없는 상태도 적힘
+    const openErrors = async () => {
+      await browser.goto(`${origin}/?seed=1`);
+      await sleep(SETTLE_MS);
+      await browser.tap('[data-testid="settings"]');
+      await sleep(SETTLE_MS);
+      await browser.eval(
+        `document.querySelector('[data-testid="open-errors"]').scrollIntoView({ block: 'center' })`,
+      );
+      await browser.tap('[data-testid="open-errors"]');
+      await sleep(SETTLE_MS);
+    };
+    const loggedErrors = () =>
+      browser.eval(
+        `import('/src/ui/errorLog.ts').then((m) => m.readErrors().map((e) => e.source + ':' + e.message).join('|'))`,
+      );
+    const before = await loggedErrors();
+    if (before) fail(`높이 ${HEIGHT} 검사 도중 난 오류: ${before}`);
+    await browser.eval(
+      `dispatchEvent(new ErrorEvent('error', { error: new Error('확인용 오류') }))`,
+    );
+    await browser.eval(`(async () => {
+      const { useGame } = await import('/src/ui/store.ts');
+      const state = structuredClone(useGame.getState().state);
+      useGame.setState({ state: { ...state, phase: 'shop' } });
+    })()`);
+    await sleep(SETTLE_MS);
+    if (!(await browser.eval(`!!document.querySelector('[data-testid="error-copy"]')`)))
+      fail(`높이 ${HEIGHT} 오류 화면: 복사 버튼이 없음`);
+    await openErrors();
+    const errorsBad = await browser.eval(PANEL_CHECK('errors-panel', 'errors'));
+    if (errorsBad) fail(`높이 ${HEIGHT} 오류 기록: ${errorsBad}`);
+    const logged = await loggedErrors();
+    if (!/^screen:상태가 맞지 않음.*\|script:Error: 확인용 오류$/.test(logged))
+      fail(`높이 ${HEIGHT} 오류 기록 내용: ${logged}`);
+    for (const id of ['errors-copy', 'errors-clear', 'errors-clear']) {
+      await browser.eval(
+        `document.querySelector('[data-testid="${id}"]').scrollIntoView({ block: 'center' })`,
+      );
+      await browser.tap(`[data-testid="${id}"]`);
+      await sleep(SETTLE_MS);
+      if (
+        id === 'errors-copy' &&
+        !(await browser.eval(`document.querySelector('[data-testid="errors-note"]').textContent`))
+      )
+        fail(`높이 ${HEIGHT} 오류 기록: 복사 결과가 안 보임`);
+    }
+    if (!(await browser.eval(`!!document.querySelector('[data-testid="errors-empty"]')`)))
+      fail(`높이 ${HEIGHT} 오류 기록: 지워지지 않음`);
+    else console.log(`높이 ${HEIGHT}: 오류 기록 확인`);
+    // 깨뜨린 상태가 저장에 남지 않게 새로 시작
+    await browser.eval(`import('/src/ui/store.ts').then((m) => m.useGame.getState().newGame(1))`);
     // 오늘의 판 (02 23절): 새로고침해도 이어지고, 처음 끝낸 판만 기록되고, 그 뒤는 연습
     await browser.goto(`${origin}/?seed=1`);
     await sleep(SETTLE_MS);

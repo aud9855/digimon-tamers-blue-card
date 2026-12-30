@@ -139,7 +139,8 @@ export const CardView = memo(function CardView({
         }`}
       >
         <span className="tcg-name-text">{def.name}</span>
-        {upgraded && <span className="tcg-plus">+</span>}
+        {/* 앞의 U+2060: 두 줄 이름에서 "+"만 다음 줄로 떨어지지 않게 */}
+        {upgraded && <span className="tcg-plus">{'\u2060+'}</span>}
       </div>
       <div className="tcg-line">
         <span>{TYPE_LABEL[def.type]}</span>

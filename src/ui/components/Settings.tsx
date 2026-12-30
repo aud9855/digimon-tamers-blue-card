@@ -13,6 +13,7 @@ import { useGame, type Panel } from '../store';
 import { BattleInfoContent } from './BattleInfo';
 import { AchievementsContent } from './Achievements';
 import { CodexContent } from './Codex';
+import { ErrorLogContent } from './ErrorLog';
 import { GuideContent } from './Guide';
 import { HistoryContent } from './History';
 import { InfoContent } from './Info';
@@ -212,6 +213,14 @@ function SettingsContent({ open }: { open: (panel: Panel) => void }) {
         >
           정보·저작권
         </button>
+        <button
+          type="button"
+          data-testid="open-errors"
+          onClick={() => open('errors')}
+          className="col-span-2 min-h-11 rounded-lg bg-slate-800 text-sm font-bold active:bg-slate-700"
+        >
+          오류 기록
+        </button>
       </div>
 
       {inRun && (
@@ -313,6 +322,7 @@ const TITLES: Record<Panel, string> = {
   achievements: '업적',
   history: '판 기록',
   transfer: '기록 옮기기',
+  errors: '오류 기록',
   battleInfo: '전투 정보',
   ...PILE_TITLE,
 };
@@ -335,6 +345,7 @@ export function PanelHost() {
       {panel === 'achievements' && <AchievementsContent />}
       {panel === 'history' && <HistoryContent />}
       {panel === 'transfer' && <TransferContent />}
+      {panel === 'errors' && <ErrorLogContent />}
       {panel === 'battleInfo' && <BattleInfoContent />}
       {isPilePanel(panel) && <PileContent kind={panel} />}
     </Modal>
