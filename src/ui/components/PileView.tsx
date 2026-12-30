@@ -46,7 +46,7 @@ export function CardGroups({ cards }: { cards: Parameters<typeof groupPile>[0] }
                 onClick={() => setZoom(entry)}
                 className="relative text-left"
               >
-                <CardView defId={entry.defId} upgraded={entry.upgraded} still />
+                <CardView defId={entry.defId} upgraded={entry.upgraded} size="list" still />
                 {entry.count > 1 && (
                   <span className="absolute -top-1.5 -right-1.5 rounded-full bg-amber-400 px-1.5 text-xs font-black text-slate-950">
                     ×{entry.count}

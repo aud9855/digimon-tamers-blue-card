@@ -84,7 +84,7 @@ export function DeckPicker({
                 onClick={() => onPick(card)}
                 className="text-left"
               >
-                <CardView defId={shown.defId} upgraded={shown.upgraded} still />
+                <CardView defId={shown.defId} upgraded={shown.upgraded} size="list" still />
               </button>
             );
           })}

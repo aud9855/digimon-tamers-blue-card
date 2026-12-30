@@ -57,9 +57,9 @@ import type {
 
 /** 설명 글에 지금 전투 값을 반영할 때 넘기는 것 */
 export interface DescribeContext {
-  state: GameState;
+  state?: GameState;
   targetIndex?: number;
-  /** 비례 설명("열기 1마다 +3")을 뺌. 숫자에는 이미 들어 있음 (손패의 작은 카드) */
+  /** 작은 카드용 짧은 글 (03 5.3). 전투 상태도 있으면 비례 설명("열기 1마다 +3")은 뺌: 숫자에 이미 들어 있음 */
   brief?: boolean;
 }
 
@@ -119,6 +119,15 @@ const SOURCE_NAMES: Record<ScaleSource, string> = {
   debt: '빚 1',
   cardsPlayed: '이번 턴에 낸 카드 1장',
 };
+/** 작은 카드용 짧은 이름 (03 5.3) */
+const BRIEF_SOURCE_NAMES: Record<ScaleSource, string> = {
+  ...SOURCE_NAMES,
+  cardsPlayed: '낸 카드 1장',
+};
+const BRIEF_TRIGGER_NAMES: Record<ChipTrigger, string> = {
+  ...TRIGGER_NAMES,
+  onTurnStart: '턴마다',
+};
 
 /** 비례 설명: "열기 1마다 +3" (02 18.8) */
 function scaleNotes(
@@ -126,45 +135,49 @@ function scaleNotes(
   ctx: DescribeContext | undefined,
 ): string {
   const notes: string[] = [];
-  const brief = ctx?.brief === true && ctx.state.battle !== null;
+  const names = ctx?.brief ? BRIEF_SOURCE_NAMES : SOURCE_NAMES;
+  // 전투 중의 짧은 글: 비례는 앞의 숫자에 이미 들어 있음
+  const counted = ctx?.brief === true && !!ctx.state?.battle;
   const per = effect.amountPer;
-  if (per && !brief) {
+  if (per && !counted) {
     // 1보다 작은 비율은 "실드 2마다 +1"로
     const text =
       per.times >= 1
-        ? `${SOURCE_NAMES[per.source]}마다 +${per.times}`
-        : `${SOURCE_NAMES[per.source].replace('1', `${Math.round(1 / per.times)}`)}마다 +1`;
+        ? `${names[per.source]}마다 +${per.times}`
+        : `${names[per.source].replace('1', `${Math.round(1 / per.times)}`)}마다 +1`;
     notes.push(text);
   }
-  if (effect.op === 'damage' && effect.hitsPer && !brief) {
+  if (effect.op === 'damage' && effect.hitsPer && !counted) {
     const { source, every, max } = effect.hitsPer;
-    notes.push(`${SOURCE_NAMES[source].replace('1', `${every}`)}마다 +1번, 최대 +${max}번`);
+    notes.push(`${names[source].replace('1', `${every}`)}마다 +1번, 최대 +${max}번`);
   }
   if (effect.op === 'damage' && effect.vsWeakened) notes.push(`약점이면 +${effect.vsWeakened}`);
   return notes.length > 0 ? ` (${notes.join(', ')})` : '';
 }
 
 function describeEffect(effect: Effect, ctx: DescribeContext | undefined): string {
+  const state = ctx?.state;
+  const brief = ctx?.brief === true;
   switch (effect.op) {
     case 'damage': {
-      const battle = ctx?.state.battle;
+      const battle = state?.battle;
       const target = ctx?.targetIndex === undefined ? undefined : battle?.enemies[ctx.targetIndex];
       const extra = target && isWeakened(target) ? (effect.vsWeakened ?? 0) : 0;
-      const base = ctx && battle ? scaledAmount(ctx.state, effect) + extra : effect.amount;
+      const base = state && battle ? scaledAmount(state, effect) + extra : effect.amount;
       const amount = damageAmount(base, ctx);
-      const hits = ctx && battle ? scaledHits(ctx.state, effect) : (effect.hits ?? 1);
+      const hits = state && battle ? scaledHits(state, effect) : (effect.hits ?? 1);
       const body =
         (hits > 1 ? `피해 ${amount} × ${hits}번` : `피해 ${amount}`) + scaleNotes(effect, ctx);
-      if (effect.target === 'allEnemies') return `모든 적에게 ${body}`;
-      if (effect.target === 'randomEnemy') return `무작위 적에게 ${body}`;
+      if (effect.target === 'allEnemies') return `${brief ? '모든 적' : '모든 적에게'} ${body}`;
+      if (effect.target === 'randomEnemy') return `${brief ? '무작위' : '무작위 적에게'} ${body}`;
       return body;
     }
     case 'shield': {
-      const amount = ctx?.state.battle ? scaledAmount(ctx.state, effect) : effect.amount;
+      const amount = state?.battle ? scaledAmount(state, effect) : effect.amount;
       return `실드 ${amount}${scaleNotes(effect, ctx)}`;
     }
     case 'draw':
-      return `카드 ${effect.count}장 뽑기`;
+      return brief ? `${effect.count}장 뽑기` : `카드 ${effect.count}장 뽑기`;
     case 'gainMemory':
       return `메모리 +${effect.amount}`;
     case 'heal':
@@ -178,41 +191,76 @@ function describeEffect(effect: Effect, ctx: DescribeContext | undefined): strin
           ? `힘 +${effect.amount}`
           : `자신에게 ${name} ${effect.amount}`;
       }
-      if (effect.target === 'allEnemies') return `모든 적에게 ${name} ${effect.amount}`;
-      return `대상에게 ${name} ${effect.amount}`;
+      if (effect.target === 'allEnemies') {
+        return `${brief ? '모든 적' : '모든 적에게'} ${name} ${effect.amount}`;
+      }
+      return brief ? `${name} ${effect.amount}` : `대상에게 ${name} ${effect.amount}`;
     }
     case 'freeEvolve':
-      return '이번 턴 다음 진화 비용 0';
+      return brief ? '이번 턴 진화 비용 0' : '이번 턴 다음 진화 비용 0';
     case 'addCard':
       return `${getCard(effect.cardId).name} ${effect.count}장을 ${PILE_NAMES[effect.to]}에 넣음`;
     case 'ifStage':
-      return conditional(`${STAGE_NAMES[effect.min]} 이상이면`, effect.then, effect.else, ctx);
+      return conditional(
+        brief ? briefStage(effect.min) : `${STAGE_NAMES[effect.min]} 이상이면`,
+        effect.then,
+        effect.else,
+        ctx,
+      );
     case 'ifEvolvedThisTurn':
-      return conditional('이번 턴에 진화했으면', effect.then, effect.else, ctx);
+      return conditional(
+        brief ? '진화한 턴엔' : '이번 턴에 진화했으면',
+        effect.then,
+        effect.else,
+        ctx,
+      );
     case 'ifNthCardThisTurn':
-      return `이번 턴 ${effect.n}번째 카드면 ${joinWithAnd(effect.then, ctx)}`;
+      return `${brief ? '' : '이번 턴 '}${effect.n}번째 카드면 ${joinWithAnd(effect.then, ctx)}`;
     case 'gainHeat':
       return `열기 +${effect.amount}`;
     case 'clearHeat':
       return '열기를 모두 씀';
     case 'foxfire':
+      if (effect.perCard && brief) return `여우불 ${effect.count}발, 낸 카드 1장마다 +1발`;
       return effect.perCard
         ? `여우불 ${effect.count}발과 이번 턴에 낸 카드 1장마다 1발 더`
         : `여우불 ${effect.count}발`;
     case 'gainFoxfire':
-      return `이번 전투 동안 연계 여우불 +${effect.amount}발`;
+      return `${brief ? '' : '이번 전투 동안 '}연계 여우불 +${effect.amount}발`;
     case 'ifTargetWeakened':
-      return conditional('대상이 약점이면', effect.then, effect.else, ctx);
+      return conditional(brief ? '약점이면' : '대상이 약점이면', effect.then, effect.else, ctx);
     case 'ifDebt':
-      return conditional('메모리를 당겨쓴 상태면', effect.then, effect.else, ctx);
+      return conditional(
+        brief ? '당겨썼으면' : '메모리를 당겨쓴 상태면',
+        effect.then,
+        effect.else,
+        ctx,
+      );
     case 'ifPlayedThisTurn':
       return conditional(
-        `이번 턴에 이미 ${effect.min}장 이상 냈으면`,
+        brief ? `${effect.min}장 낸 뒤면` : `이번 턴에 이미 ${effect.min}장 이상 냈으면`,
         effect.then,
         effect.else,
         ctx,
       );
   }
+}
+
+/** 짧은 글의 단계 조건: "성숙기부터". 마지막 단계는 "궁극체면" */
+function briefStage(min: Stage): string {
+  return min === 'mega' ? `${STAGE_NAMES[min]}면` : `${STAGE_NAMES[min]}부터`;
+}
+
+/** 짧은 글: '아니면' 쪽 효과가 앞쪽에도 모두 있으면 앞쪽에만 있는 것을 돌려줌. 아니면 null */
+function extraOnly(then: readonly Effect[], otherwise: readonly Effect[]): Effect[] | null {
+  const rest = [...then];
+  for (const effect of otherwise) {
+    const key = JSON.stringify(effect);
+    const at = rest.findIndex((e) => JSON.stringify(e) === key);
+    if (at < 0) return null;
+    rest.splice(at, 1);
+  }
+  return rest.length > 0 ? rest : null;
 }
 
 function conditional(
@@ -224,6 +272,13 @@ function conditional(
   const thenText = joinWithAnd(then, ctx);
   // '아니면'이 없는 조건은 앞 효과에 더해지는 것 (02 9절 "피해 6 더")
   if (!otherwise || otherwise.length === 0) return `${condition} ${thenText} 더`;
+  if (ctx?.brief) {
+    // 어느 쪽이든 받는 효과는 한 번만 씀: "1장 뽑기. 성숙기부터 메모리 +2 더"
+    const extra = extraOnly(then, otherwise);
+    if (extra) {
+      return `${joinWithAnd(otherwise, ctx)}. ${condition} ${joinWithAnd(extra, ctx)} 더`;
+    }
+  }
   return `${condition} ${thenText}, 아니면 ${joinWithAnd(otherwise, ctx)}`;
 }
 
@@ -267,7 +322,10 @@ export function describeCard(defId: string, upgraded: boolean, ctx?: DescribeCon
   if (face.companion) {
     const c = face.companion;
     if (c.trigger && c.effects) {
-      parts.push(`동료: ${TRIGGER_NAMES[c.trigger]} ${joinEffects(c.effects, undefined, ', ')}`);
+      // 동료의 효과는 전투 상태를 넣지 않은 기본 값으로
+      const names = ctx?.brief ? BRIEF_TRIGGER_NAMES : TRIGGER_NAMES;
+      const inner = ctx?.brief ? { brief: true } : undefined;
+      parts.push(`동료: ${names[c.trigger]} ${joinEffects(c.effects, inner, ', ')}`);
     }
     if (c.modifiers) {
       parts.push(...describeModifiers(c.modifiers).map((t) => `동료: ${t}`));

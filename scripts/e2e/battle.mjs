@@ -319,6 +319,15 @@ for (const HEIGHT of HEIGHTS) {
     if (overlap.bad.length === 0) {
       console.log(`높이 ${HEIGHT}: 적 칸 겹침 없음 (${overlap.seen}가지)`);
     }
+    // 카드의 이름·설명이 "…"로 잘리지 않는지 (폭만 상관있어 높이 하나에서만)
+    if (HEIGHT === 640) {
+      const fit = await browser.eval(
+        `import('/scripts/e2e/card-fit.tsx').then((m) => m.checkCardFit(window.__game()))`,
+      );
+      if (!fit.seen) throw new Error('카드 글 검사: 그린 카드가 없음');
+      for (const line of fit.bad) fail(`카드 글 잘림: ${line}`);
+      if (fit.bad.length === 0) console.log(`카드 이름·설명 잘림 없음 (${fit.seen}가지)`);
+    }
     // 연출을 켠 채 카드를 내고 턴을 넘기는 동안 화면이 옆으로 밀리지 않는지 (빛줄기·흔들기·컷인)
     await browser.goto(`${origin}/?debug=battle&seed=1&steps=0&tamer=henry`);
     await sleep(SETTLE_MS);

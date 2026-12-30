@@ -580,12 +580,12 @@ export function BattleScreen() {
               type="button"
               data-hand-group={index}
               onClick={() => dispatch({ type: 'chooseHandGroup', index })}
-              className="rounded-xl border-2 border-slate-700 bg-slate-900 p-2 active:border-sky-400"
+              className="rounded-xl border-2 border-slate-700 bg-slate-900 p-1.5 active:border-sky-400"
             >
               <span className="mb-2 block text-left text-xs text-slate-400">
                 {index === 0 ? '다영의 카드' : '진의 카드'} ({group.length}장)
               </span>
-              <span className="grid grid-cols-5 gap-1.5">
+              <span className="grid grid-cols-5 gap-1">
                 {group.map((c) => (
                   <CardView key={c.uid} defId={c.defId} upgraded={c.upgraded} state={state} still />
                 ))}
