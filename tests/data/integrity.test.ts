@@ -83,6 +83,21 @@ describe('콘텐츠 개수 (02 9절, 12절)', () => {
     }
   });
 
+  it('모든 이벤트의 모든 선택지에 얻는 것이 있음 (02 24.3)', () => {
+    for (const event of getEvents()) {
+      expect(event.choices.length, event.id).toBeGreaterThanOrEqual(2);
+      for (const choice of event.choices) {
+        const gains = choice.effects.filter(
+          (e) =>
+            e.op !== 'loseHp' &&
+            !(e.op === 'changeMaxHp' && e.amount < 0) &&
+            !(e.op === 'addCard' && getCard(e.cardId).type === 'curse'),
+        );
+        expect(gains.length, `${event.id} "${choice.label}"`).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('막마다 이벤트가 하나 이상 (02 12.1)', () => {
     for (let act = 1; act <= constants.ACT_COUNT; act++) {
       expect(getEvents().filter((e) => e.acts.includes(act)).length).toBeGreaterThan(0);

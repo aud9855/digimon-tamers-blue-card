@@ -313,6 +313,13 @@ describe('describeEventChoice', () => {
     expect(describeEventChoice('calumon_play', 0)).toBe('HP 10 회복');
     expect(describeEventChoice('calumon_play', 1)).toBe('무작위 일반 카드 1장');
     expect(describeEventChoice('card_pile', 0)).toBe('HP 5 잃음, 카드 3장 중 1장 고르기');
-    expect(describeEventChoice('card_pile', 1)).toBe('아무 일도 없음');
+    expect(describeEventChoice('card_pile', 1)).toBe('25 비트');
+    const undo = overrideRegistry({
+      events: [
+        { id: 't_none', acts: [99], title: 't', text: 't', choices: [{ label: 't', effects: [] }] },
+      ],
+    });
+    expect(describeEventChoice('t_none', 0)).toBe('아무 일도 없음');
+    undo();
   });
 });
