@@ -142,13 +142,15 @@ export const constants = {
     rewardOffer: 10,
   },
   /** 퍼센트 정수로 계산 (부동소수 오차를 피함) */
-  HAZARD_ENEMY_HP_PCT: 110,
+  HAZARD_ENEMY_HP_PCT: 105,
   HAZARD_BOSS_HP_PCT: 110,
   HAZARD_REST_HEAL_PCT: 0.2,
   /** 지도 행(0부터)과 가중치 변화 */
   HAZARD_MAP_ROWS: [2, 4],
   HAZARD_MAP_ELITE_DELTA: 15,
   HAZARD_MAP_BATTLE_DELTA: -15,
+  /** 강적이 늘어나는 단계(mapRows)부터 강적이 주는 칩의 수. 그전은 ELITE_CHIPS */
+  HAZARD_ELITE_CHIPS: 1,
   HAZARD_MAX_HP_PCT: 90,
   HAZARD_START_CURSE: 'bug_data',
   HAZARD_ENEMY_DAMAGE_MULT: 1.05,

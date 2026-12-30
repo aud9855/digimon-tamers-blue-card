@@ -75,7 +75,7 @@ export const forms = [
     attribute: 'data',
     tempHp: 0,
     power: 0,
-    passive: { name: '연계', combo: { every: 3, damage: 2, shots: 1 } },
+    passive: { name: '연계', combo: { every: 3, damage: 1, shots: 1 } },
   },
   {
     id: 'kyubimon',

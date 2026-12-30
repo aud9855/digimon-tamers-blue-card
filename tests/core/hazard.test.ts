@@ -77,7 +77,7 @@ describe('해저드 고르기 (02 13.6)', () => {
 });
 
 describe('해저드 규칙 하나하나 (02 13.6)', () => {
-  it('1: 적의 최대 HP +10% (내림), 9: 보스는 HAZARD_BOSS_HP_PCT를 더 곱함', () => {
+  it('1: 적의 최대 HP +5% (내림), 9: 보스는 HAZARD_BOSS_HP_PCT를 더 곱함', () => {
     const base = run(0);
     const battle = (hazard: number, encounterId: string, kind: 'normal' | 'boss') => {
       const s = withHazard(base, hazard);
@@ -88,14 +88,14 @@ describe('해저드 규칙 하나하나 (02 13.6)', () => {
     const boss = getEnemy('mihiramon').maxHp;
     expect(battle(0, 'a1_easy_goblimon', 'normal')?.maxHp).toBe(goblin);
     expect(battle(1, 'a1_easy_goblimon', 'normal')).toMatchObject({
-      maxHp: Math.floor((goblin * 110) / 100),
-      hp: Math.floor((goblin * 110) / 100),
+      maxHp: Math.floor((goblin * 105) / 100),
+      hp: Math.floor((goblin * 105) / 100),
     });
-    expect(battle(8, 'a1_boss_mihiramon', 'boss')?.maxHp).toBe(Math.floor((boss * 110) / 100));
+    expect(battle(8, 'a1_boss_mihiramon', 'boss')?.maxHp).toBe(Math.floor((boss * 105) / 100));
     expect(battle(9, 'a1_boss_mihiramon', 'boss')?.maxHp).toBe(
       Math.floor((boss * constants.HAZARD_ENEMY_HP_PCT * constants.HAZARD_BOSS_HP_PCT) / 10000),
     );
-    expect(battle(9, 'a1_easy_goblimon', 'normal')?.maxHp).toBe(Math.floor((goblin * 110) / 100));
+    expect(battle(9, 'a1_easy_goblimon', 'normal')?.maxHp).toBe(Math.floor((goblin * 105) / 100));
   });
 
   it('2: 휴식 회복이 최대 HP의 20%', () => {
@@ -135,6 +135,18 @@ describe('해저드 규칙 하나하나 (02 13.6)', () => {
     const after = count(3);
     expect(after.elite).toBeGreaterThan(before.elite);
     expect(after.battle).toBeLessThan(before.battle);
+  });
+
+  it('3: 강적이 주는 칩이 1개 (2단계까지는 2개)', () => {
+    const gained = (hazard: number) => {
+      const s = withHazard(run(0), hazard);
+      const before = s.run?.chips.length ?? 0;
+      enterBattleReward(s, [], 'elite');
+      return (s.run?.chips.length ?? 0) - before;
+    };
+    expect(gained(2)).toBe(constants.ELITE_CHIPS);
+    expect(gained(3)).toBe(1);
+    expect(gained(10)).toBe(1);
   });
 
   it('4: 최대 HP -10% (내림), 5: 시작 덱에 버그 데이터 1장', () => {
@@ -214,7 +226,7 @@ describe('해저드 설명 글 (화면용, 02 13.6)', () => {
     const all = describeHazard(10);
     expect(all).toHaveLength(10);
     for (const line of all) expect(line.length).toBeGreaterThan(0);
-    expect(all[0]).toContain('10%');
+    expect(all[0]).toContain('+5%');
     expect(all[4]).toContain('버그');
   });
 });
