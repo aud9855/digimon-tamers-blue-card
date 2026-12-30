@@ -1,7 +1,9 @@
 // 화면을 그리다 오류가 나면 빈 화면 대신 오류 내용과 되살리기 버튼을 보여 줌.
 // React는 그리기 오류가 나면 화면 전체를 지우므로, 이것이 없으면 사용자는 빈 화면만 봅니다.
-import { Component, type ReactNode } from 'react';
+import { Component, useState, type ErrorInfo, type ReactNode } from 'react';
+import { recordError } from '../errorLog';
 import { clearSavedGame } from '../save';
+import { copyErrors } from './ErrorLog';
 
 interface Props {
   children: ReactNode;
@@ -17,6 +19,12 @@ export class ErrorBoundary extends Component<Props, State> {
     return { error };
   }
 
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
+    // 어느 부품에서 났는지 이름을 덧붙임 (출시판은 줄인 이름)
+    const at = /\bat (\w+)/.exec(info.componentStack ?? '')?.[1] ?? '';
+    recordError('screen', error, at);
+  }
+
   override render() {
     const { error } = this.state;
     if (!error) return this.props.children;
@@ -26,6 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
 /** 오류 화면 (index.html의 부팅 실패 안내와 같은 일을 React 안에서) */
 export function ErrorScreen({ message }: { message: string }) {
+  const [copied, setCopied] = useState<boolean | null>(null);
   const resetRun = async () => {
     // 진행 중인 판만 지움. 도감·해금(프로필)과 설정은 남김
     await clearSavedGame().catch(() => undefined);
@@ -58,6 +67,21 @@ export function ErrorScreen({ message }: { message: string }) {
       <pre className="max-w-full overflow-x-auto rounded bg-slate-900 p-2 text-left text-xs whitespace-pre-wrap text-rose-300 select-all">
         {message}
       </pre>
+      <button
+        type="button"
+        data-testid="error-copy"
+        onClick={() => void copyErrors().then(setCopied)}
+        className="min-h-11 rounded-lg bg-slate-800 px-5 text-sm"
+      >
+        오류 기록 복사
+      </button>
+      {copied !== null && (
+        <p className="text-xs text-slate-400" role="status">
+          {copied
+            ? '복사했습니다. 메모나 메신저에 붙여넣으세요.'
+            : '복사하지 못했습니다. 위의 글자를 길게 눌러 복사해 주세요.'}
+        </p>
+      )}
     </div>
   );
 }

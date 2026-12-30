@@ -12,6 +12,7 @@ import {
 } from '../core/index';
 import { constants, getCard, getEnemy, getGoal, getMutation, getTamer } from '../data/index';
 import type { TamerId } from '../core/index';
+import { recordError } from './errorLog';
 import { mergeDaily, parseDaily, type DailyResult } from './daily';
 import { mergeHistory, parseHistory, type HistoryEntry } from './history';
 import { renameSavedIds } from './saveRenames';
@@ -296,7 +297,8 @@ export async function saveProfile(profile: Profile): Promise<void> {
 export async function loadProfile(): Promise<Profile> {
   try {
     return parseProfile(await get(PROFILE_KEY));
-  } catch {
+  } catch (error) {
+    recordError('save', error, '프로필 읽기 실패');
     return createProfile();
   }
 }
@@ -311,7 +313,8 @@ export async function saveHistory(history: readonly HistoryEntry[]): Promise<voi
 export async function loadHistory(): Promise<HistoryEntry[]> {
   try {
     return parseHistory(await get(HISTORY_KEY));
-  } catch {
+  } catch (error) {
+    recordError('save', error, '판 기록 읽기 실패');
     return [];
   }
 }
@@ -341,7 +344,8 @@ export async function saveDaily({ results, day }: SavedDaily): Promise<void> {
 export async function loadDaily(): Promise<SavedDaily> {
   try {
     return parseSavedDaily(await get(DAILY_KEY));
-  } catch {
+  } catch (error) {
+    recordError('save', error, '오늘의 판 읽기 실패');
     return parseSavedDaily(undefined);
   }
 }
@@ -358,8 +362,12 @@ export async function clearSavedGame(): Promise<void> {
 
 export async function loadGame(): Promise<GameState | null> {
   try {
-    return parseSavedGame(await get(GAME_KEY));
-  } catch {
+    const raw = await get(GAME_KEY);
+    const state = parseSavedGame(raw);
+    if (raw !== undefined && !state) recordError('save', '하던 판을 이어 할 수 없는 저장');
+    return state;
+  } catch (error) {
+    recordError('save', error, '하던 판 읽기 실패');
     return null;
   }
 }
@@ -371,7 +379,8 @@ export async function saveSettings(settings: Settings): Promise<void> {
 export async function loadSettings(): Promise<Settings> {
   try {
     return parseSettings(await get(SETTINGS_KEY));
-  } catch {
+  } catch (error) {
+    recordError('save', error, '설정 읽기 실패');
     return parseSettings(undefined);
   }
 }
