@@ -101,7 +101,7 @@ DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 ├─ scripts/
 │  ├─ upper-drive.mjs        dev·build·test·e2e 실행기 (Windows 소문자 드라이브 경로에서 vitest·Tailwind가 깨지는 문제를 피함)
 │  ├─ card-texts.ts          카드·칩 설명 글을 docs/balance/card-texts.md로 출력
-│  ├─ e2e/                   npm run e2e (battle.mjs 시나리오, overlap.mjs 적 칸 겹침 검사, browser.mjs 브라우저 조작)
+│  ├─ e2e/                   npm run e2e (battle.mjs 시나리오, overlap.mjs 적 칸 겹침 검사, card-fit.tsx 카드 글 잘림 검사, browser.mjs 브라우저 조작)
 │  ├─ perf/bench.mjs         npm run perf (첫 화면·카드 끌기·턴 끝 연출의 메인 스레드 시간)
 │  └─ art/battle-bg.mjs      막별 전투 배경 도트를 그려 src/ui/art/stage/에 저장
 ├─ public/                   아이콘, manifest.webmanifest (9.1)
@@ -468,7 +468,7 @@ interface IntentView {
 
 ### 5.3 설명 글 (describe.ts)
 - 카드·칩의 설명은 효과 목록에서 한국어 문장으로 만듭니다. 효과 `op`마다 문장 틀이 하나씩 있습니다.
-- `ctx`에 전투 상태를 주면 지금 값(형태 공격력, 힘, 대상의 속성·취약)을 반영한 실제 피해를 보여 줍니다. `brief`면 "열기 1마다 +3" 같은 비례 글을 뺍니다(손패의 작은 카드).
+- `ctx`에 전투 상태를 주면 지금 값(형태 공격력, 힘, 대상의 속성·취약)을 반영한 실제 피해를 보여 줍니다. `brief`는 작은 카드(손패, 덱·더미 목록)용 짧은 글입니다: "성숙기 이상이면" → "성숙기부터", "카드 1장 뽑기" → "1장 뽑기"처럼 말만 줄이고, 양쪽 조건에 다 있는 효과는 한 번만 씁니다. 전투 상태도 함께 주면 "열기 1마다 +3" 같은 비례 글도 뺍니다(숫자에 이미 들어 있음). 크게 보기·보상·상점·도감은 긴 글 그대로입니다.
 - 패시브 설명은 `describePassive`, 화면에 늘 보이는 게이지는 `describeGauge`입니다.
 - 테스트: 모든 카드와 칩의 설명이 빈 글이 아니고, `op`마다 문장 틀이 있음.
 - 적 행동도 같은 방식입니다(`describeEnemyMove`). `describeIntent`의 피해는 **지금 상태**로 계산한 값이고(봇도 씀), `describeIntentDetail`의 피해는 **지금 턴을 끝냈을 때** 들어올 값입니다. 당겨쓴 가속, 턴 끝에 줄어드는 내 취약, 같은 턴에 먼저 거는 취약 때문에 둘이 다를 수 있고, 다르면 `badgeDamage`에 앞의 값을 담습니다.
@@ -652,7 +652,7 @@ pwa/sw.js                     서비스 워커 템플릿 (빌드 때 vite.config
 | `npm test` | Vitest 전체 |
 | `npm run sim -- …` | 봇 측정 (7.2) |
 | `npm run card-texts` | 카드·칩 설명 글 출력 (`docs/balance/card-texts.md`) |
-| `npm run e2e` | 360px 화면에서 전투 하나를 화면 조작만으로 끝까지, 모든 조우에서 적 칸이 파트너 줄을 덮지 않는지 (`scripts/e2e/`, Chrome DevTools Protocol을 Node 내장 WebSocket으로 직접 다룸. 새 라이브러리 없음) |
+| `npm run e2e` | 360px 화면에서 전투 하나를 화면 조작만으로 끝까지, 모든 조우에서 적 칸이 파트너 줄을 덮지 않는지, 모든 카드의 이름·설명이 잘리지 않는지 (`scripts/e2e/`, Chrome DevTools Protocol을 Node 내장 WebSocket으로 직접 다룸. 새 라이브러리 없음) |
 | `npm run perf` | 성능 측정: 확인용 훅을 켠 배포판(`VITE_DEBUG_HOOKS=1`, `node_modules/.perf-dist`)을 CPU 4배 느리게 해서 첫 화면·카드 끌기·턴 끝 연출의 메인 스레드 시간을 잼 (`scripts/perf/`) |
 | `npm run dev` / `npm run build` | (1단계) 개발 서버 / 빌드 |
 

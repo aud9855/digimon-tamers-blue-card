@@ -307,9 +307,9 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 2px 3px;
+    padding: 0 3px;
     font-size: 8px;
-    line-height: 1;
+    line-height: 9px;
     color: var(--c);
     background: #121a2b;
     border-top: 1px solid var(--c);
@@ -361,6 +361,7 @@
     right: 4px;
     padding: 5px 8px;
     font-size: 13px;
+    line-height: 1;
   }
   .tcg-large .tcg-gem {
     width: 10px;
@@ -397,17 +398,63 @@
   .tcg:not(.tcg-large) .tcg-pop {
     height: 56%;
   }
+  /* 작은 카드: 이름이 잘리지 않게 띠를 카드 끝까지 넓힘. 여덟 글자 이상은 두 줄 (아래쪽 자리는 그대로) */
+  .tcg:not(.tcg-large) .tcg-name {
+    top: auto;
+    bottom: calc(100% - var(--split));
+    right: -1px;
+    padding-left: 5px;
+  }
+  .tcg:not(.tcg-large):not(.tcg-offer) .tcg-name-mid {
+    font-size: 8px;
+    letter-spacing: -0.04em;
+  }
   .tcg:not(.tcg-large) .tcg-name-xlong {
-    font-size: 7.5px;
-    letter-spacing: -0.06em;
+    font-size: 8.5px;
+    line-height: 1.1;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: left;
+    /* 두 줄이면 "+"를 마지막 글자 바로 뒤에 */
+    display: block;
+  }
+  .tcg:not(.tcg-large) .tcg-name-xlong .tcg-name-text {
+    overflow: visible;
   }
 
-  /* 손패 크기: 설명이 넘치면 셋째 줄 끝에 "…" (길게 누르면 크게 보기로 전체) */
+  /* 작은 카드의 설명: 글이 길면 CardView.tsx가 -s, -xs를 붙임. 그래도 넘치면 끝에 "…" */
   .tcg:not(.tcg-large) .tcg-text-body {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     overflow: hidden;
+  }
+  .tcg:not(.tcg-large) .tcg-text-s {
+    font-size: 9px;
+  }
+  .tcg:not(.tcg-large) .tcg-text-s .tcg-text-body {
+    -webkit-line-clamp: 4;
+  }
+  .tcg:not(.tcg-large) .tcg-text-xs {
+    font-size: 8px;
+    line-height: 1.08;
+  }
+  .tcg:not(.tcg-large) .tcg-text-xs .tcg-text-body {
+    -webkit-line-clamp: 5;
+  }
+
+  /* 목록 크기 (덱·더미·카드 고르기, 한 줄에 네 장): 그림 창은 손패와 같고 글 칸만 큼 */
+  .tcg.tcg-list {
+    --split: 44px;
+  }
+  .tcg.tcg-list .tcg-text-body {
+    -webkit-line-clamp: 5;
+  }
+  .tcg.tcg-list .tcg-text-s .tcg-text-body {
+    -webkit-line-clamp: 6;
+  }
+  .tcg.tcg-list .tcg-text-xs .tcg-text-body {
+    -webkit-line-clamp: 7;
   }
 
   /* 고르기 크기 (보상·상점): 손패보다 크게, 효과 글 12px (팀 점검 아트 4) */
@@ -417,20 +464,19 @@
     font-size: 14px;
   }
   .tcg.tcg-offer .tcg-name {
-    top: calc(var(--split) - 17px);
-    padding: 2px 3px 2px 14px;
+    padding: 2px 3px 2px 8px;
     font-size: 12px;
   }
   .tcg.tcg-offer .tcg-name-long {
     font-size: 11px;
   }
   .tcg.tcg-offer .tcg-name-xlong {
-    font-size: 10px;
-    letter-spacing: -0.04em;
+    font-size: 11px;
   }
   .tcg.tcg-offer .tcg-line {
-    padding: 3px 4px;
+    padding: 0 4px;
     font-size: 10px;
+    line-height: 13px;
   }
   .tcg.tcg-offer .tcg-text {
     top: calc(var(--split) + 14px);

@@ -58,12 +58,28 @@ export interface CardViewProps {
   state?: GameState;
   dimmed?: boolean;
   selected?: boolean;
-  /** hand: 손패, offer: 보상·상점에서 고르기, large: 크게 보기 */
-  size?: 'hand' | 'offer' | 'large';
+  /** hand: 손패, list: 한 줄에 네 장인 카드 목록, offer: 보상·상점에서 고르기, large: 크게 보기 */
+  size?: 'hand' | 'list' | 'offer' | 'large';
   /** 손패의 카드면 지금 낼 때의 비용(처음 내는 카드 할인 등)을 보여 줌 */
   cardUid?: number;
   /** 반짝임·회전 애니메이션을 끔 (카드가 많이 깔리는 덱 목록 등, GPU 부담 줄이기) */
   still?: boolean;
+}
+
+/** 글이 차지하는 너비 어림값 (한글 한 글자 = 1) */
+function textUnits(text: string): number {
+  let units = 0;
+  for (const ch of text)
+    units += ch >= '가' && ch <= '힣' ? 1 : ch === ' ' || ch === '.' ? 0.3 : 0.6;
+  return units;
+}
+
+/** 작은 카드의 설명 글자 크기: 길면 한 단계씩 작게 (크기는 CardView.css) */
+const TEXT_STEPS = { hand: [10.5, 17], list: [32, 42] } as const;
+function textStep(size: 'hand' | 'list', text: string): string {
+  const units = textUnits(text);
+  const [normal, small] = TEXT_STEPS[size];
+  return units <= normal ? '' : units <= small ? 'tcg-text-s' : 'tcg-text-xs';
 }
 
 /** 카드 한 장: 풀아트 TCG 디자인 (04 B1, 모양은 CardView.css).
@@ -82,7 +98,8 @@ export const CardView = memo(function CardView({
   const face = upgraded ? def.upgraded : def.base;
   const cost =
     state && cardUid !== undefined ? (previewCardCost(state, cardUid) ?? face.cost) : face.cost;
-  const text = describeCard(defId, upgraded, state ? { state, brief: size === 'hand' } : undefined);
+  const small = size === 'hand' || size === 'list';
+  const text = describeCard(defId, upgraded, { state, brief: small });
   const large = size === 'large';
   const art = cardArt(defId);
   return (
@@ -92,7 +109,9 @@ export const CardView = memo(function CardView({
           ? 'tcg-large h-72 w-52'
           : size === 'offer'
             ? 'tcg-offer h-48 w-full'
-            : 'h-[100px] w-full'
+            : size === 'list'
+              ? 'tcg-list h-[124px] w-full'
+              : 'h-[100px] w-full'
       } ${still ? 'tcg-still' : ''} ${dimmed ? 'opacity-40' : ''} ${selected ? '-translate-y-2 ring-2 ring-amber-300' : ''}`}
     >
       <div className="tcg-art">
@@ -112,7 +131,11 @@ export const CardView = memo(function CardView({
       <div className={`tcg-cost ${cost < face.cost ? 'tcg-cost-down' : ''}`}>{cost}</div>
       <div
         className={`tcg-name ${upgraded ? 'tcg-up' : ''} ${
-          def.name.length >= 7 ? 'tcg-name-xlong' : def.name.length >= 5 ? 'tcg-name-long' : ''
+          def.name.length >= 8
+            ? 'tcg-name-xlong'
+            : def.name.length >= 5
+              ? `tcg-name-long ${def.name.length >= 6 ? 'tcg-name-mid' : ''}`
+              : ''
         }`}
       >
         <span className="tcg-name-text">{def.name}</span>
@@ -125,7 +148,7 @@ export const CardView = memo(function CardView({
           {large ? RARITY_LABEL[def.rarity] : ''}
         </span>
       </div>
-      <div className="tcg-text">
+      <div className={`tcg-text ${small ? textStep(size, text) : ''}`}>
         <span className="tcg-text-body">{text}</span>
       </div>
     </div>
