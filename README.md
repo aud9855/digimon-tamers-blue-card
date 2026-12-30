@@ -4,7 +4,7 @@
 
 ## 지금 상태
 
-**3단계(깊이)와 확장 1~3차까지 끝났습니다.** 3막, 테이머 6명(다영·진, 이재익, 황주연은 해금), 매트릭스·폭주 진화, 변이, 디지털 해저드 1~10, 도감, 효과음과 진동이 들어 있습니다. 밸런스 기록은 [M2](docs/balance/M2.md)와 [M3](docs/balance/M3.md), 작업 목록은 [04 문서](docs/04_ROADMAP.md)에 있습니다. 디지몬은 원작 게임의 도트를 몸으로 쓰고 부위를 움직인 필드 도트로 그립니다 (출처 [`src/ui/art/fielddot/SOURCES.md`](src/ui/art/fielddot/SOURCES.md)). 그전에 쓰던 원작 3D 모델 렌더를 줄인 도트는 대신 쓸 그림으로 남아 있습니다 (출처 [`src/ui/art/official/SOURCES.md`](src/ui/art/official/SOURCES.md)). 두 그림의 권리는 © BANDAI 등 각 권리자에게 있습니다. 아이콘·얼굴, 막 배경은 직접 그린 도트입니다. 전투 효과는 [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, Copyright (c) 2026 Patch, Hugo Duprez)의 코드를 `src/ui/fx/pixelfx/`에 복사해 씁니다.
+**3단계(깊이)와 확장 1~3차까지 끝났습니다.** 3막, 테이머 6명(다영·진, 이재익, 황주연은 해금), 매트릭스·폭주 진화, 변이, 디지털 해저드 1~10, 도감, 효과음·배경음악과 진동이 들어 있습니다. 밸런스 기록은 [M2](docs/balance/M2.md)와 [M3](docs/balance/M3.md), 작업 목록은 [04 문서](docs/04_ROADMAP.md)에 있습니다. 디지몬은 원작 게임의 도트를 몸으로 쓰고 부위를 움직인 필드 도트로 그립니다 (출처 [`src/ui/art/fielddot/SOURCES.md`](src/ui/art/fielddot/SOURCES.md)). 그전에 쓰던 원작 3D 모델 렌더를 줄인 도트는 대신 쓸 그림으로 남아 있습니다 (출처 [`src/ui/art/official/SOURCES.md`](src/ui/art/official/SOURCES.md)). 두 그림의 권리는 © BANDAI 등 각 권리자에게 있습니다. 아이콘·얼굴, 막 배경은 직접 그린 도트입니다. 전투 효과는 [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, Copyright (c) 2026 Patch, Hugo Duprez)의 코드를 `src/ui/fx/pixelfx/`에 복사해 씁니다.
 
 ## 해 보기
 

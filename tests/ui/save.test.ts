@@ -46,6 +46,7 @@ describe('저장 형식 (04 T1-7)', () => {
       speed: 'fast',
       seenGuide: true,
       sound: 'off',
+      music: 'off',
       vibration: false,
     });
     // 효과음은 처음에 켜져 있음 (예전 설정에는 sound가 없음)
@@ -53,12 +54,14 @@ describe('저장 형식 (04 T1-7)', () => {
       speed: 'normal',
       seenGuide: false,
       sound: 'high',
+      music: 'high',
       vibration: true,
     });
     expect(parseSettings(undefined)).toEqual({
       speed: 'normal',
       seenGuide: false,
       sound: 'high',
+      music: 'high',
       vibration: true,
     });
   });
@@ -69,11 +72,16 @@ describe('저장 형식 (04 T1-7)', () => {
     expect(parseSettings({ sound: false })).toMatchObject({ sound: 'off', vibration: false });
     expect(parseSettings({ sound: 'loud' })).toMatchObject({ sound: 'high' });
     for (const sound of ['off', 'low', 'high'] as const) {
-      for (const vibration of [true, false]) {
-        const saved = { speed: 'normal' as const, seenGuide: true, sound, vibration };
-        expect(parseSettings(saved)).toEqual(saved);
+      for (const music of ['off', 'low', 'high'] as const) {
+        for (const vibration of [true, false]) {
+          const saved = { speed: 'normal' as const, seenGuide: true, sound, music, vibration };
+          expect(parseSettings(saved)).toEqual(saved);
+        }
       }
     }
+    // 배경음악이 생기기 전의 설정은 효과음과 같은 크기로
+    expect(parseSettings({ sound: 'low' })).toMatchObject({ music: 'low' });
+    expect(parseSettings({ sound: 'low', music: 'loud' })).toMatchObject({ music: 'low' });
   });
 });
 

@@ -25,7 +25,7 @@ export type SoundKind =
   | 'accel'
   | 'debuff';
 
-/** 효과음 크기 (설정) */
+/** 효과음과 배경음악의 크기 (설정) */
 export type SoundLevel = 'off' | 'low' | 'high';
 
 const LEVEL_GAIN: Record<SoundLevel, number> = { off: 0, low: 0.35, high: 1 };
@@ -236,11 +236,22 @@ export function playFeedbackBatch(kinds: readonly SoundKind[]): void {
   if (longest) vibrate(longest);
 }
 
-function audio(): AudioContext | null {
+/** 앱이 뒤로 가 있거나 화면이 꺼져 있는지. 그동안은 효과음도 배경음악도 멈춤 */
+let away = false;
+
+export function setAway(value: boolean): void {
+  away = value;
+  if (!context) return;
+  if (away) void context.suspend();
+  else void context.resume();
+}
+
+/** 효과음과 배경음악(music.ts)이 함께 쓰는 소리 출력. 없는 환경이면 null */
+export function audio(): AudioContext | null {
   if (typeof window === 'undefined' || typeof window.AudioContext === 'undefined') return null;
   try {
     context ??= new window.AudioContext();
-    if (context.state === 'suspended') void context.resume();
+    if (context.state === 'suspended' && !away) void context.resume();
     return context;
   } catch {
     return null;
@@ -249,7 +260,7 @@ function audio(): AudioContext | null {
 
 /** 소리 내기 (delay초 뒤에). 꺼져 있거나 Web Audio가 없으면 아무 일도 없음 */
 export function playSound(kind: SoundKind, delay = 0): void {
-  if (level === 'off') return;
+  if (level === 'off' || away) return;
   const ctx = audio();
   if (!ctx) return;
   const now = ctx.currentTime + delay;

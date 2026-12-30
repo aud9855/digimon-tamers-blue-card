@@ -32,6 +32,8 @@ export interface Settings {
   seenGuide: boolean;
   /** 효과음 크기 (02 13.7). 예전 저장에는 켜기·끄기(true·false)로 들어 있음 */
   sound: SoundLevel;
+  /** 배경음악 크기 (02 13.7) */
+  music: SoundLevel;
   /** 진동 (02 13.7) */
   vibration: boolean;
 }
@@ -251,6 +253,8 @@ export function parseSettings(raw: unknown): Settings {
       : 'normal',
     seenGuide: value.seenGuide === true,
     sound,
+    // 배경음악이 생기기 전의 설정: 효과음과 같은 크기로 시작 (소리를 꺼 둔 사람은 음악도 없음)
+    music: SOUND_LEVELS.find((l) => l === value.music) ?? sound,
     // 진동이 생기기 전의 설정: 소리를 꺼 둔 사람은 진동도 끈 채로 시작
     vibration: typeof value.vibration === 'boolean' ? value.vibration : sound !== 'off',
   };
