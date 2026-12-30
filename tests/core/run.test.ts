@@ -363,9 +363,15 @@ describe('7.5 이벤트와 런 효과', () => {
   });
 
   it('아무 효과 없는 선택지도 map으로', () => {
+    const undo = overrideRegistry({
+      events: [
+        { id: 't_none', acts: [99], title: 't', text: 't', choices: [{ label: 't', effects: [] }] },
+      ],
+    });
     const state = mapState();
-    enterEvent(state, [], 'card_pile');
-    const next = applyAction(state, { type: 'eventChoose', index: 1 }).state;
+    enterEvent(state, [], 't_none');
+    const next = applyAction(state, { type: 'eventChoose', index: 0 }).state;
+    undo();
     expect(next.phase).toBe('map');
     expect(next.run?.hp).toBe(next.run?.maxHp);
   });

@@ -25,7 +25,7 @@ export const events = [
           { op: 'offerCards', count: 3 },
         ],
       },
-      { label: '지나간다', effects: [] },
+      { label: '주인을 찾아 준다', effects: [{ op: 'gainBits', amount: 25 }] },
     ],
   },
   {
@@ -57,7 +57,7 @@ export const events = [
           { op: 'addRandomCard', rarity: 'rare' },
         ],
       },
-      { label: '거절한다', effects: [] },
+      { label: '통신을 끊고 쉰다', effects: [{ op: 'heal', amount: 12 }] },
     ],
   },
   {
@@ -70,7 +70,7 @@ export const events = [
         label: '칩을 가져간다',
         effects: [{ op: 'addRandomChip' }, { op: 'addCard', cardId: 'bug_data' }],
       },
-      { label: '지나간다', effects: [] },
+      { label: '둘레의 조각만 줍는다', effects: [{ op: 'gainBits', amount: 40 }] },
     ],
   },
   {
@@ -86,7 +86,7 @@ export const events = [
           { op: 'offerCards', count: 3, upgraded: true },
         ],
       },
-      { label: '돌아간다', effects: [] },
+      { label: '잦아들 때까지 기다린다', effects: [{ op: 'heal', amount: 12 }] },
     ],
   },
   {
@@ -117,7 +117,7 @@ export const events = [
     text: '길가에 버려진 분해 장치가 아직 웅웅 돌아간다. 쓸모없는 카드를 넣으면 깨끗이 지워 줄 것 같다.',
     choices: [
       { label: '카드를 넣는다', effects: [{ op: 'removeCard' }] },
-      { label: '지나간다', effects: [] },
+      { label: '부품을 떼어 판다', effects: [{ op: 'gainBits', amount: 30 }] },
     ],
   },
   {
@@ -130,7 +130,13 @@ export const events = [
         label: '교환한다',
         effects: [{ op: 'addRandomCard', rarity: 'uncommon' }, { op: 'removeCard' }],
       },
-      { label: '구경만 한다', effects: [] },
+      {
+        label: '한 판 겨룬다',
+        effects: [
+          { op: 'loseHp', amount: 4 },
+          { op: 'offerCards', count: 3 },
+        ],
+      },
     ],
   },
   {
@@ -180,7 +186,7 @@ export const events = [
     text: '금 간 거울 속의 파트너가 한 박자 늦게 움직인다. 오래 들여다보면 무언가를 얻겠지만 무언가를 빼앗길 것 같다.',
     choices: [
       { label: '들여다본다', effects: [{ op: 'changeMaxHp', amount: -6 }, { op: 'upgradeCard' }] },
-      { label: '외면한다', effects: [] },
+      { label: '거울을 깬다', effects: [{ op: 'loseHp', amount: 6 }, { op: 'removeCard' }] },
     ],
   },
   {
@@ -196,7 +202,7 @@ export const events = [
           { op: 'changeMaxHp', amount: 8 },
         ],
       },
-      { label: '그냥 둔다', effects: [] },
+      { label: '가만히 바라본다', effects: [{ op: 'heal', amount: 14 }] },
     ],
   },
   {
@@ -206,7 +212,7 @@ export const events = [
     text: '붉게 달아오른 코드 덩어리가 망치질을 기다린다. 카드를 넣어 두드리면 더 단단해지지만 불똥이 튄다.',
     choices: [
       { label: '단련한다', effects: [{ op: 'loseHp', amount: 8 }, { op: 'upgradeCard' }] },
-      { label: '구경한다', effects: [] },
+      { label: '식은 조각을 챙긴다', effects: [{ op: 'gainBits', amount: 40 }] },
     ],
   },
   {
@@ -216,7 +222,7 @@ export const events = [
     text: '붉은 얼룩이 덱 가장자리까지 번져 있다. 물든 카드를 떼어 내면 깨끗해지겠지만 손끝이 저릴 것이다.',
     choices: [
       { label: '떼어 낸다', effects: [{ op: 'loseHp', amount: 6 }, { op: 'removeCard' }] },
-      { label: '피해 간다', effects: [] },
+      { label: '마음을 다잡는다', effects: [{ op: 'changeMaxHp', amount: 4 }] },
     ],
   },
   {
@@ -242,7 +248,10 @@ export const events = [
           { op: 'addCard', cardId: 'bug_data' },
         ],
       },
-      { label: '벗어 둔다', effects: [] },
+      {
+        label: '조각내 카드에 덧댄다',
+        effects: [{ op: 'loseHp', amount: 6 }, { op: 'upgradeCard' }],
+      },
     ],
   },
   // ── 새 이벤트 10개 (02 24.2): 한 막에만 나오고, 양쪽 선택지 모두 얻는 것이 있음 ──
