@@ -101,7 +101,7 @@ DigimonTamersBlueCard/       (저장소: digimon-tamers-blue-card)
 ├─ scripts/
 │  ├─ upper-drive.mjs        dev·build·test·e2e 실행기 (Windows 소문자 드라이브 경로에서 vitest·Tailwind가 깨지는 문제를 피함)
 │  ├─ card-texts.ts          카드·칩 설명 글을 docs/balance/card-texts.md로 출력
-│  ├─ e2e/                   npm run e2e (battle.mjs 시나리오, overlap.mjs 적 칸 겹침 검사, card-fit.tsx 카드 글 잘림 검사, browser.mjs 브라우저 조작)
+│  ├─ e2e/                   npm run e2e (battle.mjs 시나리오, phone.mjs 휴대폰 크기에서 가려진 내용 검사, overlap.mjs 적 칸 겹침 검사, card-fit.tsx 카드 글 잘림 검사, browser.mjs 브라우저 조작)
 │  ├─ perf/bench.mjs         npm run perf (첫 화면·카드 끌기·턴 끝 연출의 메인 스레드 시간)
 │  └─ art/battle-bg.mjs      막별 전투 배경 도트를 그려 src/ui/art/stage/에 저장
 ├─ public/                   아이콘, manifest.webmanifest (9.1)
@@ -640,6 +640,9 @@ pwa/sw.js                     서비스 워커 템플릿 (빌드 때 vite.config
 - 카드를 길게 누르면 크게 보기. 보상 화면의 카드도 같습니다(고르면 되돌릴 수 없으므로 손을 떼도 열려 있고, 누르면 닫힘).
 - 적을 길게 누르거나, 대상으로 고르는 중이 아닐 때 짧게 누르면 정보 창(다음 행동, 상성, 걸린 상태). 파트너 정보 판과 동료 이름도 누르면 열립니다. 그다음 순환 행동은 알려 주지 않습니다.
 - 공격 카드를 고르거나 끌면 적마다 예상 피해와 유리·불리, 쓰러지는지를 적 그림 위에 겹쳐 보여 줍니다. 턴 끝 버튼 옆에는 지금 턴을 끝내면 받을 피해가 보입니다(공격하는 적이 없으면 없음). 값은 core의 `previewAttack`·`previewIncoming`이 주고, 재생 중에는 숨깁니다(중간 상태로 계산하면 틀린 값이 되므로).
+- 아래에 내용이 더 있으면 티가 나야 합니다. 화면이 크면 줄 사이에서 깔끔하게 잘려 다 본 것처럼 보일 수 있습니다 (2027-01-02, 휴대폰 크기 점검에서 찾음).
+  - 창(설정·도감·업적 등)과 카드 고르기 창은 `components/ScrollArea.tsx`를 씁니다. 더 있으면 "아래에 더 있음 ▾"을 띄우고, 누르면 한 화면 내려갑니다. 끝에 닿으면 없어집니다.
+  - 창 안에서 다른 쪽으로 옮기면 맨 위부터 보입니다.
 - 상점은 첫 화면이 카드 진열로 차므로, 제목 옆에 아래에 남은 것("칩 N개", "카드 지우기")을 알리는 버튼을 둡니다. 누르면 그 자리로 내려가고, 다 샀거나 이미 지웠으면 없어집니다 (2027-01-02, S22 점검에서 찾음). 카드 지우기 버튼에는 지금 내야 할 값을 보여 줍니다 (core의 `removalPrice`).
 - 메모리가 0 아래로 내려가는 행동은 내기 전에 "적 가속 +N"을 보여 줍니다.
 - 휴대폰 뒤로 버튼·제스처로 실수로 나가지 않게 합니다 (DigimonTcg `mobile-app`의 방식 참고).
@@ -665,7 +668,7 @@ pwa/sw.js                     서비스 워커 템플릿 (빌드 때 vite.config
 | `npm test` | Vitest 전체 |
 | `npm run sim -- …` | 봇 측정 (7.2) |
 | `npm run card-texts` | 카드·칩 설명 글 출력 (`docs/balance/card-texts.md`) |
-| `npm run e2e` | 360px 화면에서 전투 하나를 화면 조작만으로 끝까지, 모든 조우에서 적 칸이 파트너 줄을 덮지 않는지, 모든 카드의 이름·설명이 잘리지 않는지 (`scripts/e2e/`, Chrome DevTools Protocol을 Node 내장 WebSocket으로 직접 다룸. 새 라이브러리 없음) |
+| `npm run e2e` | 휴대폰 두 크기(384×749, 411×834)에서 아래에 더 있는 내용이 티가 나는지(`scripts/e2e/phone.mjs`). 360px 화면에서 전투 하나를 화면 조작만으로 끝까지, 모든 조우에서 적 칸이 파트너 줄을 덮지 않는지, 모든 카드의 이름·설명이 잘리지 않는지 (`scripts/e2e/`, Chrome DevTools Protocol을 Node 내장 WebSocket으로 직접 다룸. 새 라이브러리 없음) |
 | `npm run perf` | 성능 측정: 확인용 훅을 켠 배포판(`VITE_DEBUG_HOOKS=1`, `node_modules/.perf-dist`)을 CPU 4배 느리게 해서 첫 화면·카드 끌기·턴 끝 연출의 메인 스레드 시간을 잼 (`scripts/perf/`) |
 | `npm run dev` / `npm run build` | (1단계) 개발 서버 / 빌드 |
 

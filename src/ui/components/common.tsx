@@ -4,6 +4,7 @@ import type { CardInstance, Stage, TamerId } from '../../core/index';
 import { constants, getCard, getForm, getTamer, hasForm } from '../../data/index';
 import { useGame } from '../store';
 import { CardView } from './CardView';
+import { ScrollArea } from './ScrollArea';
 import { FormSprite } from './Sprites';
 
 export function PrimaryButton({
@@ -73,7 +74,7 @@ export function DeckPicker({
             </button>
           )}
         </div>
-        <div className="grid flex-1 grid-cols-4 content-start gap-x-2 gap-y-3 overflow-y-auto px-4 pt-2 pb-6">
+        <ScrollArea className="grid grid-cols-4 content-start gap-x-2 gap-y-3 px-4 pt-2 pb-6">
           {cards.map((card) => {
             const shown = preview ? preview(card) : card;
             return (
@@ -88,7 +89,7 @@ export function DeckPicker({
               </button>
             );
           })}
-        </div>
+        </ScrollArea>
       </div>
     </div>
   );
