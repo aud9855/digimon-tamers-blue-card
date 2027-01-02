@@ -413,6 +413,7 @@ describeMutation(mutationId: string): { good: string; bad: string }   // 변이�
 initialRngState(seed): Record<RngStream, number>   // 줄기마다의 처음 값 (옛 저장에 새 줄기를 채울 때)
 describeEnding(state: GameState): readonly string[] | null   // 02 13.10, runWon일 때만
 totalNodesVisited(state: GameState): number                    // 판 전체 지나온 칸 수
+removalPrice(state: GameState): number   // 상점에서 지금 카드를 지우는 값 (지운 횟수·해저드·변이 반영). 화면 표시용
 describeEventChoice(eventId: string, index: number): string   // 이벤트 선택지의 결과 글
 describeTamer(tamerId): string   // 테이머 특성 설명
 describeHazardRule(level: number): string   // 디지털 해저드 그 단계에서 더해지는 규칙 한 줄 (02 13.6)
@@ -639,6 +640,7 @@ pwa/sw.js                     서비스 워커 템플릿 (빌드 때 vite.config
 - 카드를 길게 누르면 크게 보기. 보상 화면의 카드도 같습니다(고르면 되돌릴 수 없으므로 손을 떼도 열려 있고, 누르면 닫힘).
 - 적을 길게 누르거나, 대상으로 고르는 중이 아닐 때 짧게 누르면 정보 창(다음 행동, 상성, 걸린 상태). 파트너 정보 판과 동료 이름도 누르면 열립니다. 그다음 순환 행동은 알려 주지 않습니다.
 - 공격 카드를 고르거나 끌면 적마다 예상 피해와 유리·불리, 쓰러지는지를 적 그림 위에 겹쳐 보여 줍니다. 턴 끝 버튼 옆에는 지금 턴을 끝내면 받을 피해가 보입니다(공격하는 적이 없으면 없음). 값은 core의 `previewAttack`·`previewIncoming`이 주고, 재생 중에는 숨깁니다(중간 상태로 계산하면 틀린 값이 되므로).
+- 상점은 첫 화면이 카드 진열로 차므로, 제목 옆에 아래에 남은 것("칩 N개", "카드 지우기")을 알리는 버튼을 둡니다. 누르면 그 자리로 내려가고, 다 샀거나 이미 지웠으면 없어집니다 (2027-01-02, S22 점검에서 찾음). 카드 지우기 버튼에는 지금 내야 할 값을 보여 줍니다 (core의 `removalPrice`).
 - 메모리가 0 아래로 내려가는 행동은 내기 전에 "적 가속 +N"을 보여 줍니다.
 - 휴대폰 뒤로 버튼·제스처로 실수로 나가지 않게 합니다 (DigimonTcg `mobile-app`의 방식 참고).
 

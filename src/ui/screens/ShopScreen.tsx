@@ -1,6 +1,6 @@
 // 상점 (02 7.2)
-import { useState } from 'react';
-import { describeChip, getLegalActions } from '../../core/index';
+import { useRef, useState, type RefObject } from 'react';
+import { describeChip, getLegalActions, removalPrice } from '../../core/index';
 import { getChip } from '../../data/index';
 import { CardView } from '../components/CardView';
 import { DeckPicker, PrimaryButton, ScreenTitle } from '../components/common';
@@ -9,10 +9,36 @@ import { Screen } from '../components/Screen';
 import { useDisplayState, useGame } from '../store';
 import { ChipIcon } from '../components/Sprites';
 
+/** 첫 화면에 안 보일 수 있는 아래 진열로 내려가는 버튼 */
+function JumpButton({
+  label,
+  testId,
+  onClick,
+}: {
+  label: string;
+  testId: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-label={`${label} 보러 내려가기`}
+      onClick={onClick}
+      className="min-h-11 rounded-lg bg-slate-950/70 px-2.5 text-sm font-bold whitespace-nowrap text-amber-200 ring-1 ring-amber-500/50 active:bg-slate-800"
+    >
+      {label} <span aria-hidden>▾</span>
+    </button>
+  );
+}
+
 export function ShopScreen() {
   const state = useDisplayState();
   const dispatch = useGame((s) => s.dispatch);
   const [removing, setRemoving] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLElement>(null);
+  const removeRef = useRef<HTMLElement>(null);
   const shop = state.pending?.kind === 'shop' ? state.pending : null;
   const run = state.run;
   if (!shop || !run) return null;
@@ -21,15 +47,51 @@ export function ShopScreen() {
     legal.some((a) => a.type === 'shopBuyCard' && a.index === index);
   const canBuyChip = (index: number) =>
     legal.some((a) => a.type === 'shopBuyChip' && a.index === index);
+  const chipsLeft = shop.chips.filter((c) => !c.sold).length;
+  // scrollIntoView는 바깥 틀까지 밀 수 있어 진열 칸만 움직임
+  const jumpTo = (target: RefObject<HTMLElement | null>) => {
+    const list = listRef.current;
+    const el = target.current;
+    if (!list || !el) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    list.scrollBy({
+      top: el.getBoundingClientRect().top - list.getBoundingClientRect().top - 12,
+      behavior: still ? 'auto' : 'smooth',
+    });
+  };
   const removable = new Set(legal.flatMap((a) => (a.type === 'shopRemoveCard' ? [a.cardUid] : [])));
 
   return (
     <Screen backdrop={run.act}>
       <RunHeader state={state} />
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-4">
-        <ScreenTitle kicker="SHOP" accent="#f59e0b">
-          상점
-        </ScreenTitle>
+      <div
+        ref={listRef}
+        data-testid="shop-list"
+        className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-4"
+      >
+        <div className="flex items-end justify-between gap-2">
+          <div className="shrink-0">
+            <ScreenTitle kicker="SHOP" accent="#f59e0b">
+              상점
+            </ScreenTitle>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            {chipsLeft > 0 && (
+              <JumpButton
+                label={`칩 ${chipsLeft}개`}
+                testId="shop-jump-chips"
+                onClick={() => jumpTo(chipsRef)}
+              />
+            )}
+            {!shop.removalUsed && (
+              <JumpButton
+                label="카드 지우기"
+                testId="shop-jump-remove"
+                onClick={() => jumpTo(removeRef)}
+              />
+            )}
+          </div>
+        </div>
 
         <section>
           <h2 className="ui-kicker mb-3 [--accent:#fcd34d]">카드</h2>
@@ -59,7 +121,7 @@ export function ShopScreen() {
         </section>
 
         {shop.chips.length > 0 && (
-          <section>
+          <section ref={chipsRef}>
             <h2 className="ui-kicker mb-2 [--accent:#fcd34d]">디아크 칩</h2>
             <div className="flex flex-col gap-2">
               {shop.chips.map((item, index) => (
@@ -89,7 +151,7 @@ export function ShopScreen() {
           </section>
         )}
 
-        <section>
+        <section ref={removeRef}>
           <h2 className="ui-kicker mb-2 [--accent:#fcd34d]">카드 지우기</h2>
           <PrimaryButton
             tone="slate"
@@ -97,7 +159,19 @@ export function ShopScreen() {
             disabled={removable.size === 0}
             onClick={() => setRemoving(true)}
           >
-            {shop.removalUsed ? '이 상점에서는 이미 지웠습니다' : '덱에서 카드 1장 지우기'}
+            {shop.removalUsed ? (
+              '이 상점에서는 이미 지웠습니다'
+            ) : (
+              <span className="flex items-center justify-center gap-3">
+                덱에서 카드 1장 지우기{' '}
+                <span
+                  data-testid="shop-remove-price"
+                  className="rounded-full bg-amber-950/80 px-2 text-sm text-amber-300 ring-1 ring-amber-500/50"
+                >
+                  {removalPrice(state)} 비트
+                </span>
+              </span>
+            )}
           </PrimaryButton>
         </section>
       </div>
