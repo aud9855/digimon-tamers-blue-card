@@ -1,6 +1,6 @@
 // 상점 (02 7.2)
 import { useRef, useState, type RefObject } from 'react';
-import { describeChip, getLegalActions } from '../../core/index';
+import { describeChip, getLegalActions, removalPrice } from '../../core/index';
 import { getChip } from '../../data/index';
 import { CardView } from '../components/CardView';
 import { DeckPicker, PrimaryButton, ScreenTitle } from '../components/common';
@@ -159,7 +159,19 @@ export function ShopScreen() {
             disabled={removable.size === 0}
             onClick={() => setRemoving(true)}
           >
-            {shop.removalUsed ? '이 상점에서는 이미 지웠습니다' : '덱에서 카드 1장 지우기'}
+            {shop.removalUsed ? (
+              '이 상점에서는 이미 지웠습니다'
+            ) : (
+              <span className="flex items-center justify-center gap-3">
+                덱에서 카드 1장 지우기{' '}
+                <span
+                  data-testid="shop-remove-price"
+                  className="rounded-full bg-amber-950/80 px-2 text-sm text-amber-300 ring-1 ring-amber-500/50"
+                >
+                  {removalPrice(state)} 비트
+                </span>
+              </span>
+            )}
           </PrimaryButton>
         </section>
       </div>

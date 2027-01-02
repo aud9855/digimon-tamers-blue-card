@@ -23,6 +23,8 @@ export { currentForm, formPower, isMatrix } from './helpers';
 export { applyAction, getLegalActions, IllegalActionError } from './engine';
 /** 휴식의 회복 비율 (해저드 반영) */
 export { restHealPct } from './run/rest';
+/** 상점에서 지금 카드를 지우는 값 (지운 횟수·해저드·변이 반영) */
+export { removalPrice } from './run/shop';
 export { totalNodesVisited } from './run/act';
 export {
   describeAchievement,

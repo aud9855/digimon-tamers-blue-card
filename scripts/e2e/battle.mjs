@@ -498,9 +498,19 @@ for (const HEIGHT of HEIGHTS) {
       const targetBad = await shopSeen(target);
       if (targetBad) fail(`높이 ${HEIGHT} 상점 ${jump} 누른 뒤: ${targetBad}`);
     }
+    // 보여 준 카드 지우기 값만큼 비트가 줄어드는지
+    const shopBits = () =>
+      browser.eval(`import('/src/ui/store.ts').then((m) => m.useGame.getState().state.run.bits)`);
+    const shownPrice = await browser.eval(
+      `document.querySelector('[data-testid="shop-remove-price"]')?.textContent ?? '없음'`,
+    );
+    const bitsBefore = await shopBits();
     await browser.tap('[data-testid="shop-remove"]');
     await browser.tap('[data-pick-uid]');
     await sleep(SETTLE_MS);
+    const paid = bitsBefore - (await shopBits());
+    if (paid <= 0 || shownPrice !== `${paid} 비트`)
+      fail(`높이 ${HEIGHT} 상점 카드 지우기 값: 화면 ${shownPrice}, 실제 ${paid}`);
     if (await browser.eval(`!!document.querySelector('[data-testid="shop-jump-remove"]')`))
       fail(`높이 ${HEIGHT} 상점: 지운 뒤에도 카드 지우기 안내가 남음`);
     else console.log(`높이 ${HEIGHT}: 상점 안내 확인`);
