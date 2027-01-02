@@ -19,7 +19,7 @@
     "format:check": "prettier --check .",
     "card-texts": "tsx scripts/card-texts.ts",
     "sim": "tsx src/sim/cli.ts",
-    "e2e": "node scripts/upper-drive.mjs scripts/e2e/battle.mjs",
+    "e2e": "node scripts/upper-drive.mjs scripts/e2e/battle.mjs && node scripts/upper-drive.mjs scripts/e2e/phone.mjs",
     "perf": "node scripts/upper-drive.mjs scripts/perf/bench.mjs",
     "cap:sync": "npm run build && cap sync android"
   },

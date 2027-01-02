@@ -18,6 +18,7 @@ import { GuideContent } from './Guide';
 import { HistoryContent } from './History';
 import { InfoContent } from './Info';
 import { PileContent } from './PileView';
+import { ScrollArea } from './ScrollArea';
 import { TransferContent } from './Transfer';
 import { PILE_TITLE, type PileKind } from '../pile';
 
@@ -53,11 +54,14 @@ function Modal({
   children,
   onClose,
   testId,
+  page,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   testId: string;
+  /** 보고 있는 쪽. 바뀌면 앞 쪽에서 내린 만큼을 버리고 맨 위부터 보임 */
+  page: string;
 }) {
   return (
     <div
@@ -71,7 +75,9 @@ function Modal({
     >
       <div className="flex max-h-full w-full max-w-sm flex-col rounded-2xl bg-slate-900">
         <h2 className="px-5 pt-5 text-lg font-black">{title}</h2>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3">{children}</div>
+        <ScrollArea key={page} className="px-5 pt-3">
+          {children}
+        </ScrollArea>
         <div className="p-5 pt-3">
           <button
             type="button"
@@ -358,10 +364,16 @@ function isPilePanel(panel: Panel): panel is PileKind {
 export function PanelHost() {
   const panel = useGame((s) => s.panel);
   const setPanel = useGame((s) => s.setPanel);
+  const historyId = useGame((s) => s.historyId);
   if (!panel) return null;
   const close = () => setPanel(null);
   return (
-    <Modal title={TITLES[panel]} onClose={close} testId={`${panel}-panel`}>
+    <Modal
+      title={TITLES[panel]}
+      onClose={close}
+      testId={`${panel}-panel`}
+      page={`${panel}:${historyId ?? ''}`}
+    >
       {panel === 'settings' && <SettingsContent open={setPanel} />}
       {panel === 'guide' && <GuideContent />}
       {panel === 'info' && <InfoContent />}

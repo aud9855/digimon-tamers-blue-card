@@ -6,6 +6,7 @@ import { CardView } from '../components/CardView';
 import { DeckPicker, PrimaryButton, ScreenTitle } from '../components/common';
 import { RunHeader } from '../components/RunHeader';
 import { Screen } from '../components/Screen';
+import { scrollMotion } from '../scrollMotion';
 import { useDisplayState, useGame } from '../store';
 import { ChipIcon } from '../components/Sprites';
 
@@ -53,10 +54,9 @@ export function ShopScreen() {
     const list = listRef.current;
     const el = target.current;
     if (!list || !el) return;
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     list.scrollBy({
       top: el.getBoundingClientRect().top - list.getBoundingClientRect().top - 12,
-      behavior: still ? 'auto' : 'smooth',
+      behavior: scrollMotion(),
     });
   };
   const removable = new Set(legal.flatMap((a) => (a.type === 'shopRemoveCard' ? [a.cardUid] : [])));
