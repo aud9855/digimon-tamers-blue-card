@@ -466,6 +466,47 @@ for (const HEIGHT of HEIGHTS) {
     const restored = await browser.eval(`document.querySelectorAll('[data-history]').length`);
     if (restored !== 1) fail(`높이 ${HEIGHT} 가져온 뒤 새로고침: 기록 ${restored}개`);
     else console.log(`높이 ${HEIGHT}: 기록 옮기기 확인`);
+    // 상점: 아래에 있는 칩과 카드 지우기를 첫 화면에서 알리고, 누르면 그 자리로 내려감 (03 9.2)
+    await browser.goto(`${origin}/?seed=1`);
+    await browser.eval(`(async () => {
+      const { useGame } = await import('/src/ui/store.ts');
+      const { botRunState } = await import('/src/ui/debug.ts');
+      const state = structuredClone(botRunState(3, 1, 'shop'));
+      state.run.bits = 999;
+      useGame.setState({ state, view: null });
+    })()`);
+    await sleep(SETTLE_MS);
+    // 첫 화면에서 scrollIntoView 없이 진열 칸 안에 보이는지
+    const shopSeen = (selector) =>
+      browser.eval(`(() => {
+        const list = document.querySelector('[data-testid="shop-list"]')?.getBoundingClientRect();
+        const el = document.querySelector('${selector}')?.getBoundingClientRect();
+        if (!list || !el) return '없음';
+        if (el.top < list.top - 1 || el.bottom > list.bottom + 1) return '안 보임';
+        if (el.left < 0 || el.right > innerWidth) return '옆으로 넘침';
+        return el.height < 44 ? '너무 작음' : '';
+      })()`);
+    for (const [jump, target] of [
+      ['shop-jump-chips', '[data-shop-chip="0"]'],
+      ['shop-jump-remove', '[data-testid="shop-remove"]'],
+    ]) {
+      await browser.eval(`document.querySelector('[data-testid="shop-list"]').scrollTop = 0`);
+      const jumpBad = await shopSeen(`[data-testid="${jump}"]`);
+      if (jumpBad) fail(`높이 ${HEIGHT} 상점 ${jump}: ${jumpBad}`);
+      await browser.tap(`[data-testid="${jump}"]`);
+      await sleep(SETTLE_MS * 2);
+      const targetBad = await shopSeen(target);
+      if (targetBad) fail(`높이 ${HEIGHT} 상점 ${jump} 누른 뒤: ${targetBad}`);
+    }
+    await browser.tap('[data-testid="shop-remove"]');
+    await browser.tap('[data-pick-uid]');
+    await sleep(SETTLE_MS);
+    if (await browser.eval(`!!document.querySelector('[data-testid="shop-jump-remove"]')`))
+      fail(`높이 ${HEIGHT} 상점: 지운 뒤에도 카드 지우기 안내가 남음`);
+    else console.log(`높이 ${HEIGHT}: 상점 안내 확인`);
+    // 상점 상태를 다음 확인에 남기지 않게 새 판으로
+    await browser.goto(`${origin}/?seed=1`);
+    await sleep(SETTLE_MS);
     // 오류 기록 (03 9.4): 난 오류가 새로고침해도 남고, 복사·지우기가 되고, 그릴 수 없는 상태도 적힘
     const openErrors = async () => {
       await browser.goto(`${origin}/?seed=1`);
